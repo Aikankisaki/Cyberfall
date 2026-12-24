@@ -104,15 +104,15 @@ void main(){ vQ=position.xy; vH=iH; vP=iP; vW=iPos+vec3(position.x*iH.x,0.,-posi
 varying vec2 vQ; varying vec3 vH; varying vec4 vP;
 void main(){ if(vP.x<.01) discard; vec3 V=vW-cameraPosition; float d=length(V); vec2 m=vQ*vH.xz; vec2 g=abs(fract(m/4.)-.5); float bar=step(.482,max(g.x,g.y));
   float gl=smoothstep(.12,.0,abs(fract((m.x+m.y)*.045+uT*.12)-.5)); vec3 c=vec3(.55,.92,1.)*(.35+bar*.9+gl*.9)+fogC(vec3(0.,.1,0.))*.25;
-  gl_FragColor=vec4(c,(.2+bar*.4+gl*.25)*(1.-fogF(d,.6))); }`, { p: BLEND }),
+  gl_FragColor=vec4(c,(.045+bar*.6+gl*.13)*(1.-fogF(d,.6))); }`, { p: BLEND }),
   lamp: () => mat(`
 attribute vec3 iPos,iC; attribute vec4 iP; varying vec3 vW,vC; varying vec2 vQ; uniform vec3 uCamR,uCamU;
 void main(){ vQ=position.xy; vC=iC*iP.y; vW=iPos+(uCamR*position.x+uCamU*position.y)*iP.x; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
-varying vec3 vC; varying vec2 vQ; void main(){ float d=length(vW-cameraPosition); float r=max(0.,1.-length(vQ)); float g=r*r*r*.8+pow(r,14.)*1.6; gl_FragColor=vec4(vC*g*(1.-fogF(d,.8))*smoothstep(2.,14.,d),0.); }`, { p: ADD }),
+varying vec3 vC; varying vec2 vQ; void main(){ float d=length(vW-cameraPosition); float r=max(0.,1.-length(vQ)); float g=r*r*r*.5+pow(r,14.)*1.3; gl_FragColor=vec4(vC*g*(1.-fogF(d,.8))*smoothstep(2.,14.,d),0.); }`, { p: ADD }),
   puff: () => mat(`
 attribute vec3 iPos,iC; attribute vec4 iP; varying vec3 vW,vC; varying vec2 vQ; varying vec4 vP; uniform vec3 uCamR,uCamU; uniform float uT;
 void main(){ vQ=position.xy; vC=iC; vP=iP; float k=fract(uT*.16+iP.w); float g=iP.z>0.?.35+k*1.1:1.; vW=iPos+vec3(sin(uT*.13+iP.w*6.)*2.,k*iP.z,0.)+(uCamR*position.x+uCamU*position.y)*iP.x*g; if(iP.z>0.) vP.y*=sin(k*3.14159); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
-varying vec3 vC; varying vec2 vQ; varying vec4 vP; void main(){ float d=length(vW-cameraPosition); float r=length(vQ); float n=texture2D(uNoise,vQ*.22+vP.w*3.+uT*.012).r; float a=smoothstep(1.,.15,r+(n-.5)*1.1)*vP.y*smoothstep(6.,46.,d); vec3 c=mix(vC*(.7+.6*n),fogC(vec3(0.,-.3,0.)),fogF(d,.8)*.7); gl_FragColor=vec4(c,a); }`, { p: BLEND }),
+varying vec3 vC; varying vec2 vQ; varying vec4 vP; void main(){ float d=length(vW-cameraPosition); float r=length(vQ); float n=texture2D(uNoise,vQ*.22+vP.w*3.+uT*.012).r; float a=smoothstep(1.,.15,r+(n-.5)*1.1)*vP.y*.5*smoothstep(6.,46.,d); vec3 c=mix(vC*(.7+.6*n),fogC(vec3(0.,-.3,0.)),fogF(d,.8)*.7); gl_FragColor=vec4(c,a); }`, { p: BLEND }),
   mover: () => mat(`
 attribute float aK; attribute vec3 iPos,iC; attribute vec4 iM,iP; varying vec3 vW,vC,vN; varying float vK,vHz; uniform float uT;
 void main(){ float o,s=1.; if(iP.w>.5){ o=mod(iM.x+iM.y*uT,iM.z)-iM.z*.5; s=smoothstep(0.,10.,iM.z*.5-abs(o)); } else o=sin(uT*iM.y+iM.x)*iM.z;
