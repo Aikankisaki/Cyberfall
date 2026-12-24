@@ -115,7 +115,7 @@ export class Builder {
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2, c = this.box(x + Math.cos(a) * rr, this.o + y + 1.4, z + Math.sin(a) * rr, 1.5, 1.4, hw, { name: 'ring' });
       c.cs = Math.cos(a); c.sn = Math.sin(a); c.soft = grp; grp.push(c.id);
-      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { yaw: -a, col: 0xffc828, emi: 0.5, keep: 1 });
+      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { yaw: -a, col: 0xffc828, emi: 0.26, keep: 1 });
     }
     const t = this.thread(y, x, z, r * 0.92, r * 0.92); this.col[this.col.length - 1].gate.round = r;
     if (this.style.ringDress) this.style.ringDress(this, x, z, r, this.o + y);

@@ -56,7 +56,7 @@ void main(){
     float strip=smoothstep(.35,.2,abs(abs(u)-(abs(nN.x)>.5?vH.z:vH.x)+1.4)); // light running down the corners
     float run=pow(fract(vW.y*.004+uT*.22+vP.w),14.);
     e+=mix(uN1,uN2,step(.5,vP.w))*strip*(.18+2.2*run)*step(.45,fract(vP.w*7.3))*min(1.,60./dist);
-    float top=vH.y-vL.y; if(vP.z>.5){ red=step(top,w*1.8); float b=smoothstep(3.5,8.,top); c=mix(uHaz*.12,c,b); e*=b; } // a plain dark band under the red edge
+    float top=vH.y-vL.y; if(vP.z>.5){ red=step(top,w*1.8); float b=smoothstep(3.5,8.,top); c=mix(uHaz*.12,c,b); e*=b; float sc=(u+vW.y)/4.4; red=max(red,step(top,3.4)*step(.5,fract(sc))*(.6*min(1.,150./dist))*smoothstep(.6,.2,fwidth(sc))); } // a plain dark band under the red edge
   } else {
     vec2 g=abs(fract(vL.xz/6.)-.5); float grid=step(.47,max(g.x,g.y)); c=vC*mix(.42,.3,grid)*(uAmb+uSunC*max(uSun.y,0.)*1.6)+vC*.3*bounce(vP.w);
     float ed=min(vH.x-abs(vL.x),vH.z-abs(vL.z)); c*=.55+.45*sh; if(vP.z>.5&&nN.y>0.){ c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.4,.42,.5),.85); /* roofs you can hit are dark, so their red edge stands out */ c=hzFace(c,vL.xz,dist); red=step(ed,w*1.5); float hz=step(ed,w*1.5+2.4)*step(.5,fract((vL.x+vL.z)/4.4)); red=max(red,hz*.5*min(1.,220./dist)); }
@@ -135,8 +135,8 @@ varying vec3 vN; varying float vA,vD; void main(){ float d=length(vW-cameraPosit
   guide: () => mat(`
 varying vec3 vW; varying vec2 vQ; uniform vec3 uAt; uniform vec4 uG; uniform vec3 uCamR,uCamU; // one clear target: the next ring, never smaller than a fingertip on screen
 void main(){ vQ=position.xy; vW=uAt; vec4 c=projectionMatrix*viewMatrix*vec4(uAt,1.); float r=max(uG.x*projectionMatrix[1][1]/max(c.w,.1),uG.y)*uG.z; c.xy+=position.xy*1.45*r*vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.)*c.w; gl_Position=c; }`, `
-varying vec2 vQ; uniform vec4 uG; uniform float uTh; void main(){ float r=length(vQ)*1.45, a=abs(r-1.); float t=uTh; float core=smoothstep(t,t*.7,a), dark=smoothstep(t*3.2,t*1.4,a)*(1.-core); float fill=smoothstep(1.,.96,r)*.2; 
-  vec3 c=vec3(.03,1.12,.46)*core+vec3(0.,.012,.03)*(dark+fill); gl_FragColor=vec4(c,min(1.,core+dark*.85+fill*(1.-core)))*uG.w; }`, { uniforms: { uAt: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector4(4.2, 0.075, 1, 1) }, uTh: { value: 0.13 } }, p: { ...ADD, depthTest: false, blendDst: THREE.OneMinusSrcAlphaFactor } }),
+varying vec2 vQ; uniform vec4 uG; uniform float uTh; void main(){ float r=length(vQ)*1.45, a=abs(r-1.); float t=uTh; float core=smoothstep(t,t*.7,a), dark=smoothstep(t*3.2,t*1.4,a)*(1.-core); float fill=smoothstep(1.,.94,r)*.66; 
+  vec3 c=vec3(.03,1.12,.46)*core+vec3(0.,.012,.03)*dark+vec3(0.,.02,.03)*fill; gl_FragColor=vec4(c,min(1.,core+dark*.85+fill*(1.-core)))*uG.w; }`, { uniforms: { uAt: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector4(4.2, 0.075, 1, 1) }, uTh: { value: 0.13 } }, p: { ...ADD, depthTest: false, blendDst: THREE.OneMinusSrcAlphaFactor } }),
   streak: () => mat(`
 attribute vec3 iPos; attribute float iS; varying vec3 vW; varying float vA; varying vec2 vQ; uniform vec3 uVel,uCenter; uniform float uLen; uniform vec3 uBox;
 void main(){ vec3 q=mod(iPos*uBox-uCenter,uBox)-uBox*.5; vec3 c=uCenter+q; vec3 dir=normalize(uVel); vec3 t=normalize(cross(dir,c-cameraPosition+vec3(.001))); vQ=position.xy; vW=c+dir*position.y*uLen*(.6+iS)+t*position.x*(.012+.02*iS); float rad=length(q-dir*dot(q,dir)); vA=smoothstep(1.2,5.,rad)*smoothstep(.5,.35,abs(q.y)/uBox.y); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `

@@ -93,7 +93,7 @@ const neon = {
 };
 const TE = 0x4ab8ff, PG = 0xd4e4ff, PK = 0xff6ad0; // no greens here: mint must stay the safe line's own color
 const under = {
-  name: 'Undercity', joint: 0x8296a4, places: [[190, 'Turbine Hall'], [1220, 'Drowned Street'], [2280, 'Steam Works'], [3340, 'The Cistern']], walls: [0x5b6d6c, 0x4a5c62, 0x66706a, 0x3f5054], layers: [4, 5, 4, 5], metal: 0x5f7476, deck: 0x2b3638, neon: [TE, PG, 0x6fb6ff], holo: [TE, 0x6fb6ff, PG], cars: [0x6d8288, 0x8a9a94], pipes: [0x547078, 0x5f7f74, 0x47606e, 0x6f8288], setback: 4, drop: 18, steamCol: 0xc6e6e0, win: [0x8fd0ff, 0xe8eeff], bloom: 0.9,
+  name: 'Undercity', joint: 0x8296a4, places: [[190, 'Turbine Hall'], [1220, 'Drowned Street'], [2280, 'Steam Works'], [3340, 'The Cistern']], walls: [0x5b6d6c, 0x4a5c62, 0x66706a, 0x3f5054], layers: [4, 5, 4, 5], metal: 0x5f7476, deck: 0x2b3638, neon: [TE, PG, 0x6fb6ff], holo: [TE, 0x6fb6ff, PG], cars: [0x6d8288, 0x8a9a94], pipes: [0x51617a, 0x5f6c82, 0x4a5670, 0x66708a], setback: 4, drop: 18, steamCol: 0xc6e6e0, win: [0x8fd0ff, 0xe8eeff], bloom: 0.9,
   mood: [
     [0, { far: 0x4a78a0, deep: 0x0e2236, sun: 0x9fd0ff, sunI: 0.35, amb: 0x6d8fb4, ambI: 0.45, n1: 0x6fb6ff, n2: 0x8aa4ff, neon: 0.35, fog: 0.0021, win: 0.55, ex: 1.2 }],
     [0.23, { far: 0x4a78a0, deep: 0x0e2236, sun: 0x9fd0ff, sunI: 0.35, amb: 0x6d8fb4, ambI: 0.45, n1: 0x6fb6ff, n2: 0x8aa4ff, neon: 0.35, fog: 0.0021, win: 0.55, ex: 1.2 }],
