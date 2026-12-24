@@ -2,7 +2,9 @@
 
 A first-person freefall game. You are a courier diving headfirst through the vertical megacity of Ostravane.
 
-**To play:** double-click `index.html`. That one file is the whole game: no install, no downloads.
+**Play online:** https://aikankisaki.github.io/Cyberfall/
+
+**Or offline:** double-click `index.html`. That one file is the whole game: no install, no downloads.
 
 | | Steer | Wings (hold) |
 |---|---|---|
@@ -17,17 +19,15 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
-## To do later: publish it so tilt can be tested on a phone
+## To do: try tilt on a phone
 
-Phones only share tilt with pages opened over HTTPS, so opening the file directly on a phone will not give you tilt.
+1. Open https://aikankisaki.github.io/Cyberfall/ on the phone. Tilt needs this https link; a file opened on the phone will not do.
+2. Tap **Enable tilt** and allow motion.
+3. Hold the phone comfortably and tap **Calibrate** (in Options or Pause).
 
-1. On GitHub, open this repository, then **Settings → Pages**. On a free account the repository must be public first (**Settings → General → Change visibility**).
-2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-3. Pick the branch that holds `index.html`, folder **/ (root)**, and press **Save**.
-4. After a minute or two the page shows your link: `https://<your-name>.github.io/<repository>/`.
-5. Open it on the phone, tap **Enable tilt** and allow motion. Hold the phone comfortably and tap **Calibrate**.
+The site is published by GitHub Pages from the branch `claude/fervent-goldberg-npose4` (**Settings → Pages**). Every push to that branch updates it. Deleting or renaming the branch takes the site down.
 
-The game holds no passwords or keys and sends nothing anywhere, so the repository is safe to make public.
+The game holds no passwords or keys and sends nothing anywhere, so the public repository gives nothing away.
 
 ## Not verified: please check these yourself
 
@@ -38,7 +38,6 @@ Everything was tested by scripts in Chrome on a computer without a graphics card
 - **Tilt on a real phone.** Tested with simulated sensor data only, including the iPhone permission question. Real sensors shake more, and Safari was not available.
 - **Speed on real phones.** The scene stays far below its limits, and quality drops by itself when the game runs slowly, but no phone has run it.
 - **How hard it is for people.** The test pilots react quickly and almost never crash. Real players will crash much more.
-- **GitHub Pages itself.** The committed files were served from a copy with the same address shape and nothing else reachable. The real site does not exist until you switch it on, so "works on GitHub Pages" is expected, not proven.
 - **The name.** No trademark search was done for "Last Mile Down" or the invented brands.
 
 ## For whoever changes the code

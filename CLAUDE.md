@@ -37,6 +37,7 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run follow` a bot that only chases the target ring must land (the ring never sends you into anything)
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
 - `node tests/pages.mjs` the last commit, served the way GitHub Pages does
+- `node tests/live.mjs https://aikankisaki.github.io/Cyberfall/` the real site (every push to the published branch updates it)
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
