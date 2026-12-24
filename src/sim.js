@@ -87,7 +87,7 @@ export class Sim {
   // One physics step. input: {x, z in -1..1, wings: bool}
   step(input) {
     const T = this.tune, L = this.level;
-    this.time += DT;
+    if (this.state !== 'landed') this.time += DT;
     if (this.state === 'landed') { this.t += DT; return; }
     if (this.freeze > 0) { this.freeze -= DT; if (this.state === 'dive') return; }
     this.t += DT;
