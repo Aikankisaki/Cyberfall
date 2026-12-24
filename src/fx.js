@@ -35,7 +35,7 @@ export class Fx {
   openBelow(s, x, d, z, len) { return this.cast(this.near(s), x, d, z, 0, 0, len, 1.6) >= len; }
   covers(s, x, d, z, size) { // how much of the ring, as seen on screen, has something deadly behind it (0-9), plus a fine for covering a gold gate
     const D = s.depth, dd = d - D, w = Math.max(size / dd, this.small), cx = (x - s.x) / dd, cz = (z - s.z) / dd, list = this.near(s); let n = 0;
-    for (let i = 0; i < 17; i++) { const a = i * 0.7854 + (i > 8 ? 0.39 : 0), r = i ? w * (i > 8 ? 0.6 : 1.1) : 0, e = this.cast(list, s.x, D, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 440, 0); if (this.roof) n += this.lane ? 1.3 : e < dd + 230 ? 0.53 : 0.26; } // a wall is a fine background, a roof is not
+    for (let i = 0; i < 17; i++) { const a = i * 0.7854 + (i > 8 ? 0.39 : 0), r = i ? w * (i > 8 ? 0.6 : 1.1) : 0, e = this.cast(list, s.x, D, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 440, 0); if (this.roof) n += this.lane ? 1.3 : e < dd ? 0.8 : e < dd + 230 ? 0.53 : 0.26; else if (e < dd) n += 0.4; } // a wall is a fine background, a roof is not
     for (const c of s.level.gates) { const e = -c.y - D; if (e > 8 && e < 190 && Math.hypot((c.x - s.x) / e - cx, (c.z - s.z) / e - cz) < w * 1.2 + Math.max(c.hx, c.hz) / e) n += 4; } return n;
   }
   pickAim(s, any) { // the next ring you can reach and see, with clear air around it; if there is none, open air near the safe line
@@ -44,7 +44,9 @@ export class Fx {
     let n = 0; for (const q of L.guides) if (q[0] > D + 16) { tryIt(q, n * 0.5); if (++n > 1) break; } if (bs < 2.1) return top;
     for (let d = Math.min(D + 130, L.depth - 8); d > D + 40; d -= 15) { const p = L.safe(d, {}); tryIt([d, p.x, p.z, 3.2], 0.8); } if (bs < 2.9) return top;
     for (const h of [90, 60]) { const g = L.safe(D + h, {}); for (let r = 6; r < 30; r += 6) for (let i = 0; i < 10; i++) { const x = g.x + Math.cos(i * 0.628) * r, z = g.z + Math.sin(i * 0.628) * r, e = 1.6 + r * 0.1; if (e < bs && this.openBelow(s, x, D + h, z, 40)) tryIt([D + h, x, z, 3.2], e); } }
-    if (top || any === 0) return top; if (!any) return this.pickAim(s, 1); // nothing safe in view: a safe spot outside it, and the arrow points there
+    if (top) return top;
+    for (const h of [80, 55]) { const g = L.safe(D + h, {}); for (let r = 0; r < 30; r += 6) for (let i = 0; i < (r ? 10 : 1); i++) { const x = s.x + Math.cos(i * 0.628) * r, z = s.z + Math.sin(i * 0.628) * r, e = 1 + Math.hypot(x - g.x, z - g.z) * 0.08; if (e < bs && this.openBelow(s, x, D + h, z, 50)) tryIt([D + h, x, z, 3.2], e); } if (top) return top; } // cut off from the safe line: the open air around you
+    if (any === 0) return null; if (!any) return this.pickAim(s, 1); // nothing safe in view: a safe spot outside it, and the arrow points there
     return L.guides.find(q => q[0] > D + 16) || null;
   }
   onScreen(s, q, part) { // inside the view, seen from where you look now

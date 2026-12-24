@@ -34,9 +34,11 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom
 - `npm run bots` 50 runs per level per bot
+- `npm run follow` a bot that only chases the target ring must land (the ring never sends you into anything)
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
-All four stages built, critics 1-3 fixed. Stopped at the 60-turn limit with ONE target missed:
-the last picture review passed 25 of 30 (see "Known gaps" in README). Fix those first, then re-review.
+All four stages built. Results and known gaps are in README.md, choices in DECISIONS.md.
+After any change to visuals or the target ring: rerun follow, ten.sh, and a set of NEW moments
+(a set you have tuned against proves little), then a fresh critic on both.
