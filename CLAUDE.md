@@ -38,4 +38,4 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
-Stage 4 built: menus, sound, tuning, tests. Next: final proof. Critic 3 fixed.
+Finished: all four stages built, critics 1-3 fixed. See README "Not verified" for what a person must still try.

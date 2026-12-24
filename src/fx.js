@@ -32,10 +32,10 @@ export class Fx {
     let top = null, bs = -1e9; const tryIt = (q, bonus) => { if (!ok(q[1], q[0], q[2])) return; const f = Math.min(200, back(q[1], q[0], q[2])) + bonus; if (f > bs) { bs = f; top = q; } };
     let n = 0; for (const q of L.guides) if (q[0] > D + 16) { tryIt(q, n ? 10 : 30); if (++n > 1) break; }
     if (bs < 200) for (let d = Math.min(D + 130, L.depth - 8); d > D + 40; d -= 10) { const p = L.safe(d, {}); tryIt([d, p.x, p.z, 3.2], 0); }
-    if (top) return bs < -20 ? null : top; // you are lined up with a gold gate: leave it uncovered, gold is the target
+    if (top && bs > -20) return top; // otherwise it would cover a gold gate: look for open air beside it first
     const g = L.safe(D + 60, {}); let best = null, bc = 1e9;
-    for (const d of [75, 50]) { for (let r = 0; r < 34; r += 4) for (let i = 0; i < (r ? 14 : 1); i++) { const x = s.x + Math.cos(i * 0.449) * r, z = s.z + Math.sin(i * 0.449) * r, c = r + 0.35 * Math.hypot(x - g.x, z - g.z); if (c < bc && ok(x, D + d, z) && this.openBelow(s, x, D + d, z, 70)) { bc = c; best = [D + d, x, z, 3.2]; } } if (best) return best; }
-    return L.guides.find(q => q[0] > D + 16) || null;
+    for (const d of [75, 50]) { for (let r = 0; r < 34; r += 4) for (let i = 0; i < (r ? 14 : 1); i++) { const x = s.x + Math.cos(i * 0.449) * r, z = s.z + Math.sin(i * 0.449) * r, c = r + 0.35 * Math.hypot(x - g.x, z - g.z); if (c < bc && ok(x, D + d, z) && back(x, D + d, z) > 110 && this.openBelow(s, x, D + d, z, 70)) { bc = c; best = [D + d, x, z, 3.2]; } } if (best) return best; }
+    return top || L.guides.find(q => q[0] > D + 16) || null;
   }
   aim(s, dt, aspect) { // one clear target at a time
     const on = s.state === 'dive'; this.guide.visible = false; if (!on) { this.gi = null; return null; }
