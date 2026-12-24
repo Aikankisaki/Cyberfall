@@ -24,9 +24,15 @@ export class Fx {
   }
   openBelow(s, x, d, z, len) { for (let e = 0; e < len; e += 2) for (const c of s.bucket(-d - e)) if (!c.sensor && !c.smash && !c.mv && dist(c, x, -d - e, z, s.t, SO) < 1.6) return false; return true; }
   pickAim(s) { // the next ring you can reach and see; if something is in the way, the nearest open air beside it
-    const L = s.level, D = s.depth, ok = (x, d, z) => Math.hypot(x - s.x, z - s.z) < (d - D) * 0.7 && this.sees(s, x, d, z); let n = 0;
-    for (const q of L.guides) if (q[0] > D + 16) { if (ok(q[1], q[0], q[2])) return q; if (++n > 1) break; }
-    for (let d = Math.min(D + 110, L.depth - 8); d > D + 30; d -= 13) { const p = L.safe(d, {}); if (ok(p.x, d, p.z) && this.openBelow(s, p.x, d, p.z, 40)) return [d, p.x, p.z, 3.2]; }
+    const L = s.level, D = s.depth, ok = (x, d, z) => Math.hypot(x - s.x, z - s.z) < (d - D) * 0.7 && this.sees(s, x, d, z);
+    const back = (x, d, z) => { // how much open air you see behind the ring, and whether it would cover a gold gate
+      const dd = d - D, ux = (x - s.x) / dd, uz = (z - s.z) / dd; let free = 0; const w = 3.2 / dd;
+      for (let e = dd + 4; e < dd + 230; e += 4) { let hit = false; for (const c of s.bucket(-D - e)) if (!c.sensor && !c.smash && !c.mv && dist(c, s.x + ux * e, -D - e, s.z + uz * e, s.t, SO) < w * e * 0.8) { hit = true; break; } if (hit) break; free = e - dd; }
+      for (const c of L.gates) { const e = -c.y - D; if (e > 8 && e < 260 && Math.hypot((c.x - s.x) / e - ux, (c.z - s.z) / e - uz) < w + Math.max(c.hx, c.hz) / e) free -= 260; } return free; };
+    let top = null, bs = -1e9; const tryIt = (q, bonus) => { if (!ok(q[1], q[0], q[2])) return; const f = Math.min(200, back(q[1], q[0], q[2])) + bonus; if (f > bs) { bs = f; top = q; } };
+    let n = 0; for (const q of L.guides) if (q[0] > D + 16) { tryIt(q, n ? 10 : 30); if (++n > 1) break; }
+    if (bs < 200) for (let d = Math.min(D + 130, L.depth - 8); d > D + 40; d -= 10) { const p = L.safe(d, {}); tryIt([d, p.x, p.z, 3.2], 0); }
+    if (top) return bs < -20 ? null : top; // you are lined up with a gold gate: leave it uncovered, gold is the target
     const g = L.safe(D + 60, {}); let best = null, bc = 1e9;
     for (const d of [75, 50]) { for (let r = 0; r < 34; r += 4) for (let i = 0; i < (r ? 14 : 1); i++) { const x = s.x + Math.cos(i * 0.449) * r, z = s.z + Math.sin(i * 0.449) * r, c = r + 0.35 * Math.hypot(x - g.x, z - g.z); if (c < bc && ok(x, D + d, z) && this.openBelow(s, x, D + d, z, 70)) { bc = c; best = [D + d, x, z, 3.2]; } } if (best) return best; }
     return L.guides.find(q => q[0] > D + 16) || null;

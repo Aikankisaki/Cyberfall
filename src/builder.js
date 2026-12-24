@@ -217,7 +217,7 @@ export class Builder {
     if (this.style.fill) this.fill(this.style.fill);
     const buckets = this.buckets(D); let k = 0;
     const guides = this.v.ring.map(r => [-r.y, r.x, r.z, 4.2]); for (const r of runs) for (const d of [r.d0 + 10, (r.d0 + r.d1) / 2, r.d1 + 5]) { const p = safe(d); guides.push([d, p.x, p.z, 2.4]); } guides.sort((a, b) => a[0] - b[0]);
-    return { guides, runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
+    return { gates: this.col.filter(c => c.gate), guides, runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
       roomAt(d) { while (k > 0 && d < rooms[k].d0) k--; while (k < rooms.length - 1 && d >= rooms[k].d1) k++; return rooms[k]; } };
   }
   // the rest of the city, everywhere the dive does not go
