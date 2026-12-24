@@ -5,38 +5,46 @@ const flat = (b, s, face, along, d, w, h, o) => { const c = face + inn(s) * 0.62
 const glowOn = (b, s, face, along, d, size, col, a) => { const c = face + inn(s) * 0.9; NS(s) ? b.glow(along, d, c, size, col, a) : b.glow(c, d, along, size, col, a); };
 const ICE = 0xe6f6ff; // the landing pad has its own look: white light
 function pad(b, D, under) {
-  const { x, z, r } = b.pad, m = r + 1.2;
-  b.solid(x, D + 1, z, m, 1, m, { col: 0x26343c }); if (under) b.building(x, D + 2, D + 260, z, m + 5, m + 5, { edge: 0 });
-  for (const s of [-1, 1]) { b.solid(x + s * m, D + 0.2, z, 0.3, 0.7, m, { col: ICE, emi: 1.2 }); b.solid(x, D + 0.2, z + s * m, m, 0.7, 0.3, { col: ICE, emi: 1.2 }); }
-  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; for (const q of [r * 0.85, r * 0.42]) b.solid(x + Math.cos(a) * q, D - 0.05, z + Math.sin(a) * q, 0.22, 0.12, q * 0.1, { col: ICE, emi: 1.1, yaw: -a }); }
-  b.solid(x, D - 0.05, z, 1, 0.12, 1, { col: 0xffffff, emi: 1 }); b.sign(x, D - 0.06, z + r * 0.62, 'U', r * 1.1, r * 0.28, { kind: 'roof', art: 0, col: 0xffffff });
-  for (const p of [-1, 1]) for (const q of [-1, 1]) { b.glow(x + p * m, D - 1, z + q * m, 7, ICE, 1.4); b.solid(x + p * m, D - 4, z + q * m, 0.25, 4, 0.25, { col: ICE, emi: 0.8 }); }
+  const { x, z, r } = b.pad, m = r + 1.2, ink = 0x2a3550;
+  b.solid(x, D + 1, z, m, 1, m, { col: 0xdbe4f0, emi: 0.3 }); if (under) b.building(x, D + 2, D + 260, z, m + 5, m + 5, { edge: 0 });
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; for (const q of [r * 0.9, r * 0.45]) b.solid(x + Math.cos(a) * q, D - 0.03, z + Math.sin(a) * q, 0.45, 0.08, q * 0.075, { col: ink, yaw: -a }); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; b.solid(x + Math.cos(a) * r * 0.68, D - 0.03, z + Math.sin(a) * r * 0.68, r * 0.16, 0.08, 0.5, { col: ink, yaw: -a }); }
+  b.solid(x, D - 0.03, z, 1.1, 0.08, 1.1, { col: ink });
+  for (const s of [-1, 1]) { b.solid(x + s * m, D + 0.2, z, 0.35, 0.8, m, { col: ICE, emi: 0.9 }); b.solid(x, D + 0.2, z + s * m, m, 0.8, 0.35, { col: ICE, emi: 0.9 }); }
+  for (const p of [-1, 1]) for (const q of [-1, 1]) { b.glow(x + p * m, D - 5, z + q * m, 8, ICE, 1.3); b.solid(x + p * m, D - 2.5, z + q * m, 0.3, 2.5, 0.3, { col: ICE, emi: 0.8 }); }
 }
 const ambient = (b, every, far) => { b.rooms.forEach((R, i) => { b.R = R; b.o = R.d0; for (const s of 'NESW') if (!R.walls.includes(s)) { const q = s === 'N' || s === 'W' ? -1 : 1, X = NS(s); for (let y = 40; y < R.d1 - R.d0; y += every) b.lane(y, X ? 'x' : 'z', (X ? R.cz + q * R.hd : R.cx + q * R.hw) + q * b.r(far, far + 90), b.r(12, 26) * (b.r() < 0.5 ? -1 : 1), b.r(26, 50), { haz: 0 }); } }); };
 
 const crown = {
   name: 'Crown', walls: [0xe9e4e0, 0xcfd6e6, 0xf3ece2, 0xb9c6da], layers: [0, 0, 1], metal: 0xb8c0d4, deck: 0x59647e, neon: [0xffd27a, 0xbfe9ff, 0xffffff], holo: [0x7fe4ff, 0xb9a2ff], cars: [0xf4f6ff, 0xaec2e0, 0xe8dcc4], pipes: [0x9fb0c8], setback: 7, drop: 30,
-  mood: [
-    [0, { far: 0xffb184, deep: 0x7178bd, sun: 0xffb070, sunI: 1.25, amb: 0x7a84cc, ambI: 0.6, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.00105, win: 0.8, ex: 0.86 }],
-    [0.45, { far: 0xffc290, deep: 0x9a90c8, sun: 0xffbe80, sunI: 1.35, amb: 0x868fd0, ambI: 0.6, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.0011, win: 0.65, ex: 0.84 }],
-    [1, { far: 0xffd4a0, deep: 0xcfa6bb, sun: 0xffd098, sunI: 1.45, amb: 0x979bd6, ambI: 0.62, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.0012, win: 0.5, ex: 0.82 }]],
+  mood: [ // five beats: violet pre-dawn, rose, first gold, cloud veil, full morning
+    [0, { far: 0xff9f8a, deep: 0x4a4aa8, sun: 0xffa89c, sunI: 1.5, amb: 0x5a62c0, ambI: 0.6, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.00095, win: 1.2, ex: 0.95 }],
+    [0.22, { far: 0xffa0a8, deep: 0x7a58b0, sun: 0xffb09a, sunI: 1.9, amb: 0x7468c4, ambI: 0.5, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.0010, win: 0.95, ex: 0.9 }],
+    [0.45, { far: 0xffbe70, deep: 0x8a78b8, sun: 0xffc684, sunI: 2.4, amb: 0x6a7cc8, ambI: 0.46, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.0011, win: 0.6, ex: 0.86 }],
+    [0.64, { far: 0xf0e4ee, deep: 0xc4c0e0, sun: 0xfff0dc, sunI: 1.1, amb: 0xa4b0d8, ambI: 0.75, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.0021, win: 0.7, ex: 0.8 }],
+    [0.76, { far: 0xbfe0ff, deep: 0x6f9ad8, sun: 0xffe2b0, sunI: 2.4, amb: 0x5c8cd0, ambI: 0.5, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.0009, win: 0.45, ex: 0.86 }],
+    [1, { far: 0xd6ecff, deep: 0x9ab8e4, sun: 0xffeccc, sunI: 2.6, amb: 0x7aa0d8, ambI: 0.5, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.001, win: 0.4, ex: 0.82 }]],
   sky: { kind: 0, deck: 110, c: [0x8b86c6, 0xffe6cc, 0x5a68b0] }, steamCol: 0xffffff, win: [0xbfe4ff, 0xffd9a0],
+  shapes: true,
   fill: { cell: 66, reach: 7, chance: 0.4, tops: 1700, pad: 40 },
   dress(b, bl, s, face, a, c, top, bot) {
-    const m = (a + c) / 2, h = (c - a) / 2, gold = 0xffd27a;
+    const m = (a + c) / 2, h = (c - a) / 2, gold = 0xffe9b4;
     for (let d = top + 3; d < bot; d += b.r(26, 40)) put(b, s, face, m, d, h + 0.2, 0.55, 0.5, { col: 0xf4f1ec });
-    for (let q = a + b.r(3, 8); q < c - 2; q += b.r(8, 14)) put(b, s, face, q, (top + bot) / 2, 0.35, (bot - top) / 2, 0.4, { col: b.r() < 0.3 ? 0xe8c98a : 0xdfe3ee });
+    for (let q = a + b.r(3, 8); q < c - 2; q += b.r(8, 14)) put(b, s, face, q, (top + bot) / 2, 0.35, (bot - top) / 2, 0.4, { col: b.r() < 0.3 ? 0xf0e8d4 : 0xdfe3ee });
     if (b.r() < 0.6) put(b, s, face, b.r(a + 3, c - 3), (top + bot) / 2, 0.14, (bot - top) / 2 - 4, 0.5, { col: gold, emi: 0.8 });
     for (let i = 0; i < 4; i++) { const w = b.r(3, 7), q = b.r(a + w, c - w), d = b.r(top + 10, bot - 6); put(b, s, face, q, d, w, 0.5, 0.6, { col: 0xf7f3ea }); put(b, s, face, q, d - 1, w - 0.4, 0.8, 0.5, { col: b.pick([0x4f9a6a, 0x3f8560, 0x77b06a]) }); }
     if (b.r() < 0.35) flat(b, s, face, b.r(a + 9, c - 9), b.r(top + 30, bot - 20), 14, 7, { col: 0xeaf6ff, a: 0.8 });
   },
-  towerDress(b, t, d0, d1) { roof(b, t, d0, [0x4f9a6a, 0xdfe3ee, 0xb8c0d4]); for (let d = d0 + 14; d < d1; d += 34) b.solid(t.x, d, t.z, t.hx + 0.35, 0.5, t.hz + 0.35, { col: 0xf4f1ec }); for (const p of [-1, 1]) for (const q of [-1, 1]) b.solid(t.x + p * t.hx, (d0 + d1) / 2 + 1, t.z + q * t.hz, 0.4, (d1 - d0) / 2 - 1, 0.4, { col: 0xe8c98a }); if (t.hx > 8) b.sign(t.x, d0 - 0.12, t.z, 'U', t.hx * 1.3, t.hx * 0.33, { kind: 'roof', art: 0, col: 0xffffff, a: 0.7 }); },
+  towerDress(b, t, d0, d1) { roof(b, t, d0, [0x4f9a6a, 0xdfe3ee, 0xb8c0d4]); for (let d = d0 + 14; d < d1; d += 34) b.solid(t.x, d, t.z, t.hx + 0.35, 0.5, t.hz + 0.35, { col: 0xf4f1ec }); for (const p of [-1, 1]) for (const q of [-1, 1]) b.solid(t.x + p * t.hx, (d0 + d1) / 2 + 1, t.z + q * t.hz, 0.4, (d1 - d0) / 2 - 1, 0.4, { col: 0xf0e8d4 }); if (t.hx > 8) b.sign(t.x, d0 - 0.12, t.z, 'U', t.hx * 1.3, t.hx * 0.33, { kind: 'roof', art: 0, col: 0xffffff, a: 0.7 }); },
   farDress(b, t, d0, d1) { for (let d = d0 + 40; d < d1; d += b.r(90, 150)) b.solid(t.x, d, t.z, t.hx + 0.7, 1.4, t.hz + 0.7, { col: 0xf4f1ec }); if (b.r() < 0.5) { b.solid(t.x, d0 - 14, t.z, t.hx * 0.55, 14, t.hz * 0.55, { col: 0xdfe3ee }); b.solid(t.x, d0 - 46, t.z, 0.5, 20, 0.5, { col: 0xdfe3ee }); b.glow(t.x, d0 - 66, t.z, 6, 0xbfe9ff, 1); } },
   bridgeDress(b, axis, off, w, d, p, q) { deckDress(b, axis, off, w, d, p, q, 0xe9eefc, 0x4f9a6a, 0xfff0cf); },
-  ledgeDress(b, s, along, wall, out, w, d) { const i = inn(s); for (let k = 0; k < w / 5; k++) { const a = along + b.r(-w / 2 + 3, w / 2 - 3), o = wall + i * b.r(2, out - 3.5), z = b.r(0.8, 1.7), c = b.pick([0x4f9a6a, 0x3f8560, 0x77b06a]); b.v.leaf.push({ x: NS(s) ? a : o, y: -(d - z * 0.8), z: NS(s) ? o : a, hx: z * 1.25, hy: z * 1.1, hz: z * 1.25, col: c, yaw: b.r(3) }); } glowOn(b, s, wall + i * (out - 2), along, d - 1.5, 6, 0xfff0cf, 0.8); },
-  finish(b, D) { pad(b, D, true); ambient(b, 90, 40); for (const R of b.rooms) for (let i = 0; i < 5; i++) { const a = b.r(6.28), q = Math.max(R.hw, R.hd) + b.r(30, 110); b.puff(R.cx + Math.cos(a) * q, b.r(R.d0, R.d1), R.cz + Math.sin(a) * q, b.r(26, 52), 0xfff0ea, 0.5); } for (let i = 0; i < 26; i++) { const a = b.r(6.28), q = b.r(26, 150); b.puff(b.pad.x + Math.cos(a) * q, D + b.r(20, 80), b.pad.z + Math.sin(a) * q, b.r(26, 50), 0xfff3ea, 0.75); } },
+  ledgeDress(b, s, along, wall, out, w, d) { const i = inn(s); for (let k = 0; k < w / 5; k++) { const a = along + b.r(-w / 2 + 3, w / 2 - 3), o = wall + i * b.r(2, out - 3.5), z = b.r(0.8, 1.7), c = b.pick([0x4f9a6a, 0x3f8560, 0x77b06a]); b.v.leaf.push({ x: NS(s) ? a : o, y: -(d - z * 0.8), z: NS(s) ? o : a, hx: z * 1.25, hy: z * 1.1, hz: z * 1.25, col: c, yaw: b.r(3) }); } glowOn(b, s, wall + i * (out - 2), along, d - 1.5, 6, 0xfff0cf, 0.8); const o = wall + i * (out * 0.4); if (out > 12) NS(s) ? b.solid(along + w * 0.24, d - 0.1, o, w * 0.13, 0.14, out * 0.2, { col: 0x37c8f0, emi: 0.35 }) : b.solid(o, d - 0.1, along + w * 0.24, out * 0.2, 0.14, w * 0.13, { col: 0x37c8f0, emi: 0.35 }); },
+  finish(b, D) { pad(b, D, true); ambient(b, 90, 40);
+    b.halo(980, 6, 0, 92, 40, 3.2, 0xf4f1ec, 0); b.halo(984, 6, 0, 88.5, 40, 0.5, 0xffd27a, 1.4); b.halo(1010, 6, 0, 104, 44, 1.6, 0xbfe9ff, 0.5); // the Halo, a ring station around the shaft
+    for (const [q, w] of [[34, 1.2], [62, 2], [96, 3], [138, 4]]) { b.halo(D + 34, b.pad.x, b.pad.z, q, 32, w, 0xf4f1ec, 0.05); b.halo(D + 33, b.pad.x, b.pad.z, q - w - 0.5, 32, 0.45, 0xffd27a, 1.3); } // the terminal: you see it from far above
+    for (let i = 0; i < 40; i++) b.puff(4 + b.r(-75, 75), b.r(2860, 3010), 16 + b.r(-75, 75), b.r(24, 44), 0xffffff, 0.42); /* cloud veil */ for (const R of b.rooms) for (let i = 0; i < 5; i++) { const a = b.r(6.28), q = Math.max(R.hw, R.hd) + b.r(30, 110); b.puff(R.cx + Math.cos(a) * q, b.r(R.d0, R.d1), R.cz + Math.sin(a) * q, b.r(26, 52), 0xfff0ea, 0.5); } for (let i = 0; i < 26; i++) { const a = b.r(6.28), q = b.r(26, 150); b.puff(b.pad.x + Math.cos(a) * q, D + b.r(20, 80), b.pad.z + Math.sin(a) * q, b.r(26, 50), 0xfff3ea, 0.75); } },
 };
-function roof(b, t, d, cols) { for (let i = 0; i < 5; i++) { const x = b.r(-t.hx + 3, t.hx - 3), z = b.r(-t.hz + 3, t.hz - 3); if (Math.abs(z) < 3) continue; const s = b.r(0.6, 1.6); b.solid(t.x + x, d - s * 0.6, t.z + z, s, s * 0.6, s * b.r(0.7, 1.6), { col: b.pick(cols) }); } }
+function roof(b, t, d, cols) { if (t.hx > 6) { const p = b.pick([-1, 1]), q = b.pick([-1, 1]); b.solid(t.x + p * t.hx * 0.5, d - 0.9, t.z + q * t.hz * 0.6, t.hx * 0.26, 0.9, t.hz * 0.2, { col: cols[0] }); b.solid(t.x + p * t.hx * 0.5, d - 1.85, t.z + q * t.hz * 0.6, t.hx * 0.2, 0.08, t.hz * 0.14, { col: cols[1] }); b.solid(t.x - p * t.hx * 0.62, d - 3, t.z + q * t.hz * 0.6, 0.14, 3, 0.14, { col: cols[1] }); b.glow(t.x - p * t.hx * 0.62, d - 6, t.z + q * t.hz * 0.6, 3, 0xffffff, 0.8); } for (let i = 0; i < 5; i++) { const x = b.r(-t.hx + 3, t.hx - 3), z = b.r(-t.hz + 3, t.hz - 3); if (Math.abs(z) < 3) continue; const s = b.r(0.6, 1.6); b.solid(t.x + x, d - s * 0.6, t.z + z, s, s * 0.6, s * b.r(0.7, 1.6), { col: b.pick(cols) }); } }
 function deckDress(b, axis, off, w, d, p, q, line, plant, lamp) {
   const X = axis === 'x', at = (a, o, y, ha, hy, ho, c) => X ? b.solid(a, y, off + o, ha, hy, ho, c) : b.solid(off + o, y, a, ho, hy, ha, c);
   for (let a = p + 4; a < q - 3; a += 8) at(a, 0, d - 0.03, 1.8, 0.05, 0.16, { col: line, emi: 0.7 });

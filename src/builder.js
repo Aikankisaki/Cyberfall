@@ -6,11 +6,12 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 
 export class Builder {
   constructor(id, style, seed) {
-    this.id = id; this.style = style; this.rand = rng(seed); this.d = 0;
+    this.id = id; this.style = style; this.rand = rng(seed); this.geo = rng(seed + 500); this.d = 0;
     this.col = []; this.rooms = []; this.safePts = []; this.riskPts = []; this.steam = [];
-    this.v = { bldg: [], solid: [], cyl: [], sign: [], holo: [], glass: [], veh: [], drone: [], fan: [], ring: [], dot: [], lamp: [], puff: [], leaf: [] };
+    this.v = { bldg: [], solid: [], cyl: [], sign: [], holo: [], glass: [], veh: [], drone: [], fan: [], ring: [], dot: [], round: [], spire: [], taper: [], lamp: [], puff: [], leaf: [] };
   }
   r(a = 1, b) { return b === undefined ? this.rand() * a : a + this.rand() * (b - a); }
+  g(a = 1, b) { return b === undefined ? this.geo() * a : a + this.geo() * (b - a); } // layout has its own dice, so decoration never moves a wall
   pick(a) { return a[Math.floor(this.rand() * a.length)]; }
   // ---- raw parts
   solid(x, d, z, hx, hy, hz, o = {}) { this.v.solid.push({ x, y: -d, z, hx, hy, hz, col: o.col ?? this.style.metal, emi: o.emi || 0, haz: o.haz || 0, yaw: o.yaw || 0, pitch: o.pitch || 0, roll: o.roll || 0 }); }
@@ -20,6 +21,8 @@ export class Builder {
     const b = { x, y: -(d0 + d1) / 2, z, hx, hy: (d1 - d0) / 2, hz, col: o.col ?? this.pick(S.walls), layer: o.layer ?? this.pick(S.layers), lit: o.lit ?? this.r(0.35, 1), edge: o.edge ?? 1, seed: this.r() };
     this.v.bldg.push(b); return b;
   }
+  shape(kind, x, d0, d1, z, hx, hz, o = {}) { const S = this.style; this.v[kind].push({ x, y: -(d0 + d1) / 2, z, hx, hy: (d1 - d0) / 2, hz, col: o.col ?? this.pick(S.walls), layer: o.layer ?? this.pick(S.layers), lit: this.r(0.35, 1), edge: 0, seed: this.r() }); }
+  halo(d, x, z, r, n, w, col, emi) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.solid(x + Math.cos(a) * r, d, z + Math.sin(a) * r, w, w * 0.7, r * Math.PI / n * 0.86, { col, emi, yaw: -a }); } }
   glow(x, d, z, s, col, a = 1) { this.v.lamp.push({ x, y: -d, z, s, col, a }); }
   puff(x, d, z, s, col, a, rise = 0) { this.v.puff.push({ x, y: -d, z, s, col, a, rise, ph: this.r() }); }
   sign(x, d, z, side, w, h, o = {}) { // flat lit panel. side: N E S W = which wall it hangs on, U = faces up
@@ -28,7 +31,7 @@ export class Builder {
   // ---- room = one stretch of the shaft
   room(len, cx, cz, hw, hd, walls, lines) {
     this.R = { d0: this.d, d1: this.d + len, cx, cz, hw, hd, walls };
-    this.rooms.push(this.R); this.o = this.d; this.d += len;
+    this.R.pace = [1.16, 1.1, 1.04, 0.98, 0.94][walls.length]; this.rooms.push(this.R); this.o = this.d; this.d += len;
     for (const [d, x, z] of lines.safe || []) this.safePts.push([this.o + d, x, z]);
     for (const [d, x, z] of lines.risk || []) this.riskPts.push([this.o + d, x, z]);
     for (const s of walls) this.wall(s);
@@ -38,9 +41,9 @@ export class Builder {
   wall(side) {
     const R = this.R, NS = side === 'N' || side === 'S', sg = side === 'N' || side === 'W' ? -1 : 1, T = 17;
     const c = NS ? R.cx : R.cz, half = (NS ? R.hw : R.hd) + 14, face = (NS ? R.cz : R.cx) + sg * (NS ? R.hd : R.hw);
-    const n = half > 48 ? 3 : 2, cuts = [-half]; for (let i = 1; i < n; i++) cuts.push(-half + 2 * half * (i / n) + this.r(-7, 7)); cuts.push(half);
+    const n = half > 48 ? 3 : 2, cuts = [-half]; for (let i = 1; i < n; i++) cuts.push(-half + 2 * half * (i / n) + this.g(-7, 7)); cuts.push(half);
     for (let i = 0; i < n; i++) {
-      const a = c + cuts[i], b = c + cuts[i + 1], set = this.r() < 0.4 ? 0 : this.r(this.style.setback ?? 6), top = R.d0 + this.r(this.style.drop ?? 32);
+      const a = c + cuts[i], b = c + cuts[i + 1], set = this.g() < 0.4 ? 0 : this.g(this.style.setback ?? 6), top = R.d0 + this.g(this.style.drop ?? 32);
       const p = face + sg * (set + T), m = (a + b) / 2, h = (b - a) / 2;
       const x = NS ? m : p, z = NS ? p : m, hx = NS ? h : T, hz = NS ? T : h;
       this.box(x, (top + R.d1) / 2, z, hx, (R.d1 - top) / 2, hz, { name: 'tower' });
@@ -101,7 +104,7 @@ export class Builder {
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2, c = this.box(x + Math.cos(a) * rr, this.o + y + 1.4, z + Math.sin(a) * rr, 1.5, 1.4, hw, { name: 'ring' });
       c.cs = Math.cos(a); c.sn = Math.sin(a); c.bx = 3.5;
-      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { haz: 1, yaw: -a, col: this.style.deck });
+      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { haz: 2, yaw: -a, col: 0xe8b830, emi: 0.35 });
     }
     const t = this.thread(y, x, z, r * 0.92, r * 0.92); this.col[this.col.length - 1].gate.round = r;
     if (this.style.ringDress) this.style.ringDress(this, x, z, r, this.o + y);
@@ -113,9 +116,9 @@ export class Builder {
   holo(y, x, z, s, o = {}) { const c = this.box(x, this.o + y, z, s / 2, 0.8, s / 2, { smash: 'holo' }); this.v.holo.push({ id: c.id, x, y: c.y, z, s, art: o.art ?? Math.floor(this.r(8)), col: o.col ?? this.pick(this.style.holo) }); }
   lane(y, axis, off, sp, gap, o = {}) { // crossing flying traffic
     const R = this.R, X = axis === 'x', c0 = X ? R.cx : R.cz, open = !(X ? R.walls.includes('E') : R.walls.includes('S'));
-    const half = (X ? R.hw : R.hd) + (open ? 110 : 26), n = Math.max(1, Math.round(half * 2 / gap)), ph0 = this.r(100), haz = o.haz ?? 1;
+    const half = (X ? R.hw : R.hd) + (open ? 110 : 26), n = Math.max(1, Math.round(half * 2 / gap)), ph0 = this.g(100), haz = o.haz ?? 1;
     for (let i = 0; i < n; i++) {
-      const type = o.type ?? (this.r() < 0.28 ? 1 : 0), len = type ? 6 : 2.9, wid = type ? 1.7 : 1.35, hi = type ? 1.7 : 1;
+      const type = o.type ?? (this.g() < 0.28 ? 1 : 0), len = type ? 6 : 2.9, wid = type ? 1.7 : 1.35, hi = type ? 1.7 : 1;
       const mv = { mv: 1, mx: X ? 1 : 0, mz: X ? 0 : 1, sp, ph: ph0 + i * half * 2 / n, span: half * 2 };
       const x = X ? c0 : off, z = X ? off : c0, d = this.o + y;
       if (haz) this.box(x, d, z, X ? len : wid, hi, X ? wid : len, { mv, name: 'traffic' });
@@ -152,7 +155,7 @@ export class Builder {
     for (let d = 30; d < D - 30; d += 13) { const p = safe(d); this.v.dot.push({ x: p.x, y: -d, z: p.z }); }
     for (const c of this.col) if (c.gate) { // gold marks around every bonus gap
       const g = c.gate, o = { col: 0xffd23c, emi: 1.3 };
-      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.16, 0.25, r * 0.13, { ...o, yaw: -a }); } continue; }
+      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.3, 0.3, r * 0.17, { ...o, yaw: -a }); } continue; }
       const X = g.hx > g.hz, L = Math.max(g.hx, g.hz), W = Math.min(g.hx, g.hz), slot = L > W * 2.5;
       for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W - 0.1), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 1.6 : 1, 0.25, 0.16, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], 0.16, 0.25, slot ? 1.6 : 1, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1, 0.25, 0.16, o); }
     }
@@ -178,7 +181,7 @@ export class Builder {
       for (const R of [...this.rooms, null]) {
         const ok = R && free(R);
         if (ok && from === null) from = Math.max(R.d0, top);
-        if (!ok && from !== null) { const end = R ? R.d0 : this.d + 260; if (end - from > 60) { const b = this.building(x, from, end, z, w, h, { edge: 0 }); if (this.style.farDress) this.style.farDress(this, b, from, end); } from = null; }
+        if (!ok && from !== null) { const end = R ? R.d0 : this.d + 260; if (end - from > 60) { const k = this.style.shapes ? this.r() : 1; if (k < 0.3) { this.shape('round', x, from, end, z, w * 0.9, w * 0.9); this.shape(k < 0.16 ? 'spire' : 'round', x, from - (k < 0.16 ? 70 : 14), from, z, w * 0.6, w * 0.6); from = null; continue; } if (k < 0.5) { this.shape('taper', x, from, from + 170, z, w * 1.3, h * 1.3); this.building(x, from + 170, end, z, w * 0.93, h * 0.93, { edge: 0 }); this.shape('spire', x, from - 46, from, z, 3, 3); from = null; continue; } const b = this.building(x, from, end, z, w, h, { edge: 0 }); if (this.style.farDress) this.style.farDress(this, b, from, end); } from = null; }
       }
     }
   }

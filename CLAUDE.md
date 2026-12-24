@@ -37,4 +37,4 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls
 
 ## Current stage
-Stages 1-3 built (three dives with full look). Next: menus, sound, polish (stage 4).
+Stage 4 built: menus, sound, tuning, tests. Next: critic 3, ten pictures per level, final proof.

@@ -15,3 +15,6 @@ Made without asking, newest at the bottom.
 11. **Critic 1 asked that you never crash twice without touching anything.** That would let someone finish without steering, which the goal forbids. Instead: a second crash at the same spot starts you higher each time, and on the safe line as long as you are actually steering.
 12. **Color code:** mint = safe line, red-orange = hazard, gold = bonus gap, pale cyan panes = glass, spinning round icons = holograms, white = landing pad.
 13. **Bridges, roofs, signs, pipes and traffic carry the hazard color; plain walls carry windows and ledge bands instead**, so a wall you may skim never looks like something you must avoid.
+14. **Critic 2 asked again for restarts on the mint line.** Now the first crash already does it, at the nearby spot with the most clear air below, whenever you were steering. If you never touched the controls you restart on your own path, so falling without steering still cannot finish a dive.
+15. **Open stretches fall faster, tight shafts slower** (about +16% to -6%), so a dive has a rhythm even on the safe line.
+16. **After landing the camera rises**: over the dawn skyline in Crown, and up the shaft you just fell through in the other two.

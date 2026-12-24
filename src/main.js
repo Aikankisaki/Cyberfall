@@ -21,7 +21,7 @@ const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPrefe
 R.outputColorSpace = THREE.LinearSRGBColorSpace; R.info.autoReset = false; R.autoClear = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 1, 0.25, 2600), fx = new Fx(scene), post = new Post(R), V = new THREE.Vector3(), F = new THREE.Vector3();
 const G = { opts, tune, store, R, scene, cam, post, fx, input: new Input($('c'), opts), snd: new Sound(), mode: 'title', level: 0, sim: null, bot: null, city: null, draws: 0, tris: 0, maxDraws: 0, maxTris: 0, manual: false, tier: 3 };
-let acc = 0, last = 0, roll = 0, shake = 0, flash = 0, fov = 74, prev = [0, 0, 0], slowT = 0, slowN = 0, look = new THREE.Vector3(0, -1, 0), flashC = [1, 1, 1];
+let acc = 0, last = 0, roll = 0, shake = 0, flash = 0, fov = 74, prev = [0, 0, 0], slowT = 0, slowN = 0, look = new THREE.Vector3(0, -1, 0), flashC = [1, 1, 1], landT = 0; const T0 = () => tune.wing + 2;
 
 const TIERS = [{ pr: 0.66, ms: 0, glow: false }, { pr: 1, ms: 0, glow: true }, { pr: 1.5, ms: 2, glow: true }, { pr: 2, ms: 4, glow: true }];
 G.resize = () => {
@@ -32,9 +32,9 @@ addEventListener('resize', () => G.resize());
 
 G.load = i => { if (G.city && G.level === i) { G.city.reset(); return; } if (G.city) { scene.remove(G.city.group); G.city.dispose(); } G.level = i; G.city = new City(getLevel(i)); scene.add(G.city.group); };
 G.start = (i = G.level, bot = q.get('bot')) => {
-  G.load(i); const L = getLevel(i); G.sim = new Sim(L, tune, 5 + (bot ? 0 : Math.random() * 40)); G.bot = bot ? new Bot(G.sim, bot, +(q.get('seed') || 1)) : null; G.mode = 'play'; G.input.enabled = true; acc = 0; roll = shake = flash = 0; prev = [G.sim.x, G.sim.y, G.sim.z]; look.set(0, -0.25, -1); fov = 60; G.ui.show('hud'); G.snd.start(i);
+  G.load(i); const L = getLevel(i); G.sim = new Sim(L, tune, 5 + (bot ? 0 : Math.random() * 40)); G.bot = bot ? new Bot(G.sim, bot, +(q.get('seed') || 1)) : null; G.mode = 'play'; G.input.enabled = true; acc = 0; roll = shake = flash = 0; prev = [G.sim.x, G.sim.y, G.sim.z]; look.set(0, -0.25, -1); fov = 60; G.input.touch = null; G.input.fingers.clear(); G.input.mouse.down = false; if (!G.quietStart) { G.ui.show('hud'); G.ui.begin(i); G.snd.muted = opts.mute; G.snd.start(i); } G.quietStart = false;
 };
-G.demo = () => { G.start(G.level, 'risky'); G.mode = 'title'; G.input.enabled = false; };
+G.demo = () => { G.quietStart = true; G.start(G.level, 'risky'); G.mode = 'title'; G.input.enabled = false; };
 
 function events(s, dt) {
   const calm = opts.calm ? 0.35 : 1;
@@ -48,16 +48,16 @@ function events(s, dt) {
     if (e.type === 'scrape') { shake = Math.max(shake, 0.45); fx.burst(s.t, e.x, e.y, e.z, s.vy, 14, 0xfff3c0, 0.09, 8, 0.4); }
     if (e.type === 'crash') { shake = 1.1; flash = 0.5 * calm; flashC = [1, 1, 1]; fx.burst(s.t, e.x, e.y + 2, e.z, 4, 36, 0xffffff, 0.22, 16, 0.6); }
     if (e.type === 'respawn') { prev = [s.x, s.y, s.z]; flash = 0.18 * calm; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'land') { G.finish(s); }
+    if (e.type === 'land') { shake = 0.9; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; fx.burst(s.t, s.x + Math.cos(a) * 3, s.y + 1.2, s.z + Math.sin(a) * 3, 3, 1, 0xdfeaff, 0.35, 15, 1.1); } G.finish(s); }
   }
   s.events.length = 0;
 }
-G.finish = s => { if (G.mode !== 'play') return; G.mode = 'done'; G.input.enabled = false; setTimeout(() => G.mode === 'done' && G.ui.results(s), G.manual ? 0 : 900); };
+G.finish = s => { if (G.mode !== 'play') return; G.mode = 'done'; G.input.enabled = false; setTimeout(() => G.mode === 'done' && G.ui.results(s), G.manual ? 0 : 2200); };
 
 G.frame = (dt, draw = true) => {
   const s = G.sim; if (!s) return;
   const run = G.mode === 'play' || G.mode === 'title' || G.mode === 'done';
-  const inp = G.input.read(dt);
+  const inp = G.input.read(dt); G.ui.preview();
   if (run) {
     acc += dt;
     while (acc >= DT) { prev[0] = s.x; prev[1] = s.y; prev[2] = s.z; s.step(G.bot ? G.bot.input() : inp); acc -= DT; if (s.events.some(e => e.type === 'respawn')) prev = [s.x, s.y, s.z]; }
@@ -67,17 +67,20 @@ G.frame = (dt, draw = true) => {
   const k = acc / DT, calm = opts.calm, x = prev[0] + (s.x - prev[0]) * k, y = prev[1] + (s.y - prev[1]) * k, z = prev[2] + (s.z - prev[2]) * k, v = Math.abs(s.vy), sp = Math.max(0, (v - 40) / 44), T = s.t - (1 - k) * DT;
   shake = Math.max(0, shake - dt * 2.6); flash = Math.max(0, flash - dt * 1.9);
   const am = (shake * 0.55 + (s.state === 'dive' ? 0.05 * sp * sp + 0.05 * s.skimming : 0)) * tune.shake * (calm ? 0 : 1), n = f => Math.sin(T * f) * Math.sin(T * f * 0.37 + 1.3);
-  cam.position.set(x + n(61) * am * 0.4, y, z + n(73) * am * 0.4);
+  let up = 0; if (s.state === 'crash') up = 9 * Math.min(1, s.timer / 0.1) * (1 - Math.min(1, Math.max(0, s.timer - 0.12) / 0.4)); // recoil so you see what you hit
+  if (s.state === 'landed') { landT += dt; const e = 1 - Math.exp(-landT * 1.5); up = 0.6 + e * (G.level ? 7 : 20); } else landT = 0;
+  fx.crack.visible = s.state === 'crash' && s.timer < 0.3; if (fx.crack.visible) { fx.crack.position.set(s.from[0], s.from[1] - 0.6, s.from[2]); fx.crack.scale.setScalar(0.5 + Math.min(1, s.timer / 0.08) * 0.7); }
+  cam.position.set(x + n(61) * am * 0.4, y + up, z + n(73) * am * 0.4);
   // look where you are going, bank into turns, open the view with speed
-  if (s.state === 'landed') F.set(0, -0.35, -1); else F.set(s.vx * tune.look, -Math.max(34, v), s.vz * tune.look);
+  if (s.state === 'landed') { if (G.level) F.set(0.35, 0.95, -0.5); else F.set(0.72, -0.06, 0.66); } else F.set(s.vx * tune.look, -Math.max(34, v), s.vz * tune.look);
   F.normalize(); look.lerp(F, 1 - Math.exp(-dt * (s.time < 1.6 ? 2.6 : s.state === 'landed' ? 2.2 : 14))).normalize();
   roll += ((s.state === 'dive' ? s.vx / 26 * 0.3 * tune.bank * (calm ? 0.25 : 1) * (1 + 0.35 * s.w) : 0) - roll) * (1 - Math.exp(-dt * 8.5));
-  cam.up.set(Math.sin(roll), 0.001, -Math.cos(roll)); if (look.y > -0.8) cam.up.set(Math.sin(roll) * 0.4, 1, -0.6); V.copy(cam.position).add(look); cam.lookAt(V); if (am) cam.rotateZ(n(47) * am * 0.02);
+  cam.up.set(Math.sin(roll), 0.001, -Math.cos(roll)); if (look.y > 0.5) cam.up.set(0, 0.6, 0.8); else if (s.state === 'landed' && look.y > -0.6) cam.up.set(0, 1, 0); else if (look.y > -0.8) cam.up.set(Math.sin(roll) * 0.4, 1, -0.6); V.copy(cam.position).add(look); cam.lookAt(V); if (am) cam.rotateZ(n(47) * am * 0.02);
   const base = tune.view * (cam.aspect < 1 ? 1.18 : cam.aspect > 1.9 ? 0.92 : 1), want = base + (s.state === 'crash' ? 0 : (sp - 0.5) * tune.viewSpeed * (calm ? 0.3 : 1)) - s.w * 4; fov += (want - fov) * (1 - Math.exp(-dt * 5)); cam.fov = Math.max(40, Math.min(125, fov)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const e = cam.matrixWorld.elements; U.uCamR.value.set(e[0], e[1], e[2]); U.uCamU.value.set(e[4], e[5], e[6]); U.uCamF.value.set(-e[8], -e[9], -e[10]); U.uStream.value = s.s;
   const th = Math.tan(cam.fov * Math.PI / 360); G.city.sky.material.uniforms.uTan.value.set(th * cam.aspect, th); G.city.update(s, T, cam.position.y, dt);
   const S = fx.streak.material.uniforms; S.uVel.value.set(s.vx, s.vy, s.vz); S.uCenter.value.set(x, y - 24, z); S.uLen.value = 0.4 + v * 0.028; S.uAlpha.value = s.state === 'dive' ? (0.1 + 0.32 * sp + 0.5 * s.s) * (calm ? 0.5 : 1) : 0; S.uTint.value.setRGB(1 - 0.55 * s.s, 1, 1 - 0.18 * s.s);
-  fx.wing.visible = s.w > 0.01; fx.wing.material.uniforms.uOpen.value = s.w * s.w * (3 - 2 * s.w); fx.wing.material.uniforms.uSway.value = roll;
+  fx.wing.visible = s.w > 0.01; fx.wing.material.uniforms.uOpen.value = s.w * s.w * (3 - 2 * s.w); const wu = fx.wing.material.uniforms; wu.uSway.value = roll; const wantF = s.w > 0.5 && s.state === 'dive' ? Math.min(1, Math.max(0, v - T0(s)) / 26 + (s.level.depth - s.depth < 45 ? 0.8 : 0)) : 0; wu.uFlare.value += (wantF - wu.uFlare.value) * (1 - Math.exp(-dt * 9)); if (wu.uFlare.value > 0.3) shake = Math.max(shake, 0.22 * wu.uFlare.value);
   const P = post.final.uniforms; P.ex.value = G.city.exposure; P.T.value = T % 10; P.speed.value = calm || G.tier < 2 ? 0 : sp * (0.35 + 0.65 * s.s); P.stream.value = s.s; P.ca.value = calm ? 0 : 0.003 + 0.004 * s.s + 0.02 * shake; P.rew.value = s.state === 'crash' && s.timer > 0.12 ? 1 : 0; P.flash.value.set(...flashC, flash); P.bloom.value = getLevel(G.level).style.bloom ?? 0.8;
   if (draw) { R.info.reset(); post.render(scene, cam); } G.draws = R.info.render.calls; G.tris = R.info.render.triangles; if (G.mode !== 'title') { G.maxDraws = Math.max(G.maxDraws, G.draws); G.maxTris = Math.max(G.maxTris, G.tris); }
   if (G.mode === 'play' || G.mode === 'done') G.ui.hud(s, dt); G.snd.update(s, G.mode === 'play' || G.mode === 'done', dt);

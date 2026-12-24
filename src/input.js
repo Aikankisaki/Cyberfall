@@ -26,8 +26,10 @@ export class Input {
     el.addEventListener('pointerdown', e => { if (!this.enabled) return; if (e.pointerType === 'touch') this.down(e); else { this.mouse.down = true; this.mouse.x = e.clientX; this.mouse.y = e.clientY; } });
     const up = e => { if (e.pointerType !== 'touch') { this.mouse.down = false; return; } this.fingers.delete(e.pointerId); if (this.touch && this.touch.id === e.pointerId) this.touch = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    this.watch();
     this.onOri = e => { if (e.beta === null || e.gamma === null) return; const t = this.tilt; t.g = gravity(e.beta, e.gamma, this.angle()); if (!t.seen) { t.seen = true; if (!t.n) this.calibrate(); this.onTilt && this.onTilt(); } };
   }
+  watch() { if (screen.orientation) screen.orientation.addEventListener('change', () => { this.tilt.n = null; this.tilt.seen = false; }); }
   steerKey(c) { return /^Arrow|^Key[WASD]$/.test(c); }
   angle() { return (screen.orientation && screen.orientation.angle) || +window.orientation || 0; }
   down(e) {
@@ -41,12 +43,13 @@ export class Input {
   async askTilt() {
     try {
       const E = window.DeviceOrientationEvent; if (!E) return 'none';
-      if (E.requestPermission) { const r = await E.requestPermission(); if (r !== 'granted') return 'denied'; }
       if (!this.tilt.on) { this.tilt.on = true; addEventListener('deviceorientation', this.onOri); }
+      if (E.requestPermission) { const r = await E.requestPermission(); if (r !== 'granted') return 'denied'; }
       return 'asked';
     } catch (e) { return 'denied'; }
   }
   calibrate() { const t = this.tilt; if (t.g) { t.n = [...t.g]; t.x = t.y = 0; return true; } return false; }
+  steerTilt() { const t = this.tilt, f = TILT.full / (this.opts.sens || 1), m = Math.hypot(t.x, t.y), k = m > TILT.dead ? Math.min(1 / m, (m - TILT.dead) / (f - TILT.dead) / m) : 0; return [t.x * k * (this.opts.invX ? -1 : 1), -t.y * k * (this.opts.invY ? -1 : 1)]; }
   read(dt) {
     const o = this.out, K = this.keys, t = this.tilt; let x = 0, z = 0, w = K.has('Space');
     if (this.useTilt() && (this.mode === 'tilt' || this.mode === 'touch' || !this.touched && this.mode !== 'keys')) this.mode = 'tilt';
@@ -61,8 +64,7 @@ export class Input {
       const q = this.touch, R = 58; let dx = q.x - q.x0, dy = q.y - q.y0; const m = Math.hypot(dx, dy);
       if (m > R) { q.x0 += dx * (1 - R / m); q.y0 += dy * (1 - R / m); dx *= R / m; dy *= R / m; } x = dx / R; z = dy / R;
     } else if (this.mode === 'tilt') {
-      const f = TILT.full / (this.opts.sens || 1), m = Math.hypot(t.x, t.y), k = m > TILT.dead ? (m - TILT.dead) / (f - TILT.dead) / m : 0;
-      x = t.x * k * (this.opts.invX ? -1 : 1); z = -t.y * k * (this.opts.invY ? -1 : 1);
+      [x, z] = this.steerTilt();
     }
     const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; }
     o.x = clamp(x, -1, 1); o.z = clamp(z, -1, 1); o.wings = w || this.mouse.down || this.fingers.size > 0 || this.wingBtn; return o;

@@ -8,9 +8,12 @@ export class Fx {
     this.streak = mesh(inst(quad, 420, [['iPos', 3, Math.random], ['iS', 1, Math.random]]), M.streak(), 5); this.N = 160; this.k = 0;
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -0.6, 0, 1, -0.4, 0, 0.1, 1, 0], 3));
     this.shard = mesh(inst(tri, this.N, [['iPos', 3], ['iV', 3], ['iC', 3], ['iP', 4, i => i % 4 === 0 ? -99 : 1]]), M.shard(), 5);
-    const p = [], w = [], P = (s, u, v) => { const x = s * (0.42 + u * 1.75), y = -0.62 + 0.42 * Math.sin(u * 2.1) + (v - 0.5) * (0.5 - 0.28 * u) - 0.1 * v * Math.sin(u * 15.7) ** 2, z = -1.05 - u * 0.25; p.push(x, y, z); w.push(u, v); };
-    for (const s of [-1, 1]) for (let i = 0; i < 20; i++) { const a = i / 20, b = (i + 1) / 20; P(s, a, 0); P(s, b, 0); P(s, b, 1); P(s, a, 0); P(s, b, 1); P(s, a, 1); }
+    const p = [], w = [], P = (s, u, v) => { const sc = 0.09 * (1 - v) * Math.sin(u * 7 * Math.PI) ** 2, x = s * (0.36 + u * 1.5), y = -0.66 + 0.5 * Math.sin(u * 1.9) + (v - 0.5) * (0.46 - 0.3 * u * u) + sc, z = -1 - u * 0.2; p.push(x, y, z); w.push(u, v); };
+    for (const s of [-1, 1]) for (let i = 0; i < 42; i++) { const a = i / 42, b = (i + 1) / 42; P(s, a, 0); P(s, b, 0); P(s, b, 1); P(s, a, 0); P(s, b, 1); P(s, a, 1); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); wg.setAttribute('aW', new THREE.Float32BufferAttribute(w, 2)); this.wing = mesh(wg, M.wing(), 9); this.col = new THREE.Color();
+    const cp = [], line = (x, z, a, len, w) => { const X = x + Math.cos(a) * len, Z = z + Math.sin(a) * len, nx = -Math.sin(a) * w, nz = Math.cos(a) * w; cp.push(x + nx, 0, z + nz, x - nx, 0, z - nz, X, 0, Z); return [X, Z]; };
+    for (let i = 0; i < 13; i++) { let a = i / 13 * 6.28 + Math.random() * 0.3, x = 0, z = 0, l = 1 + Math.random(), w = 0.13; for (let k = 0; k < 4; k++) { [x, z] = line(x, z, a, l, w); if (k === 1) line(x, z, a + 0.8, l * 0.8, w * 0.6); a += (Math.random() - 0.5) * 1.1; w *= 0.72; l *= 1.1; } }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); this.crack = mesh(cg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthTest: false }), 6); this.crack.visible = false;
   }
   burst(t, x, y, z, vy, n, color, size, spread, life) {
     const g = this.shard.geometry.attributes; this.col.set(color); const r = () => Math.random() * 2 - 1;

@@ -77,7 +77,7 @@ export class Sim {
     this.state = 'dive'; this.timer = 0; this.freeze = 0; this.ghost = 0; this.scrapeCd = 0;
     this.score = 0; this.maxDepth = 0; this.crashes = 0; this.skimming = 0; this.skimSide = 0; this.bestMult = 1;
     this.parts = { depth: 0, skim: 0, smash: 0, thread: 0, land: 0 }; this.counts = { smash: 0, thread: 0, near: 0 };
-    this.hist = [this.x, this.y, this.z]; this.n = 0; this.lastCrash = -999; this.repeat = 0; this.steered = 0; this.grind = 0; this.from = null; this.to = null; this.fresh = true;
+    this.hist = [this.x, this.y, this.z]; this.n = 0; this.lastCrash = -999; this.repeat = 0; this.steered = 0; this.grind = 0; this.pace = 1; this.from = null; this.to = null; this.fresh = true;
   }
   get mult() { return 1 + 4 * this.s; }
   get depth() { return -this.y; }
@@ -117,7 +117,8 @@ export class Sim {
     }
     this.vx += (ix * ms + px - this.vx) * a; this.vz += (iz * ms + pz - this.vz) * a;
     // fall speed
-    const top = T.dive * (1 + T.boost * this.s), tv = top + (T.wing - top) * this.w;
+    this.pace += (R.pace - this.pace) * DT * 1.2; // open air is faster, tight shafts are slower
+    const top = T.dive * (1 + T.boost * this.s) * this.pace, tv = top + (T.wing - top) * this.w;
     this.vy += (-tv - this.vy) * (1 - Math.exp(-DT / (this.w > 0.5 ? 0.3 : 0.7)));
     const oy = this.y;
     this.x += this.vx * DT; this.y += this.vy * DT; this.z += this.vz * DT;
@@ -190,12 +191,17 @@ export class Sim {
       } else this.crash({ why: r < L.pad.r ? 'fast' : 'miss' });
     }
   }
+  clearFall(d) { const p = this.level.safe(d, {}); for (let e = 0; e < 200; e += 1.5) for (const c of this.bucket(-d - e)) if (!c.sensor && !c.smash && !c.mv && dist(c, p.x, -d - e, p.z, 0, O) < PR + 0.4) return e; return 200; }
   crash(c) {
     this.state = 'crash'; this.timer = 0; this.crashes++; this.s = 0; this.freeze = 0; this.active.forEach(a => { this.near[a.id] = 99; }); this.active.length = 0; this.skimming = 0;
     const h = this.hist; this.repeat = Math.abs(-this.y - this.lastCrash) < 170 ? this.repeat + 1 : 0; this.lastCrash = -this.y;
     const back = Math.min(5, REWIND + this.repeat * 0.7), i = Math.max(0, h.length / 3 - Math.round(back * 30)); // stuck? start higher each time
     this.from = [this.x, this.y, this.z]; this.to = [h[i * 3], h[i * 3 + 1], h[i * 3 + 2]]; h.length = Math.max(3, i * 3);
-    if (this.repeat && this.steered > 0.3) { const p = this.level.safe(-this.to[1], {}); this.to[0] = p.x; this.to[2] = p.z; } // and on the safe line, if you are trying
+    if (this.steered > 0.3) { // you were steering: restart on the safe line, at the spot nearby with the most clear air straight below
+      let bd = -this.to[1], bc = -1; const low = Math.max(0, bd - (this.repeat ? 60 : 110));
+      for (let d = bd; d >= low; d -= 10) { const c = this.clearFall(d); if (c > bc + 8) { bc = c; bd = d; } if (c >= 200) break; }
+      const p = this.level.safe(bd, {}); this.to = [p.x, -bd, p.z]; while (h.length > 3 && h[h.length - 2] < -bd) h.length -= 3;
+    }
     this.steered = 0;
     this.emit('crash', { x: this.x, y: this.y, z: this.z, what: c.name || '', why: c.why || '' });
   }

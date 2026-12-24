@@ -45,7 +45,7 @@ export class Bot {
         const ww = w && (land || n < 20) ? 1 : 0; wa = Math.max(0, Math.min(1, wa + (ww ? 1 : -1) * h / 0.15));
         const ms = T.steer + (T.wingSteer - T.steer) * wa, a = 1 - Math.exp(-h / (T.weight + (T.wingWeight - T.weight) * wa));
         vx += (ix * ms - vx) * a; vz += (iz * ms - vz) * a;
-        const top = T.dive * (1 + T.boost * s.s), tv = top + (T.wing - top) * wa; vy += (-tv - vy) * (1 - Math.exp(-h / (wa > 0.5 ? 0.3 : 0.7)));
+        const top = T.dive * (1 + T.boost * s.s) * s.pace, tv = top + (T.wing - top) * wa; vy += (-tv - vy) * (1 - Math.exp(-h / (wa > 0.5 ? 0.3 : 0.7)));
         x += vx * h; y += vy * h; z += vz * h; t += h;
         if (-y > L.depth - 1) { const r = Math.hypot(x - L.pad.x, z - L.pad.z); if (r > L.pad.r - 1) c += 4000; c += r * 8; if (-vy > 42) c += 2000; break; }
         let near = 99, hit = false;
