@@ -33,6 +33,7 @@ Made without asking, newest at the bottom.
 29. **Playability beat prettier pictures.** A wider margin around the ring looked cleaner but made that bot crash 105 times at one spot, so it was undone.
 30. **Traffic is only drawn where it can hit you**, and it no longer crosses behind a hologram or through the ring.
 31. **Glass is nearly clear and steam is thinner**, so red behind them stays red.
-32. **New pictures as a second exam.** Passing the same 30 moments again and again proves little, so each later review also judged 30 moments never used before: 25, 25, 28, then 28 of 30.
-33. **Stopped tuning at 30 of 30 plus 28 of 30.** Every further change risks breaking what works; the two misses are in the README.
+32. **New pictures as a second exam.** Passing the same 30 moments again and again proves little, so each later review also judged 30 moments never used before (scores in 33).
+33. **Stopped tuning at 30 of 30 on the ten fixed moments per dive.** New, never-seen sets scored 25, 25, 28, 28 and 27 of 30, so they have levelled off at about nine in ten. The remaining misses are in the README.
 34. **The real GitHub Pages site stays unproven.** Checked at the end: the repository is private, Pages is off, and the building session may not change Pages settings. Switching it on publishes the game, which the owner kept for later. Tested instead: the pushed commit served at the same address shape (`node tests/pages.mjs`).
+35. **The ring is kept sharp through the speed blur**, and Undercity wall lamps are dim blue, because white belongs to the landing pad.

@@ -60,8 +60,9 @@ npm test
 Independent critics judged still pictures: is every hazard, and the way to go, clear within half a second?
 
 - The ten fixed moments per dive passed 30 of 30. The game was tuned while looking at those moments, so that number is flattering.
-- Thirty other moments, never used for tuning, passed 28 of 30. Expect a rare confusing instant in play. The two that failed:
-  - Crown, risky, 50 s: the target ring fades out near the bottom edge over a white ledge, with nothing to replace it.
-  - Undercity, risky, 50 s: a white wall lamp in the centre washes over the hazard behind it and looks a bit like the landing pad.
+- Thirty other moments, never used for tuning, passed 27 of 30 on the final version. Expect a confusing instant now and then. In all three misses the hazards were clear but the ring was not:
+  - Neon Market, careful, 37 s: the ring sits on the lower bar of a red frame, so over or under is unclear.
+  - Undercity, careful, 25 s: the ring overlaps a round cyan sign, next to a half-hidden gold ring.
+  - Undercity, risky, 56 s: the ring sits on the red frame of a fan.
 - Close calls the critics still passed: thin gold marks beside red-orange edges, and holograms with a hazard behind them.
 - Following only the target ring, with no other sense, is nearly always safe but not perfect: see `npm run follow`.
