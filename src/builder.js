@@ -90,7 +90,7 @@ export class Builder {
   }
   blade(y, side, along, out, h, o = {}) { // sign sticking out from a wall
     const R = this.R, sg = side === 'N' || side === 'W' ? -1 : 1, NS = side === 'N' || side === 'S';
-    const wall = NS ? R.cz + sg * R.hd : R.cx + sg * R.hw, m = wall + sg * (6 - out) / 2, hl = (out + 6) / 2, t = o.t ?? 0.9;
+    const wall = NS ? R.cz + sg * R.hd : R.cx + sg * R.hw, m = wall + sg * (6 - out) / 2, hl = (out + 6) / 2, t = o.t ?? 1.7;
     this.slab(NS ? along : m, y, NS ? m : along, NS ? t : hl, h / 2, NS ? hl : t, { name: 'sign', col: 0x10131c });
     const d = this.o + y + h / 2, c = wall - sg * out / 2, col = (this.pick(this.style.neon), HAZARD), art = Math.floor(this.r(16));
     for (const q of [-1, 1]) this.sign(NS ? along + q * (t + 0.08) : c, d, NS ? c : along + q * (t + 0.08), NS ? (q > 0 ? 'W' : 'E') : (q > 0 ? 'N' : 'S'), out - 1, h - 1.2, { col, art, kind: h > out * 1.6 ? 'v' : 'h' });
