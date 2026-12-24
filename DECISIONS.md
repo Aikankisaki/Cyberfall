@@ -18,3 +18,10 @@ Made without asking, newest at the bottom.
 14. **Critic 2 asked again for restarts on the mint line.** Now the first crash already does it, at the nearby spot with the most clear air below, whenever you were steering. If you never touched the controls you restart on your own path, so falling without steering still cannot finish a dive.
 15. **Open stretches fall faster, tight shafts slower** (about +16% to -6%), so a dive has a rhythm even on the safe line.
 16. **After landing the camera rises**: over the dawn skyline in Crown, and up the shaft you just fell through in the other two.
+17. **Critic 3 asked that idle players be moved to the safe line after repeated crashes.** Same answer as number 11: that would finish the dive for them. Instead every dive now opens with clear air, the steering hint comes at once, and an idle crash shows how to steer. Any steering at all still restarts you on the safe line.
+18. **Critics 2 and 3 disagreed about red.** Critic 2 wanted less of it, critic 3 wanted it readable at a distance. Settled: hazards in your way stay red through the fog, hazards off to the side calm down.
+19. **Gold gates no longer carry red, so they no longer kill.** Clipping one costs Slipstream and speed. Red always kills, gold never does.
+20. **The safe line has marked wall runs** (mint bars on the wall) and one wide gold gate, so a careful first run also feels Slipstream. This raised the careful pilot's score, which makes the "skilled scores 3x" target harder, not easier.
+21. **On a wall run the safe line is about 3 m from a plain wall.** Hazards still keep at least 4 m from it. Touching a plain wall costs speed but is not a crash.
+22. **No greens in the Undercity**, because mint must belong to the safe line alone.
+23. **Named districts** appear at the top of the screen as you pass, so each dive has places to remember.

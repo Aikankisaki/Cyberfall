@@ -28,3 +28,29 @@ Phones only share tilt with pages opened over HTTPS, so opening the file directl
 5. Open it on the phone, tap **Enable tilt** and allow motion. Hold the phone comfortably and tap **Calibrate**.
 
 The game holds no passwords or keys and sends nothing anywhere, so the repository is safe to make public.
+
+## Not verified: please check these yourself
+
+Everything was tested by scripts in Chrome on a computer without a graphics card. Those tests cannot tell you:
+
+- **How it feels.** Steering weight, speed, shake and difficulty were set by numbers and by critics looking at pictures. No person has played it. If something feels off, press **T**, move the sliders, and use **Copy settings**.
+- **How it sounds.** The tests prove every sound plays and that near misses come from the correct side. Nobody has listened to it.
+- **Tilt on a real phone.** Tested with simulated sensor data only, including the iPhone permission question. Real sensors shake more, and Safari was not available.
+- **Speed on real phones.** The scene stays far below its limits, and quality drops by itself when the game runs slowly, but no phone has run it.
+- **How hard it is for people.** The test pilots react quickly and almost never crash. Real players will crash much more.
+- **GitHub Pages itself.** The game was tested from a web address with the same shape, not from the real site.
+- **The name.** No trademark search was done for "Last Mile Down" or the invented brands.
+
+## For whoever changes the code
+
+`index.html` is generated. Edit the files in `src/`, then:
+
+```bash
+npm i --no-save three esbuild
+```
+
+```bash
+npm test
+```
+
+`npm test` rebuilds the game and runs every check. It takes roughly 20 minutes. Why things are the way they are is in `DECISIONS.md`.

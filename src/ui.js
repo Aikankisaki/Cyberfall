@@ -18,9 +18,9 @@ export class Ui {
 <div id="hud" hidden>
   <div class="tl"><div id="score">0</div><div class="slip"><b id="mult">x1.0</b><span><i id="bar"></i></span></div></div>
   <div class="track"><i id="prog"></i><em id="pct"></em></div>
-  <div id="speed"></div><div id="arrow"></div><div id="pops"></div><div id="hint"></div><div id="banner"></div>
+  <div id="speed"></div><div id="arrow"></div><div id="pops"></div><div id="hint"></div><div id="banner"></div><div id="place"></div>
   <button id="wingb">WINGS</button>
-  <div class="tr"><button id="b-tune" title="Tuning (T)" aria-label="Tuning">T</button><button id="b-mute" title="Sound (M)" aria-label="Sound"></button><button id="b-pause" title="Pause (Esc)" aria-label="Pause"><s></s></button></div>
+  <div class="tr"><button id="b-tune" title="Tuning (T)" aria-label="Tuning"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2"><path d="M2 5h16M2 10h16M2 15h16"/><g fill="#fff"><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="6" cy="15" r="2"/></g></svg></button><button id="b-mute" title="Sound (M)" aria-label="Sound"></button><button id="b-pause" title="Pause (Esc)" aria-label="Pause"><s></s></button></div>
 </div>
 <section id="title" class="scr"><div class="logo"><h1><span>Last</span><span>Mile</span><span>Down</span></h1></div>
   <div class="side"><button class="big" id="go">Start</button><button id="t-dives">Choose a dive</button><button id="t-tilt">Enable tilt</button><button id="t-opt">Options</button><p id="t-msg"></p></div></section>
@@ -79,18 +79,20 @@ export class Ui {
   quit() { this.G.snd.stop(); this.G.demo(); this.show('title'); }
   mute() { const G = this.G; G.opts.mute = !G.opts.mute; G.store.set('opts', G.opts); G.snd.setMute(G.opts.mute); this.el['o-mute'].checked = G.opts.mute; this.muteIcon(); }
   muteIcon() { this.el['b-mute'].classList.toggle('off', this.G.opts.mute); }
-  begin(i) { const d = DIVES[i], b = this.el.banner; b.innerHTML = `<small>Dive ${i + 1}</small><strong>${d.name}</strong><span>${d.parcel}</span>`; this.banT = 0; this.teach = i === 0 && !this.stars()[0]; this.said = {}; this.hintT = 0; }
+  begin(i) { const d = DIVES[i], b = this.el.banner; b.innerHTML = `<small>Dive ${i + 1}</small><strong>${d.name}</strong><span>${d.parcel}</span>`; this.banT = 0; this.teach = i === 0 && !this.stars()[0]; this.said = {}; this.hintT = 0; this.plT = 9; this.el.place.style.opacity = 0; }
   pop(text, cls, pts) { const p = document.createElement('div'); p.className = cls; p.innerHTML = `${text}${pts ? `<b>+${fmt(pts)}</b>` : ''}`; const h = this.el.pops; h.prepend(p); while (h.children.length > 3) h.lastChild.remove(); p.age = 0; }
   event(e) {
     if (e.type === 'thread') this.pop('Threaded', 'gold', e.pts); if (e.type === 'smash') this.pop(e.kind === 'glass' ? 'Glass' : 'Hologram', 'ice', e.pts);
-    if (e.type === 'near' && e.q > 0.55) this.pop('Close', 'mint', e.pts); if (e.type === 'scrape') this.pop('Scraped', 'dull');
+    if (e.type === 'near' && e.q > 0.55) this.pop('Close', 'mint', e.pts); if (e.type === 'scrape') this.pop('Scraped', 'dull'); if (e.type === 'clip') this.pop('Clipped the gate', 'dull'); if (e.type === 'surge') this.pop('Slipstream', 'surge');
+    if (e.type === 'crash' && e.idle && !e.why) { this.said.idle = 0; this.hint('idle', this.steerText + ' to get past', 5); }
     if (e.type === 'crash') { this.pop(e.why === 'fast' ? 'Too fast. Open your wings to land' : e.why === 'miss' ? 'Missed the pad' : 'Crashed', 'white'); }
     if (e.type === 'land') this.pop('Delivered', 'white', e.pts);
   }
   hint(k, t, dur = 3.6) { if (this.said[k]) return; this.said[k] = 1; this.el.hint.textContent = t; this.hintT = dur; }
   hud(s, dt) {
     for (const p of [...this.el.pops.children]) { p.age += dt; if (p.age > 1.1) { p.remove(); continue; } const a = p.age; p.style.opacity = a < 0.1 ? a * 10 : a > 0.75 ? (1.1 - a) / 0.35 : 1; p.style.transform = `scale(${this.G.opts.calm ? 1 : 1 + 0.35 * Math.max(0, 1 - a / 0.12)})`; }
-    if (this.banT < 2.7) { this.banT += dt; const a = this.banT; this.el.banner.style.opacity = Math.max(0, Math.min(1, a * 4, (2.6 - a) * 2)); }
+    if (this.banT < 2) { this.banT += dt; const a = this.banT; this.el.banner.style.opacity = Math.max(0, Math.min(1, a * 4, (1.9 - a) * 2.5)); }
+    for (const [d, n] of s.level.places) if (s.depth > d && s.depth < d + 60 && !this.said[n]) { this.said[n] = 1; this.el.place.textContent = n; this.plT = 0; } if (this.plT < 2.6) { this.plT += dt; const a = this.plT; this.el.place.style.opacity = Math.max(0, Math.min(1, a * 4, (2.5 - a) * 2)); }
     const E = this.el, L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, G = this.G, dep = s.level.depth, left = dep - s.depth, mode = G.input.mode;
     set('sc', fmt(s.score), v => { E.score.textContent = v; }); set('mu', s.mult.toFixed(1), v => { E.mult.textContent = 'x' + v; }); set('st', Math.round(s.s * 100), v => { E.bar.style.transform = `scaleX(${v / 100})`; E.hud.style.setProperty('--s', v / 100); });
     set('pr', Math.round(s.depth / dep * 300), v => { E.prog.style.transform = `translateY(${v / 3}%)`; }); set('pc', Math.max(0, Math.round(left / 10) * 10), v => { E.pct.textContent = v.toLocaleString('en-US') + ' m'; }); set('sp', Math.round(Math.abs(s.vy) * 3.6 / 5) * 5, v => { E.speed.textContent = v + ' km/h'; });
@@ -99,7 +101,7 @@ export class Ui {
     s.level.safe(s.depth + 45, this.p || (this.p = {})); const dx = this.p.x - s.x, dz = this.p.z - s.z, far = Math.hypot(dx, dz) > 26 && s.state === 'dive';
     set('ar', far ? Math.round(Math.atan2(dz, dx) * 57.3 / 3) * 3 : null, v => { E.arrow.style.opacity = v === null ? 0 : 1; if (v !== null) E.arrow.style.transform = `translate(-50%,-50%) rotate(${v}deg) translateX(min(24vw,24vh))`; });
     const steer = mode === 'tilt' ? 'Tilt to steer' : mode === 'touch' || G.input.touched || matchMedia('(pointer:coarse)').matches ? 'Drag a finger to steer' : 'Steer with the mouse or arrow keys', hold = mode === 'tilt' ? 'Touch and hold' : mode === 'touch' || G.input.touched ? 'Hold WINGS' : 'Hold space';
-    if (this.teach) { if (s.time > 1.8) this.hint('a', steer + '. Mint lights mark the safe line'); if (s.depth > 330) this.hint('b', hold + ' to open your wings: slower, sharper turns'); if (s.depth > 700) this.hint('c', 'Red edges are hazards. Skim close to anything to build Slipstream'); if (s.depth > 1080) this.hint('d', 'Gold marks a narrow gap. Smash glass and holograms'); }
+    this.steerText = steer; const run = s.level.runs[0]; if (this.teach) { if (s.time > 0.2) this.hint('a', steer + ' through the mint rings', 3.2); if (s.depth > 215) this.hint('b', hold + ' to open wings: slower, sharper turns', 3.2); if (s.depth > 430) this.hint('c', 'Red edges are hazards', 2.6); if (s.depth > run.d0 - 70) this.hint('r', 'Stay close to the marked wall. That builds Slipstream'); if (s.depth > run.d1 + 160) this.hint('d', 'Thread the gold gates. Smash glass and holograms'); }
     const land = left < 260 && left > 4 && s.state === 'dive' && s.w < 0.5; set('ld', land, v => { E.hint.classList.toggle('land', v); if (v) { E.hint.textContent = hold + ' to land on the white pad'; this.hintT = 9; } else if (left < 260) this.hintT = 0; });
     if (this.hintT > 0) this.hintT -= dt; set('ho', this.hintT > 0, v => E.hint.classList.toggle('show', v));
   }
@@ -107,7 +109,7 @@ export class Ui {
   results(s) {
     const i = this.G.level, d = DIVES[i], n = 1 + (s.score >= d.stars[0]) + (s.score >= d.stars[1]), best = this.best(), st = this.stars(), rec = s.score > best[i]; if (!this.G.bot || this.G.manual) { best[i] = Math.max(best[i], Math.round(s.score)); st[i] = Math.max(st[i], n); this.G.store.set('best', best); this.G.store.set('stars', st); }
     const row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, p = s.parts;
-    $('.slipcard').innerHTML = `<small>Delivered in ${s.time.toFixed(1)} s</small><strong>${d.name}</strong>${starRow(n)}<div class="tot">${fmt(s.score)}${rec ? '<em>New best</em>' : ''}</div><dl>${row('Falling', fmt(p.depth))}${row('Skimming', fmt(p.skim))}${row(`Smashed ${s.counts.smash}`, fmt(p.smash))}${row(`Gaps threaded ${s.counts.thread}`, fmt(p.thread))}${row('Landing', fmt(p.land))}${row('Crashes', s.crashes)}</dl><p>${n < 3 ? `${n + 1} stars at ${fmt(d.stars[n - 1])}. Skim closer and keep your wings shut.` : 'Three stars. The city has nothing left to teach you here.'}</p>`;
+    $('.slipcard').innerHTML = `<small>Delivered in ${s.time.toFixed(1)} s</small><strong>${d.name}</strong>${starRow(n)}<div class="tot">${fmt(s.score)}${rec ? '<em>New best</em>' : ''}</div><dl>${row('Falling', fmt(p.depth))}${row('Skimming', fmt(p.skim))}${row(`Smashed ${s.counts.smash}`, fmt(p.smash))}${row(`Gaps threaded ${s.counts.thread}`, fmt(p.thread))}${row('Landing', fmt(p.land))}${row('Crashes', s.crashes)}</dl><p>${n < 3 ? `${n + 1} stars at ${fmt(d.stars[n - 1])}. Fly closer to walls and thread the gold gates.` : 'Three stars. The city has nothing left to teach you here.'}</p>`;
     this.el['r-next'].textContent = i < 2 ? 'Next dive' : 'Finish'; this.G.snd.hush(false); this.show('results');
   }
 }

@@ -44,6 +44,8 @@ function events(s, dt) {
     if (e.type === 'smash') { G.city.off(e.id); fx.burst(s.t, e.x, e.y, e.z, s.vy, 44, e.kind === 'glass' ? 0xbdf3ff : 0xa88bff, 0.26, 17, 0.6); shake = Math.max(shake, 0.4); flash = 0.12 * calm; flashC = [0.8, 0.97, 1]; }
     if (e.type === 'beacon') G.city.off(e.id, true);
     if (e.type === 'thread') { flash = 0.16 * calm; flashC = [1, 0.9, 0.5]; shake = Math.max(shake, 0.3); }
+    if (e.type === 'surge') { flash = 0.14 * calm; flashC = [0.4, 1, 0.8]; shake = Math.max(shake, 0.35); }
+    if (e.type === 'clip') { shake = Math.max(shake, 0.7); fx.burst(s.t, e.x, e.y, e.z, s.vy, 24, 0xffd23c, 0.22, 14, 0.5); }
     if (e.type === 'near') shake = Math.max(shake, 0.16 + 0.22 * e.q);
     if (e.type === 'scrape') { shake = Math.max(shake, 0.45); fx.burst(s.t, e.x, e.y, e.z, s.vy, 14, 0xfff3c0, 0.09, 8, 0.4); }
     if (e.type === 'crash') { shake = 1.1; flash = 0.5 * calm; flashC = [1, 1, 1]; fx.burst(s.t, e.x, e.y + 2, e.z, 4, 36, 0xffffff, 0.22, 16, 0.6); }
@@ -52,7 +54,7 @@ function events(s, dt) {
   }
   s.events.length = 0;
 }
-G.finish = s => { if (G.mode !== 'play') return; G.mode = 'done'; G.input.enabled = false; setTimeout(() => G.mode === 'done' && G.ui.results(s), G.manual ? 0 : 2200); };
+G.finish = s => { if (G.mode !== 'play') return; G.mode = 'done'; G.input.enabled = false; setTimeout(() => G.mode === 'done' && G.ui.results(s), G.manual ? 0 : 3000); };
 
 G.frame = (dt, draw = true) => {
   const s = G.sim; if (!s) return;
@@ -68,11 +70,12 @@ G.frame = (dt, draw = true) => {
   shake = Math.max(0, shake - dt * 2.6); flash = Math.max(0, flash - dt * 1.9);
   const am = (shake * 0.55 + (s.state === 'dive' ? 0.05 * sp * sp + 0.05 * s.skimming : 0)) * tune.shake * (calm ? 0 : 1), n = f => Math.sin(T * f) * Math.sin(T * f * 0.37 + 1.3);
   let up = 0; if (s.state === 'crash') up = 9 * Math.min(1, s.timer / 0.1) * (1 - Math.min(1, Math.max(0, s.timer - 0.12) / 0.4)); // recoil so you see what you hit
-  if (s.state === 'landed') { landT += dt; const e = 1 - Math.exp(-landT * 1.5); up = 0.6 + e * (G.level ? 7 : 20); } else landT = 0;
+  if (s.state === 'landed') { landT += dt; const e = 1 - Math.exp(-Math.max(0, landT - 0.9) * 1.5); up = 0.6 + Math.min(1, landT / 0.35) * 2.6 + e * (G.level ? 7 : 20); } else landT = 0;
+  fx.parcel.visible = s.state === 'landed'; if (landT) { const q = Math.min(1, landT / 0.4), c = Math.sin(Math.min(1, Math.max(0, landT - 0.4) / 0.25) * Math.PI) * 0.25; fx.parcel.position.set(s.x, s.y - 0.42 + 2.2 * (1 - q * q) + c, s.z - 1.9); fx.parcel.rotation.y = 0.5 + q * 0.5; }
   fx.crack.visible = s.state === 'crash' && s.timer < 0.3; if (fx.crack.visible) { fx.crack.position.set(s.from[0], s.from[1] - 0.6, s.from[2]); fx.crack.scale.setScalar(0.5 + Math.min(1, s.timer / 0.08) * 0.7); }
   cam.position.set(x + n(61) * am * 0.4, y + up, z + n(73) * am * 0.4);
   // look where you are going, bank into turns, open the view with speed
-  if (s.state === 'landed') { if (G.level) F.set(0.35, 0.95, -0.5); else F.set(0.72, -0.06, 0.66); } else F.set(s.vx * tune.look, -Math.max(34, v), s.vz * tune.look);
+  if (s.state === 'landed' && landT < 0.9) F.set(0, -1, -0.45); else if (s.state === 'landed') { if (G.level) F.set(0.35, 0.95, -0.5); else F.set(0.72, -0.06, 0.66); } else F.set(s.vx * tune.look, -Math.max(34, v), s.vz * tune.look);
   F.normalize(); look.lerp(F, 1 - Math.exp(-dt * (s.time < 1.6 ? 2.6 : s.state === 'landed' ? 2.2 : 14))).normalize();
   roll += ((s.state === 'dive' ? s.vx / 26 * 0.3 * tune.bank * (calm ? 0.25 : 1) * (1 + 0.35 * s.w) : 0) - roll) * (1 - Math.exp(-dt * 8.5));
   cam.up.set(Math.sin(roll), 0.001, -Math.cos(roll)); if (look.y > 0.5) cam.up.set(0, 0.6, 0.8); else if (s.state === 'landed' && look.y > -0.6) cam.up.set(0, 1, 0); else if (look.y > -0.8) cam.up.set(Math.sin(roll) * 0.4, 1, -0.6); V.copy(cam.position).add(look); cam.lookAt(V); if (am) cam.rotateZ(n(47) * am * 0.02);

@@ -156,6 +156,7 @@ export class Sim {
           if (this.scrapeCd <= 0) { this.s = Math.max(0, this.s - 0.18); this.scrapeCd = 0.25; this.vy *= 0.88; this.emit('scrape', { side: -O.nx, x: this.x - O.nx, y: this.y, z: this.z - O.nz }); }
           continue;
         }
+        if (c.soft) { for (const id of c.soft) this.done[id] = 2; this.s = Math.max(0, this.s - 0.35); this.vy *= 0.7; this.emit('clip', { x: this.x, y: this.y, z: this.z, side: -O.nx }); continue; } // gold gates give way
         this.crash(c); return;
       }
       const q = 1 - (d - PR) / T.skim;
@@ -181,6 +182,7 @@ export class Sim {
     if (best > 0) { this.s = Math.min(1, this.s + (0.05 + 0.34 * best) * T.gain * DT); if (this.fresh) this.add('skim', 90 * best * this.mult * DT); }
     else this.s = Math.max(0, this.s - 0.05 * T.drain * DT);
     if (this.w > 0) this.s = Math.max(0, this.s - 0.5 * this.w * T.drain * DT);
+    if (this.s > 0.3 && !this.surged) { this.surged = true; this.emit('surge'); } else if (this.s < 0.04) this.surged = false;
     if (this.mult > this.bestMult) this.bestMult = this.mult;
     if (++this.n % 4 === 0) this.hist.push(this.x, this.y, this.z);
     // landing
@@ -202,8 +204,8 @@ export class Sim {
       for (let d = bd; d >= low; d -= 10) { const c = this.clearFall(d); if (c > bc + 8) { bc = c; bd = d; } if (c >= 200) break; }
       const p = this.level.safe(bd, {}); this.to = [p.x, -bd, p.z]; while (h.length > 3 && h[h.length - 2] < -bd) h.length -= 3;
     }
-    this.steered = 0;
-    this.emit('crash', { x: this.x, y: this.y, z: this.z, what: c.name || '', why: c.why || '' });
+    const idle = this.steered <= 0.3; this.steered = 0;
+    this.emit('crash', { idle, x: this.x, y: this.y, z: this.z, what: c.name || '', why: c.why || '' });
   }
 }
 

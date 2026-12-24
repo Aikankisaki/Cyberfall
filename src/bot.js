@@ -28,7 +28,7 @@ export class Bot {
     const s = this.sim, k = this.k, L = s.level, T = s.tune, g = () => this.rand() + this.rand() - 1;
     this.wx += (-this.wx * 0.06 + g() * 0.33 * k.wander); this.wz += (-this.wz * 0.06 + g() * 0.33 * k.wander);
     if (s.state !== 'dive') return { x: 0, z: 0, wings: false };
-    const d0 = s.depth, end = L.depth - d0, land = end < 95;
+    const d0 = s.depth, end = L.depth - d0, land = end < 95, room = k.room > 1 && L.runs.some(r => d0 > r.d0 - 40 && d0 < r.d1) ? 1.3 : k.room; // the marked wall runs are flown close
     let best = null, bc = 1e9;
     L[k.line](d0, P); const off = Math.hypot(P.x - s.x, P.z - s.z);
     const wingOpts = land ? [1] : off > k.wingsAt ? [0, 1] : [0, 1];
@@ -58,7 +58,7 @@ export class Bot {
           if (e < near) near = e;
         }
         if (hit) { c += 6000 - n * 60; break; }
-        if (near < k.room + PR) c += (k.room + PR - near) * (k.skim ? 6 : 3.5) * (1 - n / N * 0.6);
+        if (near < room + PR) c += (room + PR - near) * (k.skim ? 6 : 3.5) * (1 - n / N * 0.6);
         if (k.skim && near < PR + 3.4) c -= 1.1 * (1 - (near - PR) / 3.4);
         L[k.line](-y, P); const e = Math.hypot(P.x + this.wx - x, P.z + this.wz - z); c += e * 0.22;
       }

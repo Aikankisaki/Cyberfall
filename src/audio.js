@@ -27,7 +27,8 @@ export class Sound {
     if (e.type === 'smash') { if (e.kind === 'glass') { this.hiss(t, 0.5, 0.75, 'highpass', 2600, 5200, 0.6); this.hiss(t, 0.12, 0.6, 'bandpass', 900, 400, 1); for (let i = 0; i < 9; i++) this.tone(t + Math.random() * 0.22, 2100 + Math.random() * 4200, 0.12 + Math.random() * 0.25, 0.07, 'sine', 0, this.fx, Math.random() * 2 - 1); } else { for (let i = 0; i < 4; i++) this.tone(t + i * 0.035, 520 * Math.pow(1.5, i), 0.2, 0.13, 'square', 260 * Math.pow(1.5, i)); this.hiss(t, 0.3, 0.3, 'bandpass', 3600, 700, 3); } }
     if (e.type === 'thread') [0, 4, 7, 12, 16].forEach((n, i) => this.tone(t + i * 0.055, N(72 + n + Math.round(up * 3)), 0.55, 0.16, 'triangle'));
     if (e.type === 'beacon') this.tone(t, N(81), 0.14, 0.05);
-    if (e.type === 'scrape') this.hiss(t, 0.22, 0.6, 'bandpass', 2600, 1100, 4, e.side);
+    if (e.type === 'surge') { this.tone(t, 180, 0.7, 0.2, 'sawtooth', 720); this.hiss(t, 0.8, 0.5, 'bandpass', 500, 4200, 1.2, 0, 0.3); [0, 7, 12].forEach((n, i) => this.tone(t + 0.1 + i * 0.05, N(76 + n), 0.5, 0.1, 'triangle')); }
+    if (e.type === 'scrape' || e.type === 'clip') this.hiss(t, 0.22, 0.6, 'bandpass', 2600, 1100, 4, e.side);
     if (e.type === 'crash') { this.tone(t, 150, 0.4, 0.9, 'sine', 32); this.hiss(t, 0.3, 0.9, 'lowpass', 1600, 160, 0.7); this.hiss(t + 0.12, 0.42, 0.4, 'bandpass', 300, 3800, 2, 0, 0.38); }
     if (e.type === 'open') this.hiss(t, 0.26, 0.6, 'lowpass', 260, 1300, 0.8, 0, 0.05); if (e.type === 'close') this.hiss(t, 0.2, 0.28, 'bandpass', 1300, 380, 0.8);
     if (e.type === 'land') { [0, 7, 12, 16, 19, 24].forEach((n, i) => this.tone(t + i * 0.08, N(60 + n), 1.3, 0.15, 'triangle')); this.hiss(t, 0.5, 0.5, 'lowpass', 700, 120); }

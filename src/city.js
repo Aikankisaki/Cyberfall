@@ -39,7 +39,7 @@ export class City {
     const mats = this.mats = {}; const mk = (k, ...a) => (mats[k] = M[k](...a));
     add(box, mk('bldg'), v.bldg, [pos, half, colr, ['iP', 4, i => [i.layer, i.lit, i.edge, i.seed]]], i => i.hy);
     mats.bround = M.bldg(true); const ba = [pos, half, colr, ['iP', 4, i => [i.layer, i.lit, i.edge, i.seed]]]; for (const [k, geo] of [['round', new THREE.CylinderGeometry(1, 1, 2, 24)], ['spire', new THREE.CylinderGeometry(0.03, 1, 2, 10)]]) if (v[k].length) add(geo, mats.bround, v[k], ba, i => i.hy); if (v.taper.length) add(new THREE.CylinderGeometry(0.72 * Math.SQRT1_2, Math.SQRT1_2 * 1.02, 2, 4, 1).rotateY(Math.PI / 4).toNonIndexed(), mats.bldg, v.taper, ba, i => i.hy);
-    add(box, mk('solid', false), v.solid, [pos, half, colr, quat, ['iP', 4, i => [i.emi, i.haz, (i.x * 0.13 + 99) % 1, 0]]], i => i.hy + i.hx * 0.01);
+    add(box, mk('solid', false), v.solid, [pos, half, colr, quat, ['iP', 4, i => [i.emi, i.haz, (i.x * 0.13 + 99) % 1, i.keep]]], i => i.hy + i.hx * 0.01);
     if (v.leaf.length) add(new THREE.IcosahedronGeometry(1, 0), mats.solid, v.leaf, [pos, half, colr, quat, ['iP', 4, () => [0, 0, 0.3, 0]]], i => i.hy);
     mats.tube = M.solid(true);
     if (v.cyl.length) add(tube, mats.tube, v.cyl, [pos, ['iH', 3, i => [i.hl, i.r, i.r]], colr, ['iQ', 4, i => { const s = Math.SQRT1_2; return i.dir === 'x' ? [0, 0, 0, 1] : i.dir === 'z' ? [0, s, 0, s] : [0, 0, s, s]; }], ['iP', 4, i => [0, i.haz, 0.4, 0]]], i => i.dir === 'y' ? i.hl : i.r);
