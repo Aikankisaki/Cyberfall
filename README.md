@@ -12,8 +12,8 @@ A first-person freefall game. You are a courier diving headfirst through the ver
 
 Fall past things as closely as you dare: skimming builds Slipstream, which means more speed and a bigger score multiplier. Wings slow you down and turn sharper, but drain it. Open your wings over the landing pad to finish.
 
-- Mint lights mark the safe line.
-- Red-orange edges are always a hazard.
+- Mint marks the safe line. Aim for the mint ring; an arrow points to it when it is out of view.
+- Red-orange is always a hazard.
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
@@ -38,7 +38,7 @@ Everything was tested by scripts in Chrome on a computer without a graphics card
 - **Tilt on a real phone.** Tested with simulated sensor data only, including the iPhone permission question. Real sensors shake more, and Safari was not available.
 - **Speed on real phones.** The scene stays far below its limits, and quality drops by itself when the game runs slowly, but no phone has run it.
 - **How hard it is for people.** The test pilots react quickly and almost never crash. Real players will crash much more.
-- **GitHub Pages itself.** The game was tested from a web address with the same shape, not from the real site.
+- **GitHub Pages itself.** The committed files were served from a copy with the same address shape and nothing else reachable. The real site does not exist until you switch it on.
 - **The name.** No trademark search was done for "Last Mile Down" or the invented brands.
 
 ## For whoever changes the code
@@ -57,13 +57,11 @@ npm test
 
 ## Known gaps
 
-The last independent review of ten pictures per dive passed 25 of 30. The five that failed:
+Independent critics judged still pictures: is every hazard, and the way to go, clear within half a second?
 
-- Crown, careful, 20 s: target ring, gold ring and hologram pile up over far roofs; a glass pane covers hazards.
-- Neon Market, careful, 34 s: near roofs look like black holes, far hazards tangle with signs.
-- Neon Market, careful, 48 s: a faint second ring disagrees with the bright one.
-- Neon Market, risky, 4 s: rows of red-outlined cars compete with the real obstacles in the way.
-- Undercity, risky, 52 s: a blue-grey slab blends into the wall, and the ring covers its red edge.
-
-Likely fixes: hide every ring but the target, tint the faces of things you can hit, and soften the
-outline of traffic that is far to the side.
+- The ten fixed moments per dive passed 30 of 30. The game was tuned while looking at those moments, so that number is flattering.
+- Thirty other moments, never used for tuning, passed 28 of 30. Expect a rare confusing instant in play. The two that failed:
+  - Crown, risky, 50 s: the target ring fades out near the bottom edge over a white ledge, with nothing to replace it.
+  - Undercity, risky, 50 s: a white wall lamp in the centre washes over the hazard behind it and looks a bit like the landing pad.
+- Close calls the critics still passed: thin gold marks beside red-orange edges, and holograms with a hazard behind them.
+- Following only the target ring, with no other sense, is nearly always safe but not perfect: see `npm run follow`.

@@ -36,6 +36,7 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run bots` 50 runs per level per bot
 - `npm run follow` a bot that only chases the target ring must land (the ring never sends you into anything)
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
+- `node tests/pages.mjs` the last commit, served the way GitHub Pages does
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
