@@ -4,7 +4,7 @@ const col = h => new THREE.Color(h);
 export const U = { // shared by everything drawn in the world
   uT: { value: 0 }, uFogA: { value: col(0) }, uFogB: { value: col(0) }, uFogD: { value: 0.001 }, uSun: { value: new THREE.Vector3(-0.42, 0.34, -0.84).normalize() }, uSunC: { value: col(0) }, uAmb: { value: col(0) },
   uN1: { value: col(0) }, uN2: { value: col(0) }, uBn: { value: 0 }, uWarm: { value: col(0xffd9a0) }, uCool: { value: col(0xbfe4ff) }, uWin: { value: 1 }, uHaz: { value: col(HAZARD) }, uFac: { value: null }, uAtlas: { value: null }, uNoise: { value: null }, uFloor: { value: -1e9 },
-  uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uStream: { value: 0 },
+  uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uStream: { value: 0 }, uAim: { value: new THREE.Vector3() },
 };
 const COMMON = `
 precision highp float; precision highp sampler2DArray;
@@ -12,7 +12,7 @@ uniform float uT,uFogD,uBn,uWin,uFloor,uStream; uniform vec3 uFogA,uFogB,uSun,uS
 varying vec3 vW;
 float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 fogC(vec3 d){ return mix(uFogB,uFogA,smoothstep(-1.,.15,d.y)); }
-vec3 hzC(float d,vec3 V,float k){ float side=length(vW.xz-cameraPosition.xz); return mix(mix(uHaz*k,mix(uHaz*.7,fogC(V),.22),smoothstep(240.,650.,d)),fogC(V),.62*smoothstep(34.,62.,side)*smoothstep(60.,120.,d)); } // hazards stay red through the fog when they are in your way, and calm down off to the side
+vec3 hzC(float d,vec3 V,float k){ float side=length(vW.xz-cameraPosition.xz); return mix(mix(uHaz*k,mix(uHaz*1.05,fogC(V),.07),smoothstep(240.,650.,d)),uHaz*.3+fogC(V)*.1,.7*smoothstep(40.,75.,side)*smoothstep(60.,120.,d)); } // hazards stay red through the fog when they are in your way, and calm down off to the side
 float far(float d){ return mix(1.,.38,smoothstep(50.,240.,d)); } // city lights dim with distance, so the route ahead stands out
 float shade(vec3 n){ // long tower shadows thrown across everything by the low sun
   vec3 r=normalize(vec3(-uSun.z,0.,uSun.x)); vec2 p=vec2(dot(vW,r),dot(vW,cross(uSun,r))); float i=floor(p.x/23.), f=fract(p.x/23.); float h=hh(vec2(i,3.)), k=fract((p.y+h*400.)/(210.+h*160.)); float s=smoothstep(.0,.02,k)*smoothstep(.52+h*.2,.5+h*.2,k)*smoothstep(0.,.03,f)*smoothstep(1.,.97,f)*step(.3,h); return 1.-.8*s; }
@@ -34,7 +34,7 @@ void main(){
   vec3 nN=normalize(vN);
   if(vW.y<uFloor) discard;
   vec3 V=vW-cameraPosition; float dist=length(V); V/=dist; vec3 c,e=vec3(0.); float red=0.; float sh=shade(nN);
-  float sun=max(dot(nN,uSun),0.)*sh, w=max(.42,dist*.0032);
+  float sun=max(dot(nN,uSun),0.)*sh, w=max(.42,dist*(vN.y>.5?.0062:.0036));
   if(abs(nN.y)<.5){
     #ifdef ROUND
     float u=atan(vL.z,vL.x)*vH.x;
@@ -58,7 +58,7 @@ void main(){
     float top=vH.y-vL.y; if(vP.z>.5) red=step(top,w*1.3);
   } else {
     vec2 g=abs(fract(vL.xz/6.)-.5); float grid=step(.47,max(g.x,g.y)); c=vC*mix(.42,.3,grid)*(uAmb+uSunC*max(uSun.y,0.)*1.6)+vC*.3*bounce(vP.w);
-    float ed=min(vH.x-abs(vL.x),vH.z-abs(vL.z)); c*=.55+.45*sh; if(vP.z>.5&&nN.y>0.){ red=step(ed,w*1.5); float hz=step(ed,w*1.5+2.4)*step(.5,fract((vL.x+vL.z)/4.4)); red=max(red,hz*.5*min(1.,130./dist)); }
+    float ed=min(vH.x-abs(vL.x),vH.z-abs(vL.z)); c*=.55+.45*sh; if(vP.z>.5&&nN.y>0.){ c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.4,.42,.5),.85); /* roofs you can hit are dark, so their red edge stands out */ red=step(ed,w*1.5); float hz=step(ed,w*1.5+2.4)*step(.5,fract((vL.x+vL.z)/4.4)); red=max(red,hz*.5*min(1.,220./dist)); }
   }
   e*=far(dist); float f=fogF(dist,1.); vec3 o=mix(c+e*.0,fogC(V),f)+e*(1.-f*.8);
   o=mix(o,hzC(dist,V,1.5),red);
@@ -71,14 +71,15 @@ varying vec3 vL,vN,vC,vF,vH; varying vec4 vP;
 void main(){
   if(vW.y<uFloor) discard;
   vec3 V=vW-cameraPosition; float dist=length(V); V/=dist; vec3 N=normalize(vN);
-  float sun=max(dot(N,uSun),0.)*shade(N), red=0., w=max(.3,dist*.0032);
+  float sun=max(dot(N,uSun),0.)*shade(N), red=0., w=max(.3,dist*(N.y>.5?.0055:.0034));
   vec3 c=vC*(uAmb*(.7+.3*N.y)+uSunC*sun)+vC*bounce(vP.z)*1.2;
   ${cyl ? `float rim=pow(max(0.,1.-abs(dot(V,N))),3.); c+=fogC(reflect(V,N))*rim*.35;
   float seam=smoothstep(.94,.97,fract(vL.x/7.)); c*=1.-.45*seam;
   if(vP.y>.5){ float q=fract(vL.x/11.); red=step(q,.16+dist*.0003); red=max(red,step(.985-dist*.00012,N.y)*.9); }` : `vec3 a=vH-abs(vL); float ed=abs(vF.x)>.5?min(a.y,a.z):abs(vF.y)>.5?min(a.x,a.z):min(a.x,a.y);
   if(vP.y>.5){ red=step(ed,min(w,min(vH.x,vH.z)*.4)); if(N.y>.5&&vP.y<1.5){ float hz=step(ed,w+1.7)*step(.5,fract((vL.x+vL.z)/3.2)); red=max(red,hz*.55*min(1.,120./dist)); } }`}
-  if(vP.w>1.5){ float up=step(.5,N.y); vec2 q=mix(vec2((vW.x+vW.z)*.42,vW.y*.016+uT*.75),vW.xz*.06+vec2(uT*.05,uT*.03),up); float n=texture2D(uNoise,q).r, n2=texture2D(uNoise,q*vec2(2.7,1.9)+.4).g, st=smoothstep(.46,.8,n*.55+n2*.45); c=mix(vec3(.01,.05,.1),fogC(reflect(V,vec3(0.,1.,0.))),.14+.12*up)+vec3(.35,.72,1.)*st*(.55+.25*up)+bounce(.4)*.5; } // running water
-  float f=fogF(dist,1.); vec3 o=mix(c,fogC(V),f)+vC*vP.x*1.6*(1.-f*.75)*(vP.w>.5?1.:far(dist));
+  if(vP.w>.95&&vP.w<1.5&&dist<26.&&hh(floor(gl_FragCoord.xy)*.37+1.)>(dist-9.)/17.) discard; // gold and mint marks dissolve as you pass through
+  if(vP.w>1.5){ float up=step(.5,N.y); vec2 q=mix(vec2((vW.x+vW.z)*.42,vW.y*.016+uT*.75),vW.xz*.17+vec2(uT*.09,uT*.05),up); float n=texture2D(uNoise,q).r, n2=texture2D(uNoise,q*vec2(2.7,1.9)+.4).g, st=smoothstep(.46,.8,n*.55+n2*.45); c=mix(vec3(.01,.05,.1),fogC(reflect(V,vec3(0.,1.,0.))),.12-.09*up)+vec3(.26,.46,1.)*st*(.5-.36*up)+bounce(.4)*(.5-.3*up); } // running water
+  float f=fogF(dist,1.); vec3 o=mix(c,fogC(V),f)+vC*vP.x*1.6*(1.-f*.75)*(vP.w>.95?mix(1.,.5,smoothstep(80.,200.,dist)):vP.w>.5?1.:far(dist));
   o=mix(o,hzC(dist,V,1.55),red);
   gl_FragColor=vec4(o,1.);
 }`),
@@ -95,7 +96,7 @@ void main(){ float a=uT*.7+iP.x*6.; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); v
 varying vec3 vC; varying vec2 vU,vQ; varying vec4 vP;
 void main(){ if(vP.z<.01) discard; float d=length(vW-cameraPosition), r=length(vQ); float t=texture2D(uAtlas,vU).r; float s=.65+.35*sin(vQ.y*46.+uT*9.);
   float disc=smoothstep(.98,.9,r); float ring=smoothstep(.04,.0,abs(r-.9-.03*sin(uT*3.)));
-  vec3 c=vC*(t*1.5*s+disc*.16+ring*1.2); gl_FragColor=vec4(c*(1.-fogF(d,.6)),0.); }`, { p: ADD }),
+  vec3 c=vC*(t*1.1*s+disc*.08+ring*.9); gl_FragColor=vec4(c*(1.-fogF(d,.6))*(1.-.7*smoothstep(80.,190.,d)),0.); }`, { p: ADD }),
   glass: () => mat(`
 attribute vec3 iPos,iH; attribute vec4 iP; varying vec3 vW; varying vec2 vQ; varying vec3 vH; varying vec4 vP;
 void main(){ vQ=position.xy; vH=iH; vP=iP; vW=iPos+vec3(position.x*iH.x,0.,-position.y*iH.z)*iP.x; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
@@ -125,9 +126,14 @@ attribute vec3 iPos; attribute vec4 iP,iF; varying vec3 vW,vL,vN; varying float 
 void main(){ float a=iP.x+iP.y*uT, c=cos(a),s=sin(a); vec3 p=vec3((position.x*.5+.5)*iP.z,position.y*.35+position.z*.28,position.z*iP.w*(1.+.35*(position.x*.5+.5))); vR=position.x*.5+.5; vL=p; vN=vec3(c*normal.x-s*normal.z,normal.y,s*normal.x+c*normal.z); vW=iPos+vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
 varying vec3 vL,vN; varying float vR; void main(){ vec3 V=vW-cameraPosition; float d=length(V); V/=d; vec3 c=vec3(.16,.2,.22)*(uAmb*2.+uSunC*max(dot(vN,uSun),0.)+bounce(.2)); float red=max(step(.8,vR),step(.5,fract(vR*5.))*.0); red=max(red,step(abs(vL.z),.16+d*.0015)); float f=fogF(d,1.); vec3 o=mix(c,fogC(V),f); o=mix(o,hzC(d,V,1.6),red); gl_FragColor=vec4(o,1.); }`),
   ring: () => mat(`
-attribute vec3 iPos; attribute vec4 iP; varying vec3 vW,vN; varying float vA,vD; uniform float uT;
-void main(){ float a=uT*.6+iP.x; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 p=position; float g=iP.y+ (1.-iP.y)*2.2; p.xz=r*p.xz*g; vN=vec3(normal.x*cos(a)+normal.z*sin(a),normal.y,-normal.x*sin(a)+normal.z*cos(a)); if(iP.w<.5) p+=normal*length(cameraPosition-iPos)*.0016; vA=iP.y; vD=iP.w; vW=iPos+p*iP.z; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
-varying vec3 vN; varying float vA,vD; void main(){ float d=length(vW-cameraPosition); if(vA<.02) discard; float nr=vD>.5?smoothstep(12.,34.,d):smoothstep(2.,14.,d); float vis=vA*nr*(1.-.8*smoothstep(260.,900.,d)); float fc=smoothstep(.15,.6,abs(dot(normalize(vN),normalize(vW-cameraPosition)))); if(vD>.5) fc=1.; vec3 c=mix(vec3(0.,.12,.1),vec3(.03,1.2,.5)*(1.1+.5*smoothstep(260.,60.,d)),fc); gl_FragColor=vec4(c*vis,vis*(vD>.5?.5:.92)); }`, { p: { ...ADD, blendDst: THREE.OneMinusSrcAlphaFactor } }),
+attribute vec3 iPos; attribute vec4 iP; varying vec3 vW,vN; varying float vA,vD; uniform float uT; uniform vec3 uAim;
+void main(){ float a=uT*.6+iP.x; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 p=position; float g=iP.y+(1.-iP.y)*2.2; p.xz=r*p.xz*g; vN=vec3(normal.x*cos(a)+normal.z*sin(a),normal.y,-normal.x*sin(a)+normal.z*cos(a)); if(iP.w<.5) p+=normal*length(cameraPosition-iPos)*.0016; vA=iP.y; vD=iP.w; if(vD<.5&&length(iPos-uAim)>1.) vA*=.16; if(vD>.5) p*=clamp(length(cameraPosition-iPos)*.022,1.,3.2); vW=iPos+p*iP.z; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
+varying vec3 vN; varying float vA,vD; void main(){ float d=length(vW-cameraPosition); if(vA<.02) discard; float nr=vD>.5?smoothstep(12.,34.,d):smoothstep(2.,14.,d); float vis=vA*nr*(vD>.5?1.-smoothstep(110.,170.,d):.9-.8*smoothstep(20.,60.,d)); float fc=smoothstep(.15,.6,abs(dot(normalize(vN),normalize(vW-cameraPosition)))); if(vD>.5) fc=1.; vec3 c=mix(vec3(0.,.12,.1),vec3(.03,1.2,.5)*(1.1+.5*smoothstep(260.,60.,d)),fc); gl_FragColor=vec4(c*vis,vis*(vD>.5?.5:.92)); }`, { p: { ...ADD, blendDst: THREE.OneMinusSrcAlphaFactor } }),
+  guide: () => mat(`
+varying vec3 vW; varying vec2 vQ; uniform vec3 uAt; uniform vec4 uG; uniform vec3 uCamR,uCamU; // one clear target: the next ring, never smaller than a fingertip on screen
+void main(){ vQ=position.xy; vW=uAt; vec4 c=projectionMatrix*viewMatrix*vec4(uAt,1.); float r=max(uG.x*projectionMatrix[1][1]/max(c.w,.1),uG.y)*uG.z; c.xy+=position.xy*1.45*r*vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.)*c.w; gl_Position=c; }`, `
+varying vec2 vQ; uniform vec4 uG; uniform float uTh; void main(){ float r=length(vQ)*1.45, a=abs(r-1.); float t=uTh; float core=smoothstep(t,t*.7,a), dark=smoothstep(t*2.1,t*1.5,a)*(1.-core); float fill=step(r,1.)*.1; 
+  vec3 c=vec3(.03,1.35,.55)*(core*1.25+fill*.6)+vec3(0.,.03,.04)*dark; gl_FragColor=vec4(c,min(1.,core+dark*.8+fill))*uG.w; }`, { uniforms: { uAt: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector4(4.2, 0.075, 1, 1) }, uTh: { value: 0.13 } }, p: { ...ADD, depthTest: false, blendDst: THREE.OneMinusSrcAlphaFactor } }),
   streak: () => mat(`
 attribute vec3 iPos; attribute float iS; varying vec3 vW; varying float vA; varying vec2 vQ; uniform vec3 uVel,uCenter; uniform float uLen; uniform vec3 uBox;
 void main(){ vec3 q=mod(iPos*uBox-uCenter,uBox)-uBox*.5; vec3 c=uCenter+q; vec3 dir=normalize(uVel); vec3 t=normalize(cross(dir,c-cameraPosition+vec3(.001))); vQ=position.xy; vW=c+dir*position.y*uLen*(.6+iS)+t*position.x*(.012+.02*iS); float rad=length(q-dir*dot(q,dir)); vA=smoothstep(1.2,5.,rad)*smoothstep(.5,.35,abs(q.y)/uBox.y); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `

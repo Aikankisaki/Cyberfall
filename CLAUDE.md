@@ -34,7 +34,8 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom
 - `npm run bots` 50 runs per level per bot
-- `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls
+- `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
+- `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
-Stage 4 built: menus, sound, tuning, tests. Next: critic 3, ten pictures per level, final proof.
+Stage 4 built: menus, sound, tuning, tests. Next: final proof. Critic 3 fixed.

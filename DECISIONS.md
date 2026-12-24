@@ -25,3 +25,5 @@ Made without asking, newest at the bottom.
 21. **On a wall run the safe line is about 3 m from a plain wall.** Hazards still keep at least 4 m from it. Touching a plain wall costs speed but is not a crash.
 22. **No greens in the Undercity**, because mint must belong to the safe line alone.
 23. **Named districts** appear at the top of the screen as you pass, so each dive has places to remember.
+24. **One target ring at a time.** A picture review found the route hard to read, so the next safe ring is drawn large with a dark outline, and never behind something solid. If the next ring is blocked, the marker moves to the nearest open air beside the obstacle.
+25. **The picture review is a moving bar.** I kept the ten camera moments per dive fixed and changed the game, not the pictures.

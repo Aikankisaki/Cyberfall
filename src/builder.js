@@ -14,7 +14,7 @@ export class Builder {
   g(a = 1, b) { return b === undefined ? this.geo() * a : a + this.geo() * (b - a); } // layout has its own dice, so decoration never moves a wall
   pick(a) { return a[Math.floor(this.rand() * a.length)]; }
   // ---- raw parts
-  solid(x, d, z, hx, hy, hz, o = {}) { this.v.solid.push({ x, y: -d, z, hx, hy, hz, col: o.col ?? this.style.metal, emi: o.emi || 0, haz: o.haz || 0, yaw: o.yaw || 0, pitch: o.pitch || 0, roll: o.roll || 0, keep: o.flow ? 2 : o.keep ? 1 : 0 }); }
+  solid(x, d, z, hx, hy, hz, o = {}) { this.v.solid.push({ x, y: -d, z, hx, hy, hz, col: o.col ?? this.style.metal, emi: o.emi || 0, haz: o.haz || 0, yaw: o.yaw || 0, pitch: o.pitch || 0, roll: o.roll || 0, keep: o.flow ? 2 : o.keep || 0 }); }
   box(x, d, z, hx, hy, hz, o = {}) { const c = { k: 0, x, y: -d, z, hx, hy, hz, name: o.name || 'block' }; if (o.mv) Object.assign(c, o.mv); if (o.smash) c.smash = o.smash; if (o.sensor) c.sensor = o.sensor; c.id = this.col.length; this.col.push(c); return c; }
   building(x, d0, d1, z, hx, hz, o = {}) {
     const S = this.style;
@@ -158,7 +158,7 @@ export class Builder {
     this.thread(y, x, z, R * 0.8, R * 0.8); this.col[this.col.length - 1].gate.round = R; this.col[this.col.length - 1].gate.fan = 1;
   }
   jet(y0, y1, x, z, hx, hz, px, pz) { this.steam.push({ d0: this.o + y0, d1: this.o + y1, x, z, hx, hz, px, pz }); // steam blows you sideways
-    for (let i = 0; i < 9; i++) this.puff(x + this.r(-hx, hx), this.o + this.r(y0, y1 + 14), z + this.r(-hz, hz), this.r(5, 9), this.style.steamCol, 0.6, 16); }
+    for (let i = 0; i < 9; i++) this.puff(x + this.r(-hx, hx), this.o + this.r(y0, y1 + 14), z + this.r(-hz, hz), this.r(5, 9), this.style.steamCol, 0.4, 16); }
   buckets(D) {
     const nb = Math.ceil((D + 120) / 40) + 1, B = Array.from({ length: nb }, () => []);
     for (const c of this.col) { const a = Math.floor((-c.y - c.hy - 6 + 40) / 40), b = Math.floor((-c.y + c.hy + 6 + 40) / 40); for (let i = Math.max(0, a); i <= Math.min(nb - 1, b); i++) B[i].push(c); }
@@ -216,7 +216,8 @@ export class Builder {
     if (this.style.finish) this.style.finish(this, D);
     if (this.style.fill) this.fill(this.style.fill);
     const buckets = this.buckets(D); let k = 0;
-    return { runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
+    const guides = this.v.ring.map(r => [-r.y, r.x, r.z, 4.2]); for (const r of runs) for (const d of [r.d0 + 10, (r.d0 + r.d1) / 2, r.d1 + 5]) { const p = safe(d); guides.push([d, p.x, p.z, 2.4]); } guides.sort((a, b) => a[0] - b[0]);
+    return { guides, runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
       roomAt(d) { while (k > 0 && d < rooms[k].d0) k--; while (k < rooms.length - 1 && d >= rooms[k].d1) k++; return rooms[k]; } };
   }
   // the rest of the city, everywhere the dive does not go

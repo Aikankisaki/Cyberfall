@@ -15,7 +15,7 @@ void main(){ vec2 u=vU, c=u-.5; float r2=dot(c,c)*2.;
   if(speed>.02){ x=vec3(0.); for(int i=0;i<6;i++){ float k=float(i)/5.; x+=texture2D(t,u-c*r2*speed*.075*k).rgb; } x/=6.; } else x=texture2D(t,u).rgb;
   x.r=mix(x.r,texture2D(t,u+o).r,.5); x.b=mix(x.b,texture2D(t,u-o).b,.5);
   if(bloom>0.) x+=(texture2D(b1,u).rgb*.55+texture2D(b2,u).rgb*.75)*bloom;
-  x=x*ex*gain+lift*.02; x+=vec3(.05,.75,.5)*stream*pow(r2,2.2)*.2;
+  x=x*ex*gain+lift*.02; x+=vec3(.3,.5,.95)*stream*pow(r2,2.2)*.16;
   x*=1.-.42*smoothstep(.35,1.25,r2); x=aces(x); float l=dot(x,vec3(.3,.59,.11)); x=mix(vec3(l),x,sat*(1.-rew*.85)); x=mix(x,flash.rgb,flash.a);
   x=pow(x,vec3(1./2.2)); x+=(fract(sin(dot(gl_FragCoord.xy+fract(T)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.014; gl_FragColor=vec4(x,1.); }`,
       { t: { value: null }, b1: { value: null }, b2: { value: null }, bloom: { value: 1 }, ex: { value: 1 }, speed: { value: 0 }, stream: { value: 0 }, ca: { value: 0.01 }, rew: { value: 0 }, sat: { value: 1.1 }, T: { value: 0 }, asp: { value: 1 }, flash: { value: new THREE.Vector4() }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) } });
