@@ -122,7 +122,7 @@ export class Builder {
   }
   glass(y, x, z, w, d) {
     const c = this.box(x, this.o + y, z, w / 2, 0.3, d / 2, { smash: 'glass' }); this.v.glass.push({ id: c.id, x, y: c.y, z, hx: w / 2, hz: d / 2 });
-    for (const s of [-1, 1]) { this.solid(x + s * (w / 2 + 0.2), this.o + y, z, 0.2, 0.25, d / 2 + 0.4, { col: 0xdfefff, emi: 0.5 }); this.solid(x, this.o + y, z + s * (d / 2 + 0.2), w / 2, 0.25, 0.2, { col: 0xdfefff, emi: 0.5 }); }
+    for (const s of [-1, 1]) { this.solid(x + s * (w / 2 + 0.2), this.o + y, z, 0.12, 0.25, d / 2 + 0.4, { col: 0xdfefff, emi: 0.22 }); this.solid(x, this.o + y, z + s * (d / 2 + 0.2), w / 2, 0.25, 0.12, { col: 0xdfefff, emi: 0.22 }); }
   }
   holo(y, x, z, s, o = {}) { const c = this.box(x, this.o + y, z, s / 2, 0.8, s / 2, { smash: 'holo' }); this.v.holo.push({ id: c.id, x, y: c.y, z, s, art: o.art ?? Math.floor(this.r(8)), col: o.col ?? this.pick(this.style.holo) }); }
   lane(y, axis, off, sp, gap, o = {}) { // crossing flying traffic
@@ -158,7 +158,7 @@ export class Builder {
     this.thread(y, x, z, R * 0.8, R * 0.8); this.col[this.col.length - 1].gate.round = R; this.col[this.col.length - 1].gate.fan = 1;
   }
   jet(y0, y1, x, z, hx, hz, px, pz) { this.steam.push({ d0: this.o + y0, d1: this.o + y1, x, z, hx, hz, px, pz }); // steam blows you sideways
-    for (let i = 0; i < 9; i++) this.puff(x + this.r(-hx, hx), this.o + this.r(y0, y1 + 14), z + this.r(-hz, hz), this.r(5, 9), this.style.steamCol, 0.4, 16); }
+    for (let i = 0; i < 9; i++) this.puff(x + this.r(-hx, hx), this.o + this.r(y0, y1 + 14), z + this.r(-hz, hz), this.r(5, 9), this.style.steamCol, 0.26, 16); }
   buckets(D) {
     const nb = Math.ceil((D + 120) / 40) + 1, B = Array.from({ length: nb }, () => []);
     for (const c of this.col) { const a = Math.floor((-c.y - c.hy - 6 + 40) / 40), b = Math.floor((-c.y + c.hy + 6 + 40) / 40); for (let i = Math.max(0, a); i <= Math.min(nb - 1, b); i++) B[i].push(c); }

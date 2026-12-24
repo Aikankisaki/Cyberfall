@@ -16,7 +16,7 @@ function pad(b, D, under) {
 const ambient = (b, every, far) => { b.rooms.forEach((R, i) => { b.R = R; b.o = R.d0; for (const s of 'NESW') if (!R.walls.includes(s)) { const q = s === 'N' || s === 'W' ? -1 : 1, X = NS(s); for (let y = 40; y < R.d1 - R.d0; y += every) b.lane(y, X ? 'x' : 'z', (X ? R.cz + q * R.hd : R.cx + q * R.hw) + q * b.r(far, far + 90), b.r(12, 26) * (b.r() < 0.5 ? -1 : 1), b.r(26, 50), { haz: 0 }); } }); };
 
 const crown = {
-  name: 'Crown', joint: 0xf1ede6, places: [[1110, 'The Halo'], [2420, 'Glass Atrium'], [3060, 'Cloud Veil'], [4640, 'The Terminal']], walls: [0xe9e4e0, 0xcfd6e6, 0xf3ece2, 0xb9c6da], layers: [0, 0, 1], metal: 0xb8c0d4, deck: 0x59647e, neon: [0xffd27a, 0xbfe9ff, 0xffffff], holo: [0x7fe4ff, 0xb9a2ff], cars: [0xf4f6ff, 0xaec2e0, 0xe8dcc4], pipes: [0x9fb0c8], setback: 7, drop: 30,
+  name: 'Crown', joint: 0xf1ede6, places: [[1110, 'The Halo'], [2420, 'Glass Atrium'], [3060, 'Cloud Veil'], [4640, 'The Terminal']], walls: [0xe9e4e0, 0xcfd6e6, 0xf3ece2, 0xb9c6da], layers: [0, 0, 1], metal: 0xb8c0d4, deck: 0x59647e, neon: [0xffd27a, 0xbfe9ff, 0xffffff], holo: [0xffffff, 0xbfd8ff, 0xc9b8ff], cars: [0xf4f6ff, 0xaec2e0, 0xe8dcc4], pipes: [0x9fb0c8], setback: 7, drop: 30,
   mood: [ // five beats: violet pre-dawn, rose, first gold, cloud veil, full morning
     [0, { far: 0xff9f8a, deep: 0x4a4aa8, sun: 0xffa89c, sunI: 1.5, amb: 0x5a62c0, ambI: 0.6, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.00095, win: 1.2, ex: 0.95 }],
     [0.22, { far: 0xffa0a8, deep: 0x7a58b0, sun: 0xffb09a, sunI: 1.9, amb: 0x7468c4, ambI: 0.5, n1: 0xffecc0, n2: 0xbfe9ff, neon: 0, fog: 0.0010, win: 0.95, ex: 0.9 }],
@@ -42,7 +42,7 @@ const crown = {
   finish(b, D) { pad(b, D, true); ambient(b, 90, 40);
     b.halo(1210, 6, 0, 92, 40, 3.2, 0xf4f1ec, 0); b.halo(1214, 6, 0, 88.5, 40, 0.5, 0xffd27a, 1.4); b.halo(1240, 6, 0, 104, 44, 1.6, 0xbfe9ff, 0.5); // the Halo, a ring station around the shaft
     for (const [q, w] of [[34, 1.2], [62, 2], [96, 3], [138, 4]]) { b.halo(D + 34, b.pad.x, b.pad.z, q, 32, w, 0xf4f1ec, 0.05); b.halo(D + 33, b.pad.x, b.pad.z, q - w - 0.5, 32, 0.45, 0xffd27a, 1.3); } // the terminal: you see it from far above
-    for (let i = 0; i < 44; i++) { const a = b.r(6.28), q = b.r(46, 92); b.puff(4 + Math.cos(a) * q, b.r(3090, 3240), 16 + Math.sin(a) * q, b.r(24, 40), 0xffffff, 0.42); } /* cloud veil */ for (const R of b.rooms) for (let i = 0; i < 5; i++) { const a = b.r(6.28), q = Math.max(R.hw, R.hd) + b.r(30, 110); b.puff(R.cx + Math.cos(a) * q, b.r(R.d0, R.d1), R.cz + Math.sin(a) * q, b.r(26, 52), 0xfff0ea, 0.5); } for (let i = 0; i < 26; i++) { const a = b.r(6.28), q = b.r(26, 150); b.puff(b.pad.x + Math.cos(a) * q, D + b.r(20, 80), b.pad.z + Math.sin(a) * q, b.r(26, 50), 0xfff3ea, 0.75); } },
+    for (let i = 0; i < 44; i++) { const a = b.r(6.28), q = b.r(46, 92); b.puff(4 + Math.cos(a) * q, b.r(3090, 3240), 16 + Math.sin(a) * q, b.r(24, 40), 0xffffff, 0.26); } /* cloud veil */ for (const R of b.rooms) for (let i = 0; i < 5; i++) { const a = b.r(6.28), q = Math.max(R.hw, R.hd) + b.r(30, 110); b.puff(R.cx + Math.cos(a) * q, b.r(R.d0, R.d1), R.cz + Math.sin(a) * q, b.r(26, 52), 0xfff0ea, 0.5); } for (let i = 0; i < 26; i++) { const a = b.r(6.28), q = b.r(26, 150); b.puff(b.pad.x + Math.cos(a) * q, D + b.r(20, 80), b.pad.z + Math.sin(a) * q, b.r(26, 50), 0xfff3ea, 0.75); } },
 };
 function roof(b, t, d, cols) { if (t.hx > 6) { const p = b.pick([-1, 1]), q = b.pick([-1, 1]); b.solid(t.x + p * t.hx * 0.5, d - 0.9, t.z + q * t.hz * 0.6, t.hx * 0.26, 0.9, t.hz * 0.2, { col: cols[0] }); b.solid(t.x + p * t.hx * 0.5, d - 1.85, t.z + q * t.hz * 0.6, t.hx * 0.2, 0.08, t.hz * 0.14, { col: cols[1] }); b.solid(t.x - p * t.hx * 0.62, d - 3, t.z + q * t.hz * 0.6, 0.14, 3, 0.14, { col: cols[1] }); b.glow(t.x - p * t.hx * 0.62, d - 6, t.z + q * t.hz * 0.6, 3, 0xffffff, 0.8); } for (let i = 0; i < 5; i++) { const x = b.r(-t.hx + 3, t.hx - 3), z = b.r(-t.hz + 3, t.hz - 3); if (Math.abs(z) < 3) continue; const s = b.r(0.6, 1.6); b.solid(t.x + x, d - s * 0.6, t.z + z, s, s * 0.6, s * b.r(0.7, 1.6), { col: b.pick(cols) }); } }
 function deckDress(b, axis, off, w, d, p, q, line, plant, lamp) {
@@ -52,9 +52,9 @@ function deckDress(b, axis, off, w, d, p, q, line, plant, lamp) {
 }
 
 const zone = (b, cuts) => { let i = 0; while (i < cuts.length && b.R.n >= cuts[i]) i++; return i; }; // which named district this room is in
-const CY = 0x3a9cff, MG = 0xff35e6, VI = 0x8a55ff, LI = 0xa6ff3a, YE = 0xffe04a, BL = 0x3f7dff;
+const CY = 0x3a9cff, MG = 0xff35e6, VI = 0x8a55ff, LI = 0xffe9c4, YE = 0xffe04a, BL = 0x3f7dff;
 const neon = {
-  name: 'Neon Market', joint: 0x6d7aa0, places: [[200, 'Signal Row'], [990, 'Lantern Steps'], [2060, 'Koi Gate'], [3130, 'Night Kitchens']], walls: [0x353c58, 0x453f60, 0x2c3d50, 0x4b4866], layers: [2, 2, 3], metal: 0x596684, deck: 0x232a40, neon: [CY, MG, VI, LI, YE, 0xffffff, CY, MG], holo: [0xffffff, MG, VI], cars: [0x8fa3c4, 0x6f5fa8, 0x4c7f96, 0xd5dcec], pipes: [0x46546e], setback: 5, drop: 26, steamCol: 0xb9b2ff, win: [0x5f9dff, 0xd6ccff], bloom: 0.95,
+  name: 'Neon Market', joint: 0x6d7aa0, places: [[200, 'Signal Row'], [990, 'Lantern Steps'], [2060, 'Koi Gate'], [3130, 'Night Kitchens']], walls: [0x353c58, 0x453f60, 0x2c3d50, 0x4b4866], layers: [2, 2, 3], metal: 0x596684, deck: 0x232a40, neon: [CY, MG, VI, LI, YE, 0xffffff, CY, MG], holo: [0xffffff, 0xb9a0ff, VI], cars: [0x8fa3c4, 0x6f5fa8, 0x4c7f96, 0xd5dcec], pipes: [0x46546e], setback: 5, drop: 26, steamCol: 0xb9b2ff, win: [0x5f9dff, 0xd6ccff], bloom: 0.95,
   mood: [
     [0, { far: 0x6a62b0, deep: 0x2a2f80, sun: 0x9a90ff, sunI: 0.35, amb: 0x4c5cb0, ambI: 0.42, n1: BL, n2: VI, neon: 0.55, fog: 0.0016, win: 0.46, ex: 1.15 }],
     [0.35, { far: 0x5a2f86, deep: 0x6a1a80, sun: 0x9a90ff, sunI: 0.12, amb: 0x5048a0, ambI: 0.36, n1: MG, n2: BL, neon: 0.75, fog: 0.0019, win: 0.42, ex: 1.25 }],
