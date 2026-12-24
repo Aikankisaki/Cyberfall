@@ -54,3 +54,16 @@ npm test
 ```
 
 `npm test` rebuilds the game and runs every check. It takes roughly 20 minutes. Why things are the way they are is in `DECISIONS.md`.
+
+## Known gaps
+
+The last independent review of ten pictures per dive passed 25 of 30. The five that failed:
+
+- Crown, careful, 20 s: target ring, gold ring and hologram pile up over far roofs; a glass pane covers hazards.
+- Neon Market, careful, 34 s: near roofs look like black holes, far hazards tangle with signs.
+- Neon Market, careful, 48 s: a faint second ring disagrees with the bright one.
+- Neon Market, risky, 4 s: rows of red-outlined cars compete with the real obstacles in the way.
+- Undercity, risky, 52 s: a blue-grey slab blends into the wall, and the ring covers its red edge.
+
+Likely fixes: hide every ring but the target, tint the faces of things you can hit, and soften the
+outline of traffic that is far to the side.

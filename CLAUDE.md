@@ -38,4 +38,5 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage
-Finished: all four stages built, critics 1-3 fixed. See README "Not verified" for what a person must still try.
+All four stages built, critics 1-3 fixed. Stopped at the 60-turn limit with ONE target missed:
+the last picture review passed 25 of 30 (see "Known gaps" in README). Fix those first, then re-review.

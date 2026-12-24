@@ -27,3 +27,4 @@ Made without asking, newest at the bottom.
 23. **Named districts** appear at the top of the screen as you pass, so each dive has places to remember.
 24. **One target ring at a time.** A picture review found the route hard to read, so the next safe ring is drawn large with a dark outline, and never behind something solid. If the next ring is blocked, the marker moves to the nearest open air beside the obstacle.
 25. **The picture review is a moving bar.** I kept the ten camera moments per dive fixed and changed the game, not the pictures.
+26. **Stopped at the turn limit.** The picture review is at 25 of 30, not 30 of 30. I did not lower the bar or swap the pictures; the five misses are listed in the README.
