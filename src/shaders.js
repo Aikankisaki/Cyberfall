@@ -67,7 +67,7 @@ void main(){
 }`),
   solid: cyl => mat(`
 attribute vec3 iPos,iH,iC; attribute vec4 iQ,iP; varying vec3 vW,vL,vN,vC,vF,vH; varying vec4 vP; uniform vec3 uAim; ${ROT}
-void main(){ float kk=iP.w>.95&&iP.w<1.5?pow(smoothstep(12.,40.,length(iPos-cameraPosition)),1.6)*smoothstep(165.,115.,length(iPos-cameraPosition))*(iC.r<.5?smoothstep(17.,10.,length(iPos.xz-uAim.xz)):1.):1.; /* mint wall marks show only where the ring is */ vL=position*iH*kk; /* gold and mint marks thin out as you pass */ vF=normal; vW=rot(iQ,vL)+iPos; vN=rot(iQ,normalize(normal/iH)); vC=iC; vP=iP; vH=iH; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
+void main(){ float kk=iP.w>.95&&iP.w<1.5?pow(smoothstep(12.,40.,length(iPos-cameraPosition)),1.6)*smoothstep(165.,115.,length(iPos-cameraPosition))*(iC.r<.5?smoothstep(12.,7.5,length(iPos.xz-uAim.xz)):1.):1.; /* mint wall marks show only where the ring is */ vL=position*iH*kk; /* gold and mint marks thin out as you pass */ vF=normal; vW=rot(iQ,vL)+iPos; vN=rot(iQ,normalize(normal/iH)); vC=iC; vP=iP; vH=iH; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
 varying vec3 vL,vN,vC,vF,vH; varying vec4 vP;
 void main(){
   if(vW.y<uFloor) discard;

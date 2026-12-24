@@ -6,7 +6,8 @@
     "build": "node build.mjs",
     "routes": "node tests/routes.mjs",
     "bots": "node tests/bots.mjs",
+    "follow": "node tests/follow.mjs",
     "browser": "node tests/browser.mjs",
-    "test": "npm run build && npm run routes && npm run bots && npm run browser"
+    "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run browser"
   }
 }

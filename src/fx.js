@@ -28,30 +28,32 @@ export class Fx {
       const fx = b.x - x, fz = b.z - z, hx = b.hx + pad, hz = b.hz + pad;
       if (Math.abs(ux) < 1e-6) { if (Math.abs(fx) > hx) continue; } else { const p = (fx - hx) / ux, q = (fx + hx) / ux; e0 = Math.max(e0, Math.min(p, q)); e1 = Math.min(e1, Math.max(p, q)); }
       if (Math.abs(uz) < 1e-6) { if (Math.abs(fz) > hz) continue; } else { const p = (fz - hz) / uz, q = (fz + hz) / uz; e0 = Math.max(e0, Math.min(p, q)); e1 = Math.min(e1, Math.max(p, q)); }
-      if (e0 > e1 || e1 < 0 || e0 >= best || (e0 <= 0 && pad)) continue; best = Math.max(0, e0); roof = !b.wall || e0 === y0; }
+      if (e0 > e1 || e1 < 0 || e0 >= best || (e0 <= 0 && pad)) continue; best = Math.max(0, e0); this.lane = b.lane; roof = !b.wall || e0 === y0; }
     this.roof = roof && best < len; return best;
   }
   sees(s, x, d, z, room = 1.3) { const h = d - s.depth; return this.cast(this.near(s), s.x, s.depth, s.z, (x - s.x) / h, (z - s.z) / h, h, room) >= h; } // is the straight way from you to this point clear?
   openBelow(s, x, d, z, len) { return this.cast(this.near(s), x, d, z, 0, 0, len, 1.6) >= len; }
   covers(s, x, d, z, size) { // how much of the ring, as seen on screen, has something deadly behind it (0-9), plus a fine for covering a gold gate
     const D = s.depth, dd = d - D, w = Math.max(size / dd, this.small), cx = (x - s.x) / dd, cz = (z - s.z) / dd, list = this.near(s); let n = 0;
-    for (let i = 0; i < 17; i++) { const a = i * 0.7854 + (i > 8 ? 0.39 : 0), r = i ? w * (i > 8 ? 0.6 : 1.1) : 0, e = this.cast(list, s.x, D, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 440, 0); if (this.roof) n += e < dd + 230 ? 0.53 : 0.26; } // a wall is a fine background, a roof is not
+    for (let i = 0; i < 17; i++) { const a = i * 0.7854 + (i > 8 ? 0.39 : 0), r = i ? w * (i > 8 ? 0.6 : 1.1) : 0, e = this.cast(list, s.x, D, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 440, 0); if (this.roof) n += this.lane ? 1.3 : e < dd + 230 ? 0.53 : 0.26; } // a wall is a fine background, a roof is not
     for (const c of s.level.gates) { const e = -c.y - D; if (e > 8 && e < 190 && Math.hypot((c.x - s.x) / e - cx, (c.z - s.z) / e - cz) < w * 1.2 + Math.max(c.hx, c.hz) / e) n += 4; } return n;
   }
-  pickAim(s) { // the next ring you can reach and see, with clear air around it; if there is none, open air near the safe line
+  pickAim(s, any) { // the next ring you can reach and see, with clear air around it; if there is none, open air near the safe line
     const L = s.level, D = s.depth, ok = (x, d, z) => Math.hypot(x - s.x, z - s.z) < (d - D) * 0.7 && this.sees(s, x, d, z);
-    let top = null, bs = 99; const tryIt = (q, extra) => { if (!this.onScreen(s, q, 0.72)) return; if (extra >= bs || !ok(q[1], q[0], q[2])) return; const f = this.covers(s, q[1], q[0], q[2], q[3]) + extra; if (f < bs) { bs = f; top = q; } };
+    let top = null, bs = 99; const tryIt = (q, extra) => { if (!any && any !== 1 && !this.onScreen(s, q, this.small < 0.1 ? 0.85 : 0.72)) return; if (extra >= bs || !ok(q[1], q[0], q[2])) return; const f = this.covers(s, q[1], q[0], q[2], q[3]) + extra; if (f < bs) { bs = f; top = q; } };
     let n = 0; for (const q of L.guides) if (q[0] > D + 16) { tryIt(q, n * 0.5); if (++n > 1) break; } if (bs < 2.1) return top;
     for (let d = Math.min(D + 130, L.depth - 8); d > D + 40; d -= 15) { const p = L.safe(d, {}); tryIt([d, p.x, p.z, 3.2], 0.8); } if (bs < 2.9) return top;
     for (const h of [90, 60]) { const g = L.safe(D + h, {}); for (let r = 6; r < 30; r += 6) for (let i = 0; i < 10; i++) { const x = g.x + Math.cos(i * 0.628) * r, z = g.z + Math.sin(i * 0.628) * r, e = 1.6 + r * 0.1; if (e < bs && this.openBelow(s, x, D + h, z, 40)) tryIt([D + h, x, z, 3.2], e); } }
-    return top || L.guides.find(q => q[0] > D + 16) || null;
+    if (top || any === 0) return top; if (!any) return this.pickAim(s, 1); // nothing safe in view: a safe spot outside it, and the arrow points there
+    return L.guides.find(q => q[0] > D + 16) || null;
   }
   onScreen(s, q, part) { // inside the view, seen from where you look now
-    const v = this.view || { x: 0, z: 0, tx: 1, ty: 0.75 }, h = q[0] - s.depth; return Math.abs((q[1] - s.x) / h - v.x) < v.tx * part && Math.abs((q[2] - s.z) / h - v.z) < v.ty * part;
+    const v = this.view || { x: 0, z: 0, tx: 1, ty: 0.75 }, h = q[0] - s.depth, r = Math.min(0.3, q[3] / h) - 0.06; return Math.abs((q[1] - s.x) / h - v.x) + r < v.tx * part && Math.abs((q[2] - s.z) / h - v.z) + r < v.ty * part;
   }
   choose(s, g, look) { // keep the current target until it is passed, blocked or out of reach
     if (g && g[0] < s.depth + 14) g = null;
-    if (g && look && (!this.onScreen(s, g, 0.88) || !this.sees(s, g[1], g[0], g[2], 0.9) || Math.hypot(g[1] - s.x, g[2] - s.z) > (g[0] - s.depth) * 0.9)) g = null;
+    if (g && look && !this.onScreen(s, g, 0.88)) { const p = this.pickAim(s, 0); if (p) { this.since = s.time; return p; } }
+    if (g && look && (!this.sees(s, g[1], g[0], g[2], 0.9) || Math.hypot(g[1] - s.x, g[2] - s.z) > (g[0] - s.depth) * 0.9)) g = null;
     if (!g) { this.since = s.time; return this.pickAim(s); }
     if (look && s.time - (this.since || 0) > 0.4) { // something red slid in behind it: move to a clearly better spot
       const c = this.covers(s, g[1], g[0], g[2], g[3]); if (c >= 2.8) { const p = this.pickAim(s); if (p && p !== g && this.covers(s, p[1], p[0], p[2], p[3]) <= c - 2.5) { this.since = s.time; return p; } } }
