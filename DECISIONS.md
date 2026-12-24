@@ -12,3 +12,6 @@ Made without asking, newest at the bottom.
 8. **All three dives are open from the start.** No locks.
 9. **Tilt has its own "Enable tilt" button** as well as being asked for by Start, because iPhones only allow it after a tap (owner's request). If tilt is refused or missing, drag, mouse and keys keep working.
 10. **GitHub Pages is not switched on by me.** Publishing makes the game public, so the steps are in the README for the owner to do. Everything is in one file with no outside links, so any address works.
+11. **Critic 1 asked that you never crash twice without touching anything.** That would let someone finish without steering, which the goal forbids. Instead: a second crash at the same spot starts you higher each time, and on the safe line as long as you are actually steering.
+12. **Color code:** mint = safe line, red-orange = hazard, gold = bonus gap, pale cyan panes = glass, spinning round icons = holograms, white = landing pad.
+13. **Bridges, roofs, signs, pipes and traffic carry the hazard color; plain walls carry windows and ledge bands instead**, so a wall you may skim never looks like something you must avoid.

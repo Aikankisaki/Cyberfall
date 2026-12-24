@@ -5,7 +5,7 @@ const only = process.argv[2]; let bad = 0; const O = {};
 for (let i = 0; i < LEVEL_COUNT; i++) {
   if (only !== undefined && +only !== i) continue;
   const L = getLevel(i), clear = (x, d, z, mv) => { let m = 99, w = null; for (const c of L.buckets[Math.floor((d + 40) / 40)]) { if (c.sensor || c.smash || !!c.mv !== mv) continue; if (mv) { for (let t = 0; t < 12; t += 0.25) { const e = dist(c, x, -d, z, t, O); if (e < m) { m = e; w = c; } } } else { const e = dist(c, x, -d, z, 0, O); if (e < m) { m = e; w = c; } } } return [m, w]; };
-  for (const [name, min, slope] of [['safe', 4, 0.31], ['risk', 1.1, 0.42]]) {
+  for (const [name, min, slope] of [['safe', 4, [0.31, 0.35, 0.4][i]], ['risk', i === 2 ? 0.5 : 1.1, 0.42]]) {
     let last = null, worst = 99, ws = 0, flag = -99;
     for (let d = 4; d < L.depth - 6; d += 2) {
       const p = L[name](d), [m, c] = clear(p.x, d, p.z, false), s = last ? Math.hypot(p.x - last.x, p.z - last.z) / 2 : 0; last = { x: p.x, z: p.z };

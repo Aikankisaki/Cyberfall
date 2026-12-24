@@ -25,6 +25,8 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `src/sim.js`     movement, collisions, Slipstream, score
 - `src/bot.js`     autopilots (tests, and the title-screen demo)
 - `src/input.js`   keys, mouse, touch drag, tilt + calibrate
+- `src/city.js`, `shaders.js`, `textures.js`, `styles.js`, `fx.js`, `post.js`  everything you see
+- `src/ui.js`, `src/audio.js`, `src/style.css`  menus, HUD, sound
 - `src/main.js`    game loop and glue
 - `build.mjs`      bundles all of it into `index.html`
 
@@ -35,4 +37,4 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls
 
 ## Current stage
-Stage 1: falling and steering through plain boxes.
+Stages 1-3 built (three dives with full look). Next: menus, sound, polish (stage 4).

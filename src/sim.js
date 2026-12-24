@@ -77,7 +77,7 @@ export class Sim {
     this.state = 'dive'; this.timer = 0; this.freeze = 0; this.ghost = 0; this.scrapeCd = 0;
     this.score = 0; this.maxDepth = 0; this.crashes = 0; this.skimming = 0; this.skimSide = 0; this.bestMult = 1;
     this.parts = { depth: 0, skim: 0, smash: 0, thread: 0, land: 0 }; this.counts = { smash: 0, thread: 0, near: 0 };
-    this.hist = [this.x, this.y, this.z]; this.n = 0; this.from = null; this.to = null; this.fresh = true;
+    this.hist = [this.x, this.y, this.z]; this.n = 0; this.lastCrash = -999; this.repeat = 0; this.steered = 0; this.grind = 0; this.from = null; this.to = null; this.fresh = true;
   }
   get mult() { return 1 + 4 * this.s; }
   get depth() { return -this.y; }
@@ -105,7 +105,7 @@ export class Sim {
     this.w = Math.max(0, Math.min(1, this.w + (input.wings ? 1 : -1) * DT / 0.15));
     if (ow === 0 && this.w > 0) this.emit('open'); if (ow === 1 && this.w < 1) this.emit('close');
     // steering
-    let ix = input.x, iz = input.z; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+    let ix = input.x, iz = input.z; const m = Math.hypot(ix, iz); this.steered += Math.min(1, m) * DT; if (m > 1) { ix /= m; iz /= m; }
     const ms = T.steer + (T.wingSteer - T.steer) * this.w, tau = T.weight + (T.wingWeight - T.weight) * this.w, a = 1 - Math.exp(-DT / tau);
     let px = 0, pz = 0;
     const R = L.roomAt(-this.y), ex = Math.abs(this.x - R.cx) - R.hw - 5, ez = Math.abs(this.z - R.cz) - R.hd - 5;
@@ -113,8 +113,7 @@ export class Sim {
     if (ex > 0) px -= Math.sign(this.x - R.cx) * Math.min(34, ex * 3.2);
     if (ez > 0) pz -= Math.sign(this.z - R.cz) * Math.min(34, ez * 3.2);
     for (const s of L.steam) if (-this.y > s.d0 && -this.y < s.d1) {
-      const on = steamOn(s, this.t);
-      if (on > 0 && Math.abs(this.x - s.x) < s.hx && Math.abs(this.z - s.z) < s.hz) { px += s.px * on; pz += s.pz * on; }
+      if (Math.abs(this.x - s.x) < s.hx && Math.abs(this.z - s.z) < s.hz) { px += s.px; pz += s.pz; }
     }
     this.vx += (ix * ms + px - this.vx) * a; this.vz += (iz * ms + pz - this.vz) * a;
     // fall speed
@@ -136,7 +135,7 @@ export class Sim {
         continue;
       }
       if (c.sensor === 'beacon') {
-        if (oy > c.y && this.y <= c.y && Math.hypot(this.x - c.x, this.z - c.z) < 5.5) { this.done[c.id] = 2; this.add('depth', 15 * this.mult); this.emit('beacon', { id: c.id }); }
+        if (oy > c.y && this.y <= c.y && Math.hypot(this.x - c.x, this.z - c.z) < 5.5) { this.done[c.id] = 2; this.add('depth', 15 * this.mult); this.s = Math.min(1, this.s + 0.05); this.emit('beacon', { id: c.id }); }
         continue;
       }
       const d = dist(c, this.x, this.y, this.z, this.t, O);
@@ -152,8 +151,8 @@ export class Sim {
         const vn = this.vx * O.nx + this.vz * O.nz;
         if (c.k !== 2 && !c.mv && Math.abs(O.ny) < 0.35 && vn > -17) { // scrape
           this.x += O.nx * (PR - d + 0.02); this.z += O.nz * (PR - d + 0.02);
-          if (vn < 0) { this.vx -= O.nx * vn * 1.5; this.vz -= O.nz * vn * 1.5; }
-          if (this.scrapeCd <= 0) { this.s = Math.max(0, this.s - 0.18); this.scrapeCd = 0.25; this.emit('scrape', { side: -O.nx, x: this.x - O.nx, y: this.y, z: this.z - O.nz }); }
+          this.grind = 0.4; if (vn < 0) { this.vx -= O.nx * vn * 1.5; this.vz -= O.nz * vn * 1.5; }
+          if (this.scrapeCd <= 0) { this.s = Math.max(0, this.s - 0.18); this.scrapeCd = 0.25; this.vy *= 0.88; this.emit('scrape', { side: -O.nx, x: this.x - O.nx, y: this.y, z: this.z - O.nz }); }
           continue;
         }
         this.crash(c); return;
@@ -176,6 +175,7 @@ export class Sim {
         }
       }
     }
+    if (this.grind > 0) { this.grind -= DT; best = 0; } // grinding along a wall is not skimming
     this.skimming = best; this.skimSide = side;
     if (best > 0) { this.s = Math.min(1, this.s + (0.05 + 0.34 * best) * T.gain * DT); if (this.fresh) this.add('skim', 90 * best * this.mult * DT); }
     else this.s = Math.max(0, this.s - 0.05 * T.drain * DT);
@@ -192,9 +192,12 @@ export class Sim {
   }
   crash(c) {
     this.state = 'crash'; this.timer = 0; this.crashes++; this.s = 0; this.freeze = 0; this.active.forEach(a => { this.near[a.id] = 99; }); this.active.length = 0; this.skimming = 0;
-    const h = this.hist, i = Math.max(0, h.length / 3 - Math.round(REWIND * 30));
+    const h = this.hist; this.repeat = Math.abs(-this.y - this.lastCrash) < 170 ? this.repeat + 1 : 0; this.lastCrash = -this.y;
+    const back = Math.min(5, REWIND + this.repeat * 0.7), i = Math.max(0, h.length / 3 - Math.round(back * 30)); // stuck? start higher each time
     this.from = [this.x, this.y, this.z]; this.to = [h[i * 3], h[i * 3 + 1], h[i * 3 + 2]]; h.length = Math.max(3, i * 3);
+    if (this.repeat && this.steered > 0.3) { const p = this.level.safe(-this.to[1], {}); this.to[0] = p.x; this.to[2] = p.z; } // and on the safe line, if you are trying
+    this.steered = 0;
     this.emit('crash', { x: this.x, y: this.y, z: this.z, what: c.name || '', why: c.why || '' });
   }
 }
-export function steamOn(s, t) { const p = mod(t + s.ph, s.per) / s.per; return p < 0.55 ? Math.min(1, p * 8, (0.55 - p) * 8) : 0; }
+

@@ -142,13 +142,20 @@ export class Builder {
     if (m > 0) for (const s of [-1, 1]) { this.slab(x + s * (R + m / 2), y - 1.5, z, m / 2, 1.6, R + m); this.slab(x, y - 1.5, z + s * (R + m / 2), R, 1.6, m / 2); }
     this.thread(y, x, z, R * 0.8, R * 0.8); this.col[this.col.length - 1].gate.round = R; this.col[this.col.length - 1].gate.fan = 1;
   }
-  jet(y0, y1, x, z, hx, hz, px, pz, per = 3) { const s = { d0: this.o + y0, d1: this.o + y1, x, z, hx, hz, px, pz, per, ph: this.r(per) }; this.steam.push(s); }
+  jet(y0, y1, x, z, hx, hz, px, pz) { this.steam.push({ d0: this.o + y0, d1: this.o + y1, x, z, hx, hz, px, pz }); // steam blows you sideways
+    for (let i = 0; i < 9; i++) this.puff(x + this.r(-hx, hx), this.o + this.r(y0, y1 + 14), z + this.r(-hz, hz), this.r(5, 9), this.style.steamCol, 0.6, 16); }
   // ---- close the level
   finish(px, pz, pr = 10) {
     const D = this.d; this.pad = { x: px, z: pz, r: pr };
     const safe = curve(this.safePts), risk = curve(this.riskPts), rooms = this.rooms;
     for (let d = 90; d < D - 120; d += 95) { const p = safe(d); const c = this.box(p.x, d, p.z, 5.5, 0.5, 5.5, { sensor: 'beacon' }); this.v.ring.push({ id: c.id, x: p.x, y: -d, z: p.z }); }
     for (let d = 30; d < D - 30; d += 13) { const p = safe(d); this.v.dot.push({ x: p.x, y: -d, z: p.z }); }
+    for (const c of this.col) if (c.gate) { // gold marks around every bonus gap
+      const g = c.gate, o = { col: 0xffd23c, emi: 1.3 };
+      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.16, 0.25, r * 0.13, { ...o, yaw: -a }); } continue; }
+      const X = g.hx > g.hz, L = Math.max(g.hx, g.hz), W = Math.min(g.hx, g.hz), slot = L > W * 2.5;
+      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W - 0.1), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 1.6 : 1, 0.25, 0.16, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], 0.16, 0.25, slot ? 1.6 : 1, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1, 0.25, 0.16, o); }
+    }
     if (this.style.finish) this.style.finish(this, D);
     if (this.style.fill) this.fill(this.style.fill);
     const nb = Math.ceil((D + 120) / 40) + 1, buckets = Array.from({ length: nb }, () => []);

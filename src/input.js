@@ -17,7 +17,7 @@ export function tiltFrom(n, g) { // degrees right / up away from the neutral han
 export class Input {
   constructor(el, opts) {
     this.el = el; this.opts = opts; this.keys = new Set(); this.mode = 'mouse'; this.out = { x: 0, z: 0, wings: false };
-    this.mouse = { x: 0, y: 0, down: false }; this.touch = null; this.fingers = new Set(); this.wingBtn = false;
+    this.mouse = { x: innerWidth / 2, y: innerHeight / 2, down: false }; this.touch = null; this.fingers = new Set(); this.wingBtn = false;
     this.tilt = { on: false, seen: false, g: null, n: null, x: 0, y: 0 }; this.enabled = false;
     addEventListener('keydown', e => { if (/^(Arrow|Space)/.test(e.code) && this.enabled) e.preventDefault(); if (this.steerKey(e.code)) this.mode = 'keys'; this.keys.add(e.code); });
     addEventListener('keyup', e => this.keys.delete(e.code));

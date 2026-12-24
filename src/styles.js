@@ -1,4 +1,112 @@
-// Colors and dressing for each layer of the city.
-export const STYLES = [
-  { name: 'Crown', walls: [0xd9dbe6, 0xc6ccdd, 0xe8e2dc], layers: [0, 1], metal: 0xb8c0d4, deck: 0x7d879f, neon: [0xffffff], holo: [0x8fe9ff], cars: [0xeef2ff, 0xbcd0ea], pipes: [0x9fb0c8], fill: { cell: 66, reach: 6, chance: 0.42 } },
-];
+// Colors and dressing for each layer of the city. Dressing never sticks out more than 0.6 m unless it is a collider.
+const inn = s => (s === 'N' || s === 'W' ? 1 : -1), NS = s => s === 'N' || s === 'S';
+const put = (b, s, face, along, d, w, hh, out, o) => { const c = face + inn(s) * out / 2; NS(s) ? b.solid(along, d, c, w, hh, out / 2, o) : b.solid(c, d, along, out / 2, hh, w, o); };
+const flat = (b, s, face, along, d, w, h, o) => { const c = face + inn(s) * 0.62; put(b, s, face, along, d, w / 2 + 0.25, h / 2 + 0.25, 0.55, { col: 0x0c0f18 }); NS(s) ? b.sign(along, d, c, s, w, h, o) : b.sign(c, d, along, s, w, h, o); };
+const glowOn = (b, s, face, along, d, size, col, a) => { const c = face + inn(s) * 0.9; NS(s) ? b.glow(along, d, c, size, col, a) : b.glow(c, d, along, size, col, a); };
+const ICE = 0xe6f6ff; // the landing pad has its own look: white light
+function pad(b, D, under) {
+  const { x, z, r } = b.pad, m = r + 1.2;
+  b.solid(x, D + 1, z, m, 1, m, { col: 0x26343c }); if (under) b.building(x, D + 2, D + 260, z, m + 5, m + 5, { edge: 0 });
+  for (const s of [-1, 1]) { b.solid(x + s * m, D + 0.2, z, 0.3, 0.7, m, { col: ICE, emi: 1.2 }); b.solid(x, D + 0.2, z + s * m, m, 0.7, 0.3, { col: ICE, emi: 1.2 }); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; for (const q of [r * 0.85, r * 0.42]) b.solid(x + Math.cos(a) * q, D - 0.05, z + Math.sin(a) * q, 0.22, 0.12, q * 0.1, { col: ICE, emi: 1.1, yaw: -a }); }
+  b.solid(x, D - 0.05, z, 1, 0.12, 1, { col: 0xffffff, emi: 1 }); b.sign(x, D - 0.06, z + r * 0.62, 'U', r * 1.1, r * 0.28, { kind: 'roof', art: 0, col: 0xffffff });
+  for (const p of [-1, 1]) for (const q of [-1, 1]) { b.glow(x + p * m, D - 1, z + q * m, 7, ICE, 1.4); b.solid(x + p * m, D - 4, z + q * m, 0.25, 4, 0.25, { col: ICE, emi: 0.8 }); }
+}
+const ambient = (b, every, far) => { b.rooms.forEach((R, i) => { b.R = R; b.o = R.d0; for (const s of 'NESW') if (!R.walls.includes(s)) { const q = s === 'N' || s === 'W' ? -1 : 1, X = NS(s); for (let y = 40; y < R.d1 - R.d0; y += every) b.lane(y, X ? 'x' : 'z', (X ? R.cz + q * R.hd : R.cx + q * R.hw) + q * b.r(far, far + 90), b.r(12, 26) * (b.r() < 0.5 ? -1 : 1), b.r(26, 50), { haz: 0 }); } }); };
+
+const crown = {
+  name: 'Crown', walls: [0xe9e4e0, 0xcfd6e6, 0xf3ece2, 0xb9c6da], layers: [0, 0, 1], metal: 0xb8c0d4, deck: 0x59647e, neon: [0xffd27a, 0xbfe9ff, 0xffffff], holo: [0x7fe4ff, 0xb9a2ff], cars: [0xf4f6ff, 0xaec2e0, 0xe8dcc4], pipes: [0x9fb0c8], setback: 7, drop: 30,
+  mood: [
+    [0, { far: 0xffb184, deep: 0x7178bd, sun: 0xffb070, sunI: 1.25, amb: 0x7a84cc, ambI: 0.6, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.00105, win: 0.8, ex: 0.86 }],
+    [0.45, { far: 0xffc290, deep: 0x9a90c8, sun: 0xffbe80, sunI: 1.35, amb: 0x868fd0, ambI: 0.6, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.0011, win: 0.65, ex: 0.84 }],
+    [1, { far: 0xffd4a0, deep: 0xcfa6bb, sun: 0xffd098, sunI: 1.45, amb: 0x979bd6, ambI: 0.62, n1: 0xffd27a, n2: 0xbfe9ff, neon: 0, fog: 0.0012, win: 0.5, ex: 0.82 }]],
+  sky: { kind: 0, deck: 110, c: [0x8b86c6, 0xffe6cc, 0x5a68b0] }, steamCol: 0xffffff, win: [0xbfe4ff, 0xffd9a0],
+  fill: { cell: 66, reach: 7, chance: 0.4, tops: 1700, pad: 40 },
+  dress(b, bl, s, face, a, c, top, bot) {
+    const m = (a + c) / 2, h = (c - a) / 2, gold = 0xffd27a;
+    for (let d = top + 3; d < bot; d += b.r(26, 40)) put(b, s, face, m, d, h + 0.2, 0.55, 0.5, { col: 0xf4f1ec });
+    for (let q = a + b.r(3, 8); q < c - 2; q += b.r(8, 14)) put(b, s, face, q, (top + bot) / 2, 0.35, (bot - top) / 2, 0.4, { col: b.r() < 0.3 ? 0xe8c98a : 0xdfe3ee });
+    if (b.r() < 0.6) put(b, s, face, b.r(a + 3, c - 3), (top + bot) / 2, 0.14, (bot - top) / 2 - 4, 0.5, { col: gold, emi: 0.8 });
+    for (let i = 0; i < 4; i++) { const w = b.r(3, 7), q = b.r(a + w, c - w), d = b.r(top + 10, bot - 6); put(b, s, face, q, d, w, 0.5, 0.6, { col: 0xf7f3ea }); put(b, s, face, q, d - 1, w - 0.4, 0.8, 0.5, { col: b.pick([0x4f9a6a, 0x3f8560, 0x77b06a]) }); }
+    if (b.r() < 0.35) flat(b, s, face, b.r(a + 9, c - 9), b.r(top + 30, bot - 20), 14, 7, { col: 0xeaf6ff, a: 0.8 });
+  },
+  towerDress(b, t, d0, d1) { roof(b, t, d0, [0x4f9a6a, 0xdfe3ee, 0xb8c0d4]); for (let d = d0 + 14; d < d1; d += 34) b.solid(t.x, d, t.z, t.hx + 0.35, 0.5, t.hz + 0.35, { col: 0xf4f1ec }); for (const p of [-1, 1]) for (const q of [-1, 1]) b.solid(t.x + p * t.hx, (d0 + d1) / 2 + 1, t.z + q * t.hz, 0.4, (d1 - d0) / 2 - 1, 0.4, { col: 0xe8c98a }); if (t.hx > 8) b.sign(t.x, d0 - 0.12, t.z, 'U', t.hx * 1.3, t.hx * 0.33, { kind: 'roof', art: 0, col: 0xffffff, a: 0.7 }); },
+  farDress(b, t, d0, d1) { for (let d = d0 + 40; d < d1; d += b.r(90, 150)) b.solid(t.x, d, t.z, t.hx + 0.7, 1.4, t.hz + 0.7, { col: 0xf4f1ec }); if (b.r() < 0.5) { b.solid(t.x, d0 - 14, t.z, t.hx * 0.55, 14, t.hz * 0.55, { col: 0xdfe3ee }); b.solid(t.x, d0 - 46, t.z, 0.5, 20, 0.5, { col: 0xdfe3ee }); b.glow(t.x, d0 - 66, t.z, 6, 0xbfe9ff, 1); } },
+  bridgeDress(b, axis, off, w, d, p, q) { deckDress(b, axis, off, w, d, p, q, 0xe9eefc, 0x4f9a6a, 0xfff0cf); },
+  ledgeDress(b, s, along, wall, out, w, d) { const i = inn(s); for (let k = 0; k < w / 5; k++) { const a = along + b.r(-w / 2 + 3, w / 2 - 3), o = wall + i * b.r(2, out - 3.5), z = b.r(0.8, 1.7), c = b.pick([0x4f9a6a, 0x3f8560, 0x77b06a]); b.v.leaf.push({ x: NS(s) ? a : o, y: -(d - z * 0.8), z: NS(s) ? o : a, hx: z * 1.25, hy: z * 1.1, hz: z * 1.25, col: c, yaw: b.r(3) }); } glowOn(b, s, wall + i * (out - 2), along, d - 1.5, 6, 0xfff0cf, 0.8); },
+  finish(b, D) { pad(b, D, true); ambient(b, 90, 40); for (const R of b.rooms) for (let i = 0; i < 5; i++) { const a = b.r(6.28), q = Math.max(R.hw, R.hd) + b.r(30, 110); b.puff(R.cx + Math.cos(a) * q, b.r(R.d0, R.d1), R.cz + Math.sin(a) * q, b.r(26, 52), 0xfff0ea, 0.5); } for (let i = 0; i < 26; i++) { const a = b.r(6.28), q = b.r(26, 150); b.puff(b.pad.x + Math.cos(a) * q, D + b.r(20, 80), b.pad.z + Math.sin(a) * q, b.r(26, 50), 0xfff3ea, 0.75); } },
+};
+function roof(b, t, d, cols) { for (let i = 0; i < 5; i++) { const x = b.r(-t.hx + 3, t.hx - 3), z = b.r(-t.hz + 3, t.hz - 3); if (Math.abs(z) < 3) continue; const s = b.r(0.6, 1.6); b.solid(t.x + x, d - s * 0.6, t.z + z, s, s * 0.6, s * b.r(0.7, 1.6), { col: b.pick(cols) }); } }
+function deckDress(b, axis, off, w, d, p, q, line, plant, lamp) {
+  const X = axis === 'x', at = (a, o, y, ha, hy, ho, c) => X ? b.solid(a, y, off + o, ha, hy, ho, c) : b.solid(off + o, y, a, ho, hy, ha, c);
+  for (let a = p + 4; a < q - 3; a += 8) at(a, 0, d - 0.03, 1.8, 0.05, 0.16, { col: line, emi: 0.7 });
+  for (let a = p + 8; a < q - 6; a += b.r(10, 18)) { const s = b.pick([-1, 1]), o = s * (w / 2 - 2.6); if (w > 7) at(a, o, d - 0.6, b.r(1, 2.2), 0.6, 0.7, { col: plant }); X ? b.glow(a + 4, d - 1.4, off - o, 4.5, lamp, 0.7) : b.glow(off - o, d - 1.4, a + 4, 4.5, lamp, 0.7); }
+}
+
+const CY = 0x25e4ff, MG = 0xff35e6, VI = 0x8a55ff, LI = 0xa6ff3a, YE = 0xffe04a, BL = 0x3f7dff;
+const neon = {
+  name: 'Neon Market', walls: [0x353c58, 0x453f60, 0x2c3d50, 0x4b4866], layers: [2, 2, 3], metal: 0x596684, deck: 0x232a40, neon: [CY, MG, VI, LI, YE, 0xffffff, CY, MG], holo: [CY, MG, LI], cars: [0x8fa3c4, 0x6f5fa8, 0x4c7f96, 0xd5dcec], pipes: [0x46546e], setback: 5, drop: 26, steamCol: 0xb9b2ff, win: [0x5f9dff, 0xffbf6a], bloom: 0.95,
+  mood: [
+    [0, { far: 0x6a62b0, deep: 0x2a2f80, sun: 0x9a90ff, sunI: 0.35, amb: 0x4c5cb0, ambI: 0.42, n1: BL, n2: VI, neon: 0.55, fog: 0.0016, win: 0.6, ex: 1.15 }],
+    [0.35, { far: 0x5a2f86, deep: 0x6a1a80, sun: 0x9a90ff, sunI: 0.12, amb: 0x5048a0, ambI: 0.36, n1: MG, n2: BL, neon: 0.75, fog: 0.0019, win: 0.55, ex: 1.25 }],
+    [0.7, { far: 0x1f5a86, deep: 0x0f4f80, sun: 0x9a90ff, sunI: 0.08, amb: 0x3d58a0, ambI: 0.36, n1: CY, n2: VI, neon: 0.8, fog: 0.0019, win: 0.55, ex: 1.25 }],
+    [1, { far: 0x6a3a96, deep: 0x7a2a8a, sun: 0x9a90ff, sunI: 0.1, amb: 0x5a50a8, ambI: 0.4, n1: MG, n2: CY, neon: 0.85, fog: 0.0017, win: 0.55, ex: 1.25 }]],
+  sky: { kind: 1, deck: 8, c: [0x141438, 0x55307c, CY] },
+  fill: { cell: 74, reach: 4, chance: 0.6, tops: 300, pad: 34 },
+  dress(b, bl, s, face, a, c, top, bot) {
+    const m = (a + c) / 2, h = (c - a) / 2;
+    for (let d = top + 4; d < bot; d += b.r(20, 32)) { put(b, s, face, m, d, h + 0.2, 0.4, 0.5, { col: 0x39415c }); if (b.r() < 0.5) put(b, s, face, m, d + 0.75, h, 0.12, 0.4, { col: b.pick(this.neon), emi: 0.9 }); }
+    if (b.r() < 0.75) put(b, s, face, b.pick([a + 1, c - 1, m]), (top + bot) / 2, 0.13, (bot - top) / 2 - 3, 0.5, { col: b.pick([CY, MG, VI, LI]), emi: 1.1 });
+    for (let d = top + b.r(6, 18); d < bot - 5; d += b.r(13, 24)) {
+      const k = b.r();
+      if (k < 0.55) { const w = b.r(7, 13), q = b.r(a + w / 2 + 1, c - w / 2 - 1), col = b.pick(this.neon); flat(b, s, face, q, d, w, w / 2, { col, a: 0.95 }); glowOn(b, s, face, q, d, w * 1.1, col, 0.22); }
+      else if (k < 0.85) { const q = b.r(a + 3, c - 3); flat(b, s, face, q, d + 5, 3.4, 13.6, { col: b.pick(this.neon), kind: 'v' }); }
+      else flat(b, s, face, b.r(a + 5, c - 5), d, 7, 7, { col: b.pick(this.neon), kind: 'icon', art: Math.floor(b.r(8)) });
+    }
+    for (let i = 0; i < 9; i++) { const q = b.r(a + 2, c - 2), d = b.r(top + 4, bot - 4); if (b.r() < 0.5) put(b, s, face, q, d, 0.9, 0.6, 0.55, { col: 0x7a86a4 }); else { put(b, s, face, q, d, b.r(2, 4), 0.18, 0.6, { col: b.pick([0x2f7f8a, 0x6a4aa8, 0x3f8560, 0x4a5a94]) }); glowOn(b, s, face, q, d + 0.8, 3, b.pick([YE, CY, MG]), 0.5); } }
+  },
+  towerDress(b, t, d0, d1) { roof(b, t, d0, [0x596684, 0x3a4460, 0x6a5a98]); for (let d = d0 + 8; d < d1; d += 21) { b.solid(t.x, d, t.z, t.hx + 0.35, 0.4, t.hz + 0.35, { col: 0x39415c }); b.solid(t.x, d + 0.8, t.z, t.hx + 0.3, 0.12, t.hz + 0.3, { col: b.pick([CY, MG, VI]), emi: 0.9 }); } for (let d = d0 + 18; d < d1 - 6; d += 30) for (const s of 'NESW') { const f = NS(s) ? t.z - inn(s) * -t.hz : t.x + inn(s) * t.hx; if (b.r() < 0.75) flat(b, s, NS(s) ? t.z + inn(s) * t.hz : f, (NS(s) ? t.x : t.z) + b.r(-2, 2), d, 9, 4.5, { col: b.pick(this.neon) }); } if (t.hx > 7) b.sign(t.x, d0 - 0.1, t.z, 'U', t.hx * 1.35, t.hx * 0.67, { col: b.pick([CY, MG, LI]), a: 0.8 }); },
+  farDress(b, t, d0, d1) { for (let d = d0 + 30; d < d1; d += b.r(50, 90)) b.solid(t.x, d, t.z, t.hx + 0.6, 0.6, t.hz + 0.6, { col: b.pick([CY, MG, VI]), emi: 0.8 }); },
+  bridgeDress(b, axis, off, w, d, p, q) {
+    deckDress(b, axis, off, w, d, p, q, CY, 0x3f8560, YE); const X = axis === 'x', S = (a, o, y, ha, hy, ho, c) => X ? b.solid(a, y, off + o, ha, hy, ho, c) : b.solid(off + o, y, a, ho, hy, ha, c);
+    if (w > 9) for (let a = p + 14; a < q - 12; a += b.r(9, 15)) { const o = b.pick([-1, 1]) * (w / 2 - 3.2), col = b.pick([0x2f7f8a, 0x6a4aa8, 0x3f8560, 0x4a5a94]); S(a, o, d - 1.1, 2.2, 0.14, 1.3, { col }); S(a, o, d - 1.25, 2.2, 0.06, 0.3, { col: 0xdfe8ff }); X ? b.glow(a, d - 0.8, off + o, 5, YE, 0.5) : b.glow(off + o, d - 0.8, a, 5, YE, 0.5); }
+    const m = (p + q) / 2 + b.r(-12, 12), y = d - 0.09; if (w > 9) X ? b.sign(m, y, off, 'U', 9, 4.5, { col: b.pick([CY, MG, LI, YE]) }) : b.sign(off, y, m, 'U', 8, 4, { col: b.pick([CY, MG, LI, YE]) });
+  },
+  ledgeDress(b, s, along, wall, out, w, d) { const i = inn(s); for (let k = 0; k < w / 6; k++) { const a = along - w / 2 + 3 + k * 6, o = wall + i * b.r(3, out - 4), col = b.pick([0x2f7f8a, 0x6a4aa8, 0x3f8560, 0x4a5a94]); NS(s) ? b.solid(a, d - 1.2, o, 1.9, 0.15, 1.4, { col }) : b.solid(o, d - 1.2, a, 1.4, 0.15, 1.9, { col }); NS(s) ? b.glow(a, d - 0.7, o, 4, YE, 0.6) : b.glow(o, d - 0.7, a, 4, YE, 0.6); } const c = wall + i * out / 2; NS(s) ? b.sign(along, d - 0.09, c, 'U', Math.min(out - 5, 11) * 1.4, Math.min(out - 5, 11) * 0.7, {}) : b.sign(c, d - 0.09, along, 'U', Math.min(out - 5, 13), Math.min(out - 5, 13) / 2, {}); },
+  laneDress(b, X, off, d, half, open) { if (open) return; for (const q of [-1, 1]) { const R = b.R, e = (X ? R.cx + q * R.hw : R.cz + q * R.hd) + q * 0.1; X ? b.solid(e, d, off, 0.4, 3.4, 3.6, { col: 0x05070e }) : b.solid(off, d, e, 3.6, 3.4, 0.4, { col: 0x05070e }); for (const u of [-1, 1]) X ? b.solid(e - q * 0.3, d, off + u * 3.5, 0.35, 3.5, 0.2, { col: 0xffffff, emi: 1 }) : b.solid(off + u * 3.5, d, e - q * 0.3, 0.2, 3.5, 0.35, { col: 0xffffff, emi: 1 }); } },
+  roomDress(b, R) { // lanterns on cables along the corners, a little steam
+    for (let i = 0; i < 3; i++) { const p = b.pick([-1, 1]), q = b.pick([-1, 1]), d = b.r(R.d0 + 20, R.d1 - 10), L = 9, x = R.cx + p * (R.hw - 3), z = R.cz + q * (R.hd - 3); if (!R.walls.includes(p > 0 ? 'E' : 'W') || !R.walls.includes(q > 0 ? 'S' : 'N')) continue; b.solid(x, d, z, L * 0.72, 0.05, 0.05, { col: 0x222a3a, yaw: p * q > 0 ? Math.PI / 4 : -Math.PI / 4 }); for (let k = -2; k <= 2; k++) { const c = b.pick([YE, CY, MG]), t = k * 2.2; b.glow(x + t * 0.7, d + 0.5, z - p * q * t * 0.7, 2.4, c, 1); } }
+    for (let i = 0; i < 3; i++) b.puff(R.cx + b.pick([-1, 1]) * (R.hw - 1), b.r(R.d0, R.d1), R.cz + b.r(-R.hd, R.hd), b.r(5, 9), 0x9a8cff, 0.35, 16);
+  },
+  finish(b, D) { pad(b, D, false); const p = b.pad; b.solid(p.x, D + 5, p.z, 60, 2, 60, { col: 0x2a2f4a }); for (let i = 0; i < 34; i++) { const a = b.r(6.28), q = b.r(16, 34); b.solid(p.x + Math.cos(a) * q, D + 2, p.z + Math.sin(a) * q, 1.7, 0.2, 1.2, { col: b.pick([0x2f7f8a, 0x6a4aa8, 0x3f8560]), yaw: b.r(3) }); b.glow(p.x + Math.cos(a) * q, D + 1.4, p.z + Math.sin(a) * q, 5, b.pick([YE, CY, MG]), 0.7); } ambient(b, 60, 40); },
+};
+const TE = 0x3fe0c8, PG = 0xc8ff9a;
+const under = {
+  name: 'Undercity', walls: [0x5b6d6c, 0x4a5c62, 0x66706a, 0x3f5054], layers: [4, 5, 4, 5], metal: 0x5f7476, deck: 0x2b3638, neon: [TE, PG, 0x6fb6ff], holo: [TE, 0x6fb6ff, PG], cars: [0x6d8288, 0x8a9a94], pipes: [0x547078, 0x5f7f74, 0x47606e, 0x6f8288], setback: 4, drop: 18, steamCol: 0xc6e6e0, win: [0x7fe8d0, 0xd8ff9a], bloom: 0.9,
+  mood: [
+    [0, { far: 0x3f6f86, deep: 0x0d2c38, sun: 0x9fe0ff, sunI: 0.35, amb: 0x5f8f9a, ambI: 0.45, n1: 0x6fb6ff, n2: TE, neon: 0.35, fog: 0.0021, win: 0.7, ex: 1.2 }],
+    [0.5, { far: 0x3f7a5a, deep: 0x0c2e26, sun: 0xc8ffd0, sunI: 0.25, amb: 0x5f9a80, ambI: 0.42, n1: TE, n2: PG, neon: 0.35, fog: 0.0023, win: 0.7, ex: 1.2 }],
+    [1, { far: 0x2f6a9a, deep: 0x0a3650, sun: 0xa0e8ff, sunI: 0.3, amb: 0x4f8aa8, ambI: 0.48, n1: TE, n2: 0x6fb6ff, neon: 0.5, fog: 0.002, win: 0.7, ex: 1.25 }]],
+  sky: { kind: 2, deck: 4, clip: true, c: [0x0d4658, TE, 0x6fb6ff] },
+  fill: { cell: 80, reach: 3, chance: 0.3, tops: 200, pad: 34 },
+  dress(b, bl, s, face, a, c, top, bot) {
+    const m = (a + c) / 2, h = (c - a) / 2, mid = (top + bot) / 2, len = (bot - top) / 2;
+    for (let d = top + 5; d < bot; d += b.r(16, 26)) put(b, s, face, m, d, h + 0.2, 0.7, 0.55, { col: 0x6d7f7c });
+    for (let i = 0; i < 4; i++) { const q = b.r(a + 1, c - 1), r = b.r(0.35, 0.6); const p = face + inn(s) * 0.05; NS(s) ? b.vpipe(q, p, r, top, bot) : b.vpipe(p, q, r, top, bot); }
+    if (b.r() < 0.6) put(b, s, face, b.r(a + 2, c - 2), mid, 0.12, len - 3, 0.5, { col: b.pick([TE, 0x6fb6ff, PG]), emi: 0.9 });
+    for (let d = top + b.r(4, 12); d < bot; d += b.r(18, 30)) { const q = b.r(a + 3, c - 3); put(b, s, face, q, d, 1.6, 0.2, 0.5, { col: 0xf0fff4, emi: 1.3 }); glowOn(b, s, face, q, d + 0.6, 7, b.pick([PG, 0xcff4ff]), 0.5); }
+    for (let i = 0; i < 6; i++) put(b, s, face, b.r(a + 2, c - 2), b.r(top + 4, bot - 4), b.r(0.8, 2.6), b.r(0.6, 2), 0.55, { col: b.pick([0x4a5c62, 0x6d7f7c, 0x37484a]) });
+    if (b.r() < 0.45) flat(b, s, face, b.r(a + 6, c - 6), b.r(top + 15, bot - 15), 10, 5, { col: b.pick(this.neon), a: 0.75 });
+  },
+  towerDress(b, t, d0, d1) { roof(b, t, d0, [0x5f7476, 0x37484a]); for (let d = d0 + 9; d < d1; d += 17) b.solid(t.x, d, t.z, t.hx + 0.4, 0.6, t.hz + 0.4, { col: 0x6d7f7c }); for (const s of 'NESW') for (let d = d0 + 14; d < d1; d += 34) { const f = NS(s) ? t.z + inn(s) * t.hz : t.x + inn(s) * t.hx; glowOn(b, s, f, NS(s) ? t.x : t.z, d, 7, PG, 0.5); put(b, s, f, NS(s) ? t.x : t.z, d, 1.4, 0.2, 0.5, { col: 0xf0fff4, emi: 1.2 }); } },
+  bridgeDress(b, axis, off, w, d, p, q) { const X = axis === 'x', S = (a, o, y, ha, hy, ho, c) => X ? b.solid(a, y, off + o, ha, hy, ho, c) : b.solid(off + o, y, a, ho, hy, ha, c); for (let a = p + 2; a < q; a += 3) S(a, 0, d - 0.03, 0.14, 0.06, w / 2 - 2.4, { col: 0x55686a }); for (let a = p + 10; a < q - 8; a += 14) { S(a, 0, d - 0.1, 0.9, 0.1, 0.3, { col: 0xf0fff4, emi: 1 }); X ? b.glow(a, d - 1, off, 5, 0xcff4ff, 0.6) : b.glow(off, d - 1, a, 5, 0xcff4ff, 0.6); } },
+  ledgeDress(b, s, along, wall, out, w, d) { const i = inn(s); for (let k = 0; k < 5; k++) { const a = along + b.r(-w / 2 + 3, w / 2 - 3), o = wall + i * b.r(2, out - 4), q = b.r(0.8, 1.8); NS(s) ? b.solid(a, d - q * 0.6, o, q, q * 0.6, q, { col: 0x55686a }) : b.solid(o, d - q * 0.6, a, q, q * 0.6, q, { col: 0x55686a }); } for (let k = -1; k <= 1; k++) { const a = along + k * w * 0.3, o = wall + i * (out - 4); NS(s) ? b.glow(a, d - 1, o, 6, PG, 0.6) : b.glow(o, d - 1, a, 6, PG, 0.6); } },
+  laneDress(...a) { neon.laneDress(...a); },
+  roomDress(b, R) {
+    for (const p of [-1, 1]) for (const q of [-1, 1]) if (b.r() < 0.7) b.vpipe(R.cx + p * (R.hw + 0.4), R.cz + q * (R.hd + 0.4), 1.9, R.d0, R.d1);
+    for (let i = 0; i < 5; i++) { const p = b.pick([-1, 1]); b.r() < 0.5 ? b.puff(R.cx + p * (R.hw - 1), b.r(R.d0, R.d1), R.cz + b.r(-R.hd, R.hd), b.r(5, 10), 0xb6d8d2, 0.45, 18) : b.puff(R.cx + b.r(-R.hw, R.hw), b.r(R.d0, R.d1), R.cz + p * (R.hd - 1), b.r(5, 10), 0xb6d8d2, 0.45, 18); }
+  },
+  finish(b, D) { pad(b, D, false); const p = b.pad, R = b.rooms[b.rooms.length - 1]; for (let i = 0; i < 22; i++) { const a = b.r(6.28), q = b.r(15, 34), s = b.r(1, 2.6); b.solid(p.x + Math.cos(a) * q, D + 4, p.z + Math.sin(a) * q, s, b.r(0.4, 1.6), s, { col: b.pick([0x4a5c62, 0x6d7f7c]), yaw: b.r(3) }); if (i % 2) b.glow(p.x + Math.cos(a) * q, D + 2, p.z + Math.sin(a) * q, 7, b.pick([TE, 0x6fb6ff, PG]), 0.8); } for (let i = 0; i < 8; i++) b.puff(R.cx + b.r(-28, 28), D, R.cz + b.r(-28, 28), 9, 0xb6d8d2, 0.4, 14); },
+};
+export const STYLES = [crown, neon, under];
+export { put, flat, glowOn, pad, ambient, roof, deckDress };

@@ -6,7 +6,7 @@ export const TUNE = {
   weight: 0.13, wingWeight: 0.065,       // seconds to settle
   skim: 3.6,                             // metres from a surface that counts as skimming
   gain: 1, drain: 1,
-  view: 74, viewSpeed: 16, bank: 1, look: 0.6, shake: 1,
+  view: 74, viewSpeed: 21, bank: 1, look: 0.6, shake: 1,
 };
 export const PR = 0.8;                   // player radius
 export const REWIND = 2.6;               // seconds higher after a crash
