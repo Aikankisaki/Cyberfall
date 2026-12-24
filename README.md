@@ -38,7 +38,7 @@ Everything was tested by scripts in Chrome on a computer without a graphics card
 - **Tilt on a real phone.** Tested with simulated sensor data only, including the iPhone permission question. Real sensors shake more, and Safari was not available.
 - **Speed on real phones.** The scene stays far below its limits, and quality drops by itself when the game runs slowly, but no phone has run it.
 - **How hard it is for people.** The test pilots react quickly and almost never crash. Real players will crash much more.
-- **GitHub Pages itself.** The committed files were served from a copy with the same address shape and nothing else reachable. The real site does not exist until you switch it on.
+- **GitHub Pages itself.** The committed files were served from a copy with the same address shape and nothing else reachable. The real site does not exist until you switch it on, so "works on GitHub Pages" is expected, not proven.
 - **The name.** No trademark search was done for "Last Mile Down" or the invented brands.
 
 ## For whoever changes the code
