@@ -24,7 +24,7 @@ export class Fx {
   }
   cast(list, x, d, z, ux, uz, len, pad) { // first box a straight line down meets: how far, and whether from above
     let best = len, roof = false;
-    for (const b of list) { if (pad ? b.soft : b.lane) continue; /* never send you through a lane of traffic */ let e0 = b.top - pad - d, e1 = b.bot + pad - d; if (e0 > best || e1 < 0) continue; const y0 = e0;
+    for (const b of list) { if (pad ? b.soft : b.lane && b.top - d > 170) continue; /* never send you through a lane of traffic */ let e0 = b.top - pad - d, e1 = b.bot + pad - d; if (e0 > best || e1 < 0) continue; const y0 = e0;
       const fx = b.x - x, fz = b.z - z, hx = b.hx + pad, hz = b.hz + pad;
       if (Math.abs(ux) < 1e-6) { if (Math.abs(fx) > hx) continue; } else { const p = (fx - hx) / ux, q = (fx + hx) / ux; e0 = Math.max(e0, Math.min(p, q)); e1 = Math.min(e1, Math.max(p, q)); }
       if (Math.abs(uz) < 1e-6) { if (Math.abs(fz) > hz) continue; } else { const p = (fz - hz) / uz, q = (fz + hz) / uz; e0 = Math.max(e0, Math.min(p, q)); e1 = Math.min(e1, Math.max(p, q)); }
@@ -40,24 +40,28 @@ export class Fx {
   }
   pickAim(s) { // the next ring you can reach and see, with clear air around it; if there is none, open air near the safe line
     const L = s.level, D = s.depth, ok = (x, d, z) => Math.hypot(x - s.x, z - s.z) < (d - D) * 0.7 && this.sees(s, x, d, z);
-    let top = null, bs = 99; const tryIt = (q, extra) => { if (extra >= bs || !ok(q[1], q[0], q[2])) return; const f = this.covers(s, q[1], q[0], q[2], q[3]) + extra; if (f < bs) { bs = f; top = q; } };
+    let top = null, bs = 99; const tryIt = (q, extra) => { if (!this.onScreen(s, q, 0.72)) return; if (extra >= bs || !ok(q[1], q[0], q[2])) return; const f = this.covers(s, q[1], q[0], q[2], q[3]) + extra; if (f < bs) { bs = f; top = q; } };
     let n = 0; for (const q of L.guides) if (q[0] > D + 16) { tryIt(q, n * 0.5); if (++n > 1) break; } if (bs < 2.1) return top;
     for (let d = Math.min(D + 130, L.depth - 8); d > D + 40; d -= 15) { const p = L.safe(d, {}); tryIt([d, p.x, p.z, 3.2], 0.8); } if (bs < 2.9) return top;
     for (const h of [90, 60]) { const g = L.safe(D + h, {}); for (let r = 6; r < 30; r += 6) for (let i = 0; i < 10; i++) { const x = g.x + Math.cos(i * 0.628) * r, z = g.z + Math.sin(i * 0.628) * r, e = 1.6 + r * 0.1; if (e < bs && this.openBelow(s, x, D + h, z, 40)) tryIt([D + h, x, z, 3.2], e); } }
     return top || L.guides.find(q => q[0] > D + 16) || null;
   }
+  onScreen(s, q, part) { // inside the view, seen from where you look now
+    const v = this.view || { x: 0, z: 0, tx: 1, ty: 0.75 }, h = q[0] - s.depth; return Math.abs((q[1] - s.x) / h - v.x) < v.tx * part && Math.abs((q[2] - s.z) / h - v.z) < v.ty * part;
+  }
   choose(s, g, look) { // keep the current target until it is passed, blocked or out of reach
     if (g && g[0] < s.depth + 14) g = null;
-    if (g && look && (!this.sees(s, g[1], g[0], g[2], 0.9) || Math.hypot(g[1] - s.x, g[2] - s.z) > (g[0] - s.depth) * 0.9)) g = null;
+    if (g && look && (!this.onScreen(s, g, 0.88) || !this.sees(s, g[1], g[0], g[2], 0.9) || Math.hypot(g[1] - s.x, g[2] - s.z) > (g[0] - s.depth) * 0.9)) g = null;
     if (!g) { this.since = s.time; return this.pickAim(s); }
     if (look && s.time - (this.since || 0) > 0.4) { // something red slid in behind it: move to a clearly better spot
       const c = this.covers(s, g[1], g[0], g[2], g[3]); if (c >= 2.8) { const p = this.pickAim(s); if (p && p !== g && this.covers(s, p[1], p[0], p[2], p[3]) <= c - 2.5) { this.since = s.time; return p; } } }
     return g;
   }
-  aim(s, dt, aspect) { // one clear target at a time
-    this.small = aspect < 1 ? 0.075 : 0.1; const on = s.state === 'dive'; this.guide.visible = false; if (!on) { this.gi = null; return null; }
+  aim(s, dt, aspect, cam) { // one clear target at a time
+    this.small = aspect < 1 ? 0.075 : 0.1; const d = cam.getWorldDirection(this.dir || (this.dir = new THREE.Vector3())), th = Math.tan(cam.fov * Math.PI / 360); this.view = { x: d.x / Math.max(0.3, -d.y), z: d.z / Math.max(0.3, -d.y), tx: th * aspect, ty: th };
+    const on = s.state === 'dive'; this.guide.visible = false; if (!on) { this.gi = null; return null; }
     this.gt = (this.gt || 0) - dt; const look = this.gt <= 0; if (look) this.gt = 0.1; const g = this.choose(s, this.gl === s.level ? this.gi : null, look); this.gl = s.level; if (!g) { this.gi = null; return null; }
-    if (g !== this.gi) { this.gi = g; this.gk = 0; } this.gk = Math.min(1, this.gk + dt * 8); this.guide.visible = true;
+    if (g !== this.gi) { this.gi = g; this.gk = 0; } this.gk = Math.min(1, this.gk + dt * 8); this.guide.visible = true; this.guide.material.uniforms.uTh.value = 0.17;
     const u = this.guide.material.uniforms; u.uAt.value.set(g[1], -g[0], g[2]); U.uAim.value.set(g[1], -g[0], g[2]); u.uG.value.set(g[3], aspect < 1 ? 0.055 : 0.088, 1 + 0.35 * (1 - this.gk), 1); return g;
   }
   burst(t, x, y, z, vy, n, color, size, spread, life) {

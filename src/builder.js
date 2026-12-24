@@ -1,6 +1,6 @@
 // Turns the hand-planned rooms into colliders (for sim.js) and lists of parts to draw (for city.js).
 import { curve, dist } from './sim.js';
-import { PR } from './config.js';
+import { PR, HAZARD } from './config.js';
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -92,7 +92,7 @@ export class Builder {
     const R = this.R, sg = side === 'N' || side === 'W' ? -1 : 1, NS = side === 'N' || side === 'S';
     const wall = NS ? R.cz + sg * R.hd : R.cx + sg * R.hw, m = wall + sg * (6 - out) / 2, hl = (out + 6) / 2, t = o.t ?? 0.9;
     this.slab(NS ? along : m, y, NS ? m : along, NS ? t : hl, h / 2, NS ? hl : t, { name: 'sign', col: 0x10131c });
-    const d = this.o + y + h / 2, c = wall - sg * out / 2, col = o.col ?? this.pick(this.style.neon), art = Math.floor(this.r(16));
+    const d = this.o + y + h / 2, c = wall - sg * out / 2, col = (this.pick(this.style.neon), HAZARD), art = Math.floor(this.r(16));
     for (const q of [-1, 1]) this.sign(NS ? along + q * (t + 0.08) : c, d, NS ? c : along + q * (t + 0.08), NS ? (q > 0 ? 'W' : 'E') : (q > 0 ? 'N' : 'S'), out - 1, h - 1.2, { col, art, kind: h > out * 1.6 ? 'v' : 'h' });
   }
   slot(y, axis, off, gap, o = {}) { // two slabs with a narrow gap
