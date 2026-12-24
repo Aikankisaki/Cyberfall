@@ -1,0 +1,12 @@
+{
+  "name": "last-mile-down",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "routes": "node tests/routes.mjs",
+    "bots": "node tests/bots.mjs",
+    "browser": "node tests/browser.mjs",
+    "test": "npm run build && npm run routes && npm run bots && npm run browser"
+  }
+}
