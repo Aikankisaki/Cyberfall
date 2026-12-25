@@ -38,12 +38,12 @@ effects and streaks but must never change them: `index.html` and everything dire
 - `npm run runner:browser` the real page (parts: `wide`, `tall`, `desk`, `lock`, `phones`)
 
 ## Run, drop, run prototype (separate from the game and from the runner)
-`cycle.html`, made from `src/cycle/` by `npm run cycle:build`: 10 s of roofs, a 1,060 m drop, 10 s of roofs. It imports the runner's
-rules and movement (`src/runner/`) and the freefall game's `Sim`, so both feel the same here; it must never change either, nor `runner.html`.
-- `src/cycle/rules.js` its own few numbers; `level.js` roofs plus the hand-planned drop (`PLAN`); `run.js` leap, drop, kicks, landing curve; `view.js` camera; `pilot.js`, `check.js` test player and check; `main.js` the page
+`cycle.html`, made from `src/cycle/` by `npm run cycle:build`: 10 s of roofs, a 1,005 m drop, 10 s of roofs. It imports the runner's
+rules and movement (`src/runner/`) and the freefall game's `Sim`, `Builder`, `Bot` and `Fx`, so both feel the same here; it must never change either, nor `runner.html`.
+- `src/cycle/rules.js` its own few numbers; `level.js` the roofs; `shaft.js` the drop, in the freefall game's own coordinates (`ROWS`, `FUNNEL`); `run.js` leap, handover to `Sim`, kicks, landing curve; `view.js` camera (`FallView` copies the formulas in `src/main.js`: change both); `pilot.js`, `check.js` test player and check; `main.js` the page
 - Uses the slider values saved by the runner (`lmd.runner3`), saves its own under `lmd.cycle`, never writes the runner's
-- `npm run cycle` rules, ways down, kicks, visibility, sliders (parts to run side by side: `rules`, `ways slow`, `ways fast`, `kicks 0` to `kicks 3`, `see`, `people 0` to `people 3`, `sliders 1/3` to `sliders 3/3`)
-- `npm run cycle:browser` the real page (parts: `wide`, `tall`, `desk`, `values`, `phones`)
+- `npm run cycle` (parts to run side by side: `rules`, `same` is it the freefall game step for step, `land`, `ways slow`, `ways fast`, `kicks 0` to `kicks 3` one per wall, `see`, `people 0` to `people 4`, `sliders 1/3` to `sliders 3/3`)
+- `npm run cycle:browser` the real page (parts: `wide`, `tall`, `desk`, `values`, `phones`, `game` the camera beside the real `index.html`)
 
 ## How to test
 - `npm i --no-save three esbuild` once, then `npm run build`

@@ -1,8 +1,9 @@
-// One cycle: about 10 s of roofs, a drop of over 1,000 m, about 10 s of roofs. The roofs are planned like the runner's (seconds and shares of the real jump); the drop is
-// planned in metres, because falling speed is the freefall game's and does not follow the sliders.
+// One cycle: about 10 s of roofs, a drop of 1,000 m, about 10 s of roofs. The roofs are planned like the runner's (seconds and shares of the real jump); the drop between them is
+// a shaft made with the freefall game's own builder (shaft.js).
 // f: metres forward, x: metres to the right, y: height. z = -f, as in the runner.
 import { TUNE } from '../config.js';
 import { R, C, TOP, jumpV, airTime } from './rules.js';
+import { makeDrop } from './shaft.js';
 export function makeLevel(T) {
   const L = { roofs: [], reds: [], walls: [], towers: [], drops: [], cps: [], jumps: [], line: [[0, 0]], marks: [] };
   let f = 0, y = 0, v = T.run, vf = T.run, fresh = false, past = 0; // v: speed of a runner who takes no close calls. vf: of one who takes them all. past: metres of the next roof the fastest late jumper flies over
@@ -35,7 +36,8 @@ export function makeLevel(T) {
   // ---- 2. the drop
   L.edge = f; L.top = y; L.leapV = v; L.leapVf = vf; L.leapCp = L.cps.length; cp('the edge', f - S(C.leapBack)); L.marks.push([f, 'the drop']);
   const D = L.drop = makeDrop(L.edge, y, T, v, vf); f = D.end; y = D.floor;
-  v = TUNE.dive * C.pace.walls; vf = Math.min(TOP, v * (1 + TUNE.boost)); // nobody lands slower or faster than this
+  { const down = m => 2 * R.slide * T.gravity * m, u = TUNE.dive * D.rooms[1].pace; v = Math.sqrt(u * u + down(60)); vf = Math.min(TOP, Math.sqrt((u * (1 + TUNE.boost)) ** 2 + down(180))); } // nobody leaves the curve slower or faster than this: the slowest fall touching it late, the fastest touching it early
+  L.landV = v;
 
   // ---- 3. second run: a wide roof first, and nothing on it for a second and a half
   L.marks.push([f, 'second run']); cp('after the landing'); go(f, 0);
@@ -48,42 +50,4 @@ export function makeLevel(T) {
   { const p = past + F(0.45); L.finish = f + p; roof(p + F(0.9)); }
   L.length = f; L.bottom = y; L.street = y - 160; L.v = v;
   L.reds.sort((a, b) => b.z - a.z); L.reds.forEach((c, i) => { c.id = i; }); L.line.sort((a, b) => a[0] - b[0]); L.jumpV = jumpV(T); return L;
-}
-// The drop, planned by hand. d: metres below the edge. Steps between obstacles shrink from 105 m to 31 m.
-const PLAN = b => {
-  b.bridge(165, 0, 5); b.sign(270, -1, 3); b.panel(1, 245, 318); b.bridge(365, 9, 2.6); b.panel(-1, 340, 404); b.drones(455, 0, 9, 1.3);
-  b.traffic(540, 15);
-  b.sign(624, 1, -2); b.panel(-1, 605, 658); b.fan(708, -9.4, 8); b.panel(1, 660, 717); b.slot(768, -5, 6.5); b.bridge(816, -11, 3); b.bridge(816, 7, 3); for (const x of [-12, 0, 12]) b.pipe(855, x, 1.6); b.sign(886, -1, -1);
-};
-export const STACKS = [[140, 505], [560, 905]]; // the side walls stand in two stacks with a street between them, where the traffic crosses
-const SLANT = 50;                              // m of sloping roof that lead you into each stack
-function makeDrop(edge, edgeY, T, v, vf) {
-  const reach = 0.64 * T.tip * (v + vf) / 2 * 1.12, y0 = edgeY + C.mid, Y = d => y0 - d; // reach: metres you still fly forward while you tip over. y0: the middle of your body at the edge
-  const D = { edge, y0, reds: [], panels: [], col: [], Y }, plane = d => edge + reach + (C.set - reach) * Math.max(0, Math.min(1, (d - 100) / 600)); D.plane = y => plane(y0 - y); // how far in front of the tower you fall
-  const add = c => { c.id = D.col.length; D.col.push(c); D.reds.push(c); return c; }, W = C.half, box = (kind, d, x, hx, f0, f1, hy, o = {}) => add({ k: 0, kind, name: kind, x, y: Y(d), z: -(f0 + f1) / 2, hx, hy, hz: (f1 - f0) / 2, ...o });
-  const b = {
-    bridge: (d, x, hx) => box('bridge', d, x, hx, edge, plane(d) + 15, 2),                                                   // sticks straight out of the tower
-    sign: (d, side, to) => { const a = side * (W + 0.5); box('sign', d, (a + to) / 2, Math.abs(a - to) / 2, plane(d) - 6, plane(d) + 6, 1.5); }, // hangs on a side wall and reaches as far as x = to
-    pipe: (d, x, r) => add({ k: 1, ax: 0, kind: 'pipe', name: 'pipe', x, y: Y(d), z: -(edge + plane(d) + 15) / 2, r, hy: r, hl: (plane(d) + 15 - edge) / 2 }),
-    slot: (d, x, half) => { b.sign(d, -1, x - half); b.sign(d, 1, x + half); },
-    drones: (d, x, span, sp) => { for (const [i, e] of [[0, 0], [1, 9]]) box('drone', d + e, x, 2.4, plane(d) - 2.5, plane(d) + 2.5, 1.2, { mv: 2, mx: 1, mz: 0, sp, ph: i * Math.PI, span }); },
-    traffic: (d, sp) => { for (const [i, e] of [[0, 0], [1, 11]]) for (let j = 0; j < 4; j++) box('car', d + e, 0, 3.4, plane(d) - 1.8, plane(d) + 1.8, 1.5, { mv: 1, mx: 1, mz: 0, sp: i ? -sp : sp, span: 152, ph: i * 19 + j * 38 }); },
-    fan: (d, x, r) => { add({ k: 2, kind: 'fan', name: 'fan', x, y: Y(d), z: -plane(d), r, hub: r * 0.2, n: 3, bw: 0.9, sp: 1.7, ph: 0, hy: 1 }); add({ k: 1, ax: 0, kind: 'fan', name: 'fan', x, y: Y(d) - 1.6, z: -(edge + plane(d)) / 2, r: 0.6, hy: 0.6, hl: (plane(d) - edge) / 2 }); },
-    panel: (side, d0, d1) => D.panels.push({ side, y1: Y(d0), y0: Y(d1), face: side * W, id: D.panels.length }),
-  };
-  PLAN(b);
-  D.towers = STACKS.map(([a, e]) => [a, e]); for (const [a, e] of STACKS) for (const s of [-1, 1]) { const c = { k: 0, name: 'tower', x: s * (W + 20.5), y: Y((a + SLANT + 8 + e) / 2), z: -(edge + 24), hx: 20, hy: (e - a - SLANT - 8) / 2, hz: 24, id: D.col.length }; D.col.push(c); }
-  // how far out you can be at this height, on this side. Safe walls stand half a metre proud of the plain ones
-  D.limit = (y, side) => { const d = y0 - y; for (const p of D.panels) if (p.side === side && y <= p.y1 && y >= p.y0) return W; for (const [a, e] of STACKS) if (d >= a && d <= e) return W + 0.5 + (C.open - W - 0.5) * Math.max(0, 1 - (d - a) / SLANT); return C.open; };
-  D.inWalls = y => { const d = y0 - y; return STACKS.some(([a, e]) => d > a + SLANT && d < e); };
-  // the landing face: a straight part leaning out of the tower, then a curve that ends flat
-  { const k = C.lean, yc = Y(C.contact) - C.mid * Math.sin(k) - 14 * Math.cos(k), f1 = edge + C.set + 14 * Math.sin(k) - C.mid * Math.cos(k), straight = (f1 - edge) / Math.sin(k); // 14 m of straight wall below the spot you touch
-    const turn = Math.PI / 2 - k, top = yc + straight * Math.cos(k); D.face = { top, straight, length: straight + C.bend * turn };
-    D.at = s => { if (s < straight) return { f: edge + s * Math.sin(k), y: top - s * Math.cos(k), down: turn }; const a = k + Math.min(turn, (s - straight) / C.bend); return { f: f1 + C.bend * (Math.cos(k) - Math.cos(a)), y: yc - C.bend * (Math.sin(a) - Math.sin(k)), down: Math.PI / 2 - a }; }; // down: how steep it is there, 0 is flat
-    const e = D.at(D.face.length); D.end = e.f; D.floor = e.y; D.height = edgeY - e.y; }
-  // what the freefall game's Sim asks a level for
-  const n = Math.ceil((60 - D.floor + 80) / 40), B = Array.from({ length: n }, () => []); for (const c of D.col) for (let i = Math.max(0, Math.floor((-c.y - c.hy - 6 + 40) / 40)); i <= Math.min(n - 1, Math.floor((-c.y + c.hy + 6 + 40) / 40)); i++) B[i].push(c);
-  const wide = { cx: 0, cz: 0, hw: 19, hd: 1e9, pace: C.pace.open }, narrow = { ...wide, hw: W, pace: C.pace.walls }, land = { ...wide, pace: C.pace.walls };
-  Object.assign(D, { count: D.col.length, buckets: B, start: [0, 0], steam: [], depth: Infinity, pad: { x: 0, z: 0, r: 0 }, roomAt: d => { const e = y0 + d; return STACKS.some(([a, b]) => e > a + SLANT * 0.6 && e < b) ? narrow : e > STACKS[1][1] ? land : wide; } });
-  return D;
 }

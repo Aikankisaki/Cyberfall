@@ -20,6 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{disp
 #panel.shut{width:auto;background:none;padding:0}#panel.shut #rows{display:none}#panel.shut button{background:#0d1219a0}#lock,#copy,#reset{margin-top:10px;width:100%}#panel #copy{background:var(--mint);color:#08211a;font-weight:700}#rest{margin-top:12px;border-top:1px solid #ffffff2e}#panel p{margin:8px 0 0;font-size:14.5px;line-height:1.25}#check.good{color:var(--mint)}#check.bad,#nosave{color:#ffd76a}#panel.locked #size input{opacity:.35}#text{width:100%;margin-top:8px;font:13px/1.3 ui-monospace,monospace;-webkit-user-select:text;user-select:text}
 #card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0e1452;z-index:2;padding:16px}#card>div{max-width:460px;max-height:100%;overflow:auto;background:#0d1219ee;border-radius:12px;padding:22px 26px}#card h1{margin:0 0 10px;font-size:30px;line-height:1.1}#card p{margin:0 0 16px;white-space:pre-line}
 #go{font:800 19px var(--cond);padding:11px 34px;border:0;border-radius:8px;background:var(--mint);color:#08211a;cursor:pointer}
+#fall{font:700 17px var(--cond);padding:12px 18px;border:0;border-radius:8px;background:#ffffff24;color:inherit;cursor:pointer}
 .pad{position:fixed;bottom:max(26px,env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:2px solid #fff9;background:#0d121966;color:#fff;font:800 18px var(--cond);display:none;touch-action:none;padding:0}.touch .pad{display:block}#jump{right:max(18px,env(safe-area-inset-right))}#dive{right:calc(max(18px,env(safe-area-inset-right)) + 110px)}
 @media(max-height:480px){#time{font-size:28px}#panel small{display:none}#panel label{margin-top:4px}#combo{font-size:19px}#combo.t1{font-size:21px}#combo.t2{font-size:24px}#card>div{padding:14px 20px;font-size:15px}#card h1{font-size:22px;margin-bottom:4px}#card p{margin-bottom:8px}}
 @media(max-width:520px){#low{bottom:24%}}.touch #low{bottom:auto;top:20%}
@@ -29,7 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{disp
 <canvas id="c"></canvas>
 <div id="prog"><div id="bar"></div></div><div id="hud"><div id="time">0.0</div><div id="speed">0<span> m/s</span></div></div><div id="low"><div id="combo"></div></div>
 <button id="dive" class="pad">DIVE</button><button id="jump" class="pad">JUMP</button>
-<div id="card"><div><h1></h1><p></p><button id="go"></button></div></div>
+<div id="card"><div><h1></h1><p></p><button id="go"></button> <button id="fall">Start at the drop</button></div></div>
 <div id="panel" class="shut"><div class="top"><button id="mute">Sound on</button><button id="fold">Sliders</button></div><div id="rows"><div id="leap"></div><div id="size"></div><button id="lock">Lock these three</button><p id="check" role="status" hidden></p><div id="rest"></div><button id="copy">Copy settings</button><textarea id="text" rows="9" readonly hidden aria-label="Your settings"></textarea><button id="reset">Reset to runner values</button><p id="nosave" hidden>This browser does not keep your settings. Use Copy settings before you close the page.</p></div></div>
 <script>/*JS*/</script>
 </body>

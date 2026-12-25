@@ -27,7 +27,7 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 
 ## Run, drop, run prototype
 
-`cycle.html` is another separate test page: about 10 seconds of rooftops, a 15 second drop of 1,060 m, and 10 more seconds of rooftops. It uses the slider values you set in the rooftop runner, if both are opened in the same browser from the same place. It changes nothing in the game or the runner.
+`cycle.html` is another separate test page: about 10 seconds of rooftops, a drop of 1,005 m that takes 14 to 17 seconds, and 10 more seconds of rooftops. The drop is the freefall game's own code: you steer all four ways in a shaft with four walls, and can kick off any of them. **Start at the drop** (or the key F) skips the first rooftops. It uses the slider values you set in the rooftop runner, if both are opened in the same browser from the same place. It changes nothing in the game or the runner.
 
 ## To do: try tilt on a phone
 

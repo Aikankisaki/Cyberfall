@@ -75,9 +75,18 @@ Made without asking, newest at the bottom.
 71. **Obstacles are only promised to be visible 1.5 s ahead at the standard sliders.** At others some show 1.3 to 1.5 s ahead at the fastest speed. To be tuned once the owner has settled on numbers.
 72. **Run, drop, run (`cycle.html`) is a third separate page.** The runner's movement and the freefall game's `Sim` are imported, not rewritten, so tuning the runner later changes the runs here too.
 73. **"15 s drop" counts from the edge to standing on the next roof:** about 13.5 s in the air and 2 s on the curve. An ordinary run takes 15.4 s, the slowest possible 17.1 s, the fastest 12.8 s.
-74. **The drop is steered left and right only,** as the owner asked. The freefall game also steers forward and back, and has wings; neither is in the drop. The jump button is the kick.
+74. (Replaced by 80.) **The drop is steered left and right only,** as the owner asked. The freefall game also steers forward and back, and has wings; neither is in the drop. The jump button is the kick.
 75. **At the edge your forward speed turns into falling speed** over the tip time, instead of carrying on forward. Really flying forward at 45 m/s for 15 s would take you 700 m away from the tower.
 76. **Pale walls are safe, plain grey walls cost what a scrape costs in the freefall game,** and only red ends a fall. In the freefall game a hard hit on a plain wall is a crash too; here that would break "red obstacles only".
 77. **One kick per touch, within 0.35 s, then the wall pushes you off.** Without the push you could hang on to it for 0.9 s, which was wall running again. A kick gives twice the Boost size slider (8 m/s).
 78. **Safe walls end where a kick would no longer leave a way through.** Kicks were tried at every height, early and late, slow and fast.
 79. **A crash in the drop always goes back to the edge,** as asked, so a crash near the bottom costs about 11 seconds of falling again. The narrowest gap near the bottom was widened from 11 to 13 m for that reason.
+80. **The drop in `cycle.html` is now the freefall game itself.** Its `Sim` moves you, its `Builder` makes the shaft and the obstacles, its `Fx` draws the target ring. Items 73, 74, 76 and 78 describe the old drop. The camera formulas are copied, because in the game they sit inside its page; a test compares them with the real game frame by frame.
+81. **The drop takes 14 to 17 s, not 15.** The game's speed in a shaft with four walls is about 58 m/s, more with close calls. 1,000 m at that speed takes longer than 15 s. The speed was to stay the game's, the height at least 1,000 m, so the time gave way.
+82. **Jump is also the wings.** In the drop the button kicks when a wall is within 1 m or was 0.35 s ago, and opens the wings in open air, as in the game. A button still held from the roof does nothing until pressed again.
+83. **All four walls can be kicked, the leaning walls of the last 3 s cannot.** There a kick could throw you past the landing.
+84. **Hitting a grey wall hard costs a scrape, not a crash.** This is the one rule that differs from the game: walls are there to be kicked, and only red ends a fall.
+85. **Not every kick is safe.** 93 to 98 % leave a way through. With obstacles on all sides, a kick right above one can throw you onto it. The test allowed 6 % bad kicks at first; two walls had 6.5 and 6.6 %, and the limit was set to 10 % instead of thinning out the obstacles.
+86. **The curve gives speed by the runner's own slope rule,** so the last roofs still take about 11 s although the fall is slower than before.
+87. **Left out from the game: points, glass, holograms, gold gates, wall-run rewards and the guide rings on the safe line.** Grey and red only, no wall running, as asked. The rings were tried and crowded the picture. The target ring stays.
+88. **Red blocks have dark edges and fade with distance** here, because plain red blocks behind each other looked like one.
