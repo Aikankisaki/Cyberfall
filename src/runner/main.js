@@ -11,9 +11,9 @@ import { Run } from './run.js';
 import { View } from './view.js';
 import { DT, SLIDERS, defaults } from './rules.js';
 
-const $ = id => document.getElementById(id), KEY = 'lmd.runner', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), KEY = 'lmd.runner2', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
-const tune = defaults(); { const s = load(KEY, {}); for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
+const tune = defaults(); { const old = load('lmd.runner', {}); delete old.wall; const s = load(KEY, old); /* your older settings carry over, except the wall time, which has a new standard */ for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
 
 // ---- controls
 const keys = new Set(), touch = { id: null, x0: 0, x: 0 }, hold = { jump: false, dive: false };
@@ -100,7 +100,7 @@ if (document.body.classList.contains('touch')) $('card').querySelector('p').text
 
 function events() {
   const n = calm ? 0.35 : 1, S0 = { mult: 1 + 4 * Math.max(0, (run.v - 40) / 50) }, t = snd.ac ? snd.ac.currentTime : 0, noise = (...a) => { if (snd.ac) snd.hiss(t, ...a); };
-  for (const e of run.events) {
+  const list = run.events; run.events = []; for (const e of list) { // taken off first, so one bad event can never come back every frame
     if (e.type === 'near') { // the same words, sound, shake, zoom, light at the edge and short slow motion as in the freefall game
       snd.event(e, S0); say(`${NEAR[e.tier][3]}${e.chain > 1 ? `<i>${e.chain} in a row</i>` : ''}${e.dv >= 0.5 ? `<b>+${+e.dv.toFixed(1)} m/s</b>` : ''}`, 't' + e.tier, 1.1); shake = Math.max(shake, 0.14 + 0.14 * e.tier); kick = Math.max(kick, 2 + 3 * e.tier); edge = [e.side, 0, 0.5 + 0.35 * e.tier]; if (e.tier === 2) { slow = 0.16; if (document.body.classList.contains('touch')) try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(18); } catch (x) { /* no buzz here */ } }
     }
@@ -111,7 +111,6 @@ function events() {
     if (e.type === 'land') { squash = Math.min(1, 0.35 + e.fell * 0.02); noise(0.14, Math.min(0.9, 0.3 + e.fell * 0.01), 'lowpass', 700, 140, 0.8); shake = Math.max(shake, Math.min(0.9, e.fell * 0.012)); if (e.kind === 'boost') { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); flash = 0.1 * n; flashC = [0.4, 1, 0.8]; if (tune.boost) say(`Slope landing<b>+${+tune.boost.toFixed(1)} m/s</b>`, 't1', 1.1); } if (e.kind === 'heavy') say('Hard landing', 'lost', 0.9); }
     if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const std = Object.entries(defaults()).every(([k, v]) => tune[k] === v), best = load(KEY + '.best', 0), won = std && (!best || e.time < best); if (won) keep(KEY + '.best', +e.time.toFixed(2)); setTimeout(() => card(`${e.time.toFixed(1)} seconds`, `${run.fails ? `${run.fails} restart${run.fails > 1 ? 's' : ''}` : 'No restarts'}, ${run.nears} close calls, top speed ${Math.round(run.best)} m/s.${won ? '\nYour best time.' : best ? `\nBest with the standard sliders: ${best.toFixed(1)} s.` : ''}`, 'Again'), API.manual ? 0 : 700); }
   }
-  run.events.length = 0;
 }
 function tick(dt, input) {
   if (over > 0) over -= dt;

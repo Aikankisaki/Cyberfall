@@ -6,14 +6,15 @@ export const SLIDERS = {
   run: { label: 'Run speed', unit: 'm/s', min: 25, max: 60, step: 1, def: 40, note: 'Speed at the start. You are never slower than this.' },
   jump: { label: 'Jump height', unit: 'm', min: 2.5, max: 8, step: 0.1, def: 4, note: 'Higher also means longer.' },
   gravity: { label: 'Gravity', unit: 'm/s²', min: 14, max: 45, step: 0.5, def: 25, note: 'Higher: shorter, snappier jumps.' },
-  wall: { label: 'Wall run time', unit: 's', min: 0.8, max: 3, step: 0.05, def: 1.5, note: 'How long a wall holds you.' },
+  wall: { label: 'Wall run time', unit: 's', min: 0.4, max: 2, step: 0.05, def: 0.8, note: 'How long a wall holds you.' },
+  air: { label: 'Air steering', unit: 'm/s', min: 4, max: 24, step: 0.5, def: 13, note: 'Sideways speed in a jump. Big drops use one and a half times this.' },
   boost: { label: 'Boost size', unit: 'm/s', min: 0, max: 15, step: 0.5, def: 5, note: 'For landing on a down slope. Close calls give 30 to 80 % of it.' },
 };
 export const defaults = () => Object.fromEntries(Object.entries(SLIDERS).map(([k, s]) => [k, s.def]));
 export const R = {
   body: 0.5, tall: 1.8, low: 1,         // body radius, height running, height sliding (m)
-  steer: 20, weight: 0.1,               // sideways m/s and seconds to settle, on roofs and in jumps
-  dropSteer: TUNE.steer, dropWeight: TUNE.weight, fall: TUNE.dive, // in a big drop: straight from the freefall game
+  steer: 20, weight: 0.1,               // sideways m/s on roofs, and seconds to settle on roofs and in jumps. In the air: the slider
+  dropSteer: 1.5, dropWeight: TUNE.weight, fall: TUNE.dive, // in a big drop: times the air steering; the rest straight from the freefall game
   diveFall: 85, dive: 2,                // m/s and times gravity while diving
   slope: 0.3, slide: 0.55, falling: 1,  // share of gravity a slope turns into speed, the same while sliding, m/s gained per second of falling
   coyote: 0.15, buffer: 0.15,           // seconds a jump still works after an edge, and still counts before a landing

@@ -63,3 +63,5 @@ Made without asking, newest at the bottom.
 59. **More forgiveness than asked:** you reach a roof from up to 1.5 m below its edge, a wall catches you from up to 4 m away, touching the side of something red only scrapes, and a kick pressed too early waits until 0.2 s on the wall.
 60. **A checkpoint restarts you at the slowest normal speed for that place,** so the next jump always works, whatever you did before.
 61. **Big drops use left and right only.** The freefall game also steers forward and back; here the runner always moves forward, and down is the dive button.
+62. **Wall runs last 0.8 s instead of 1.5 s.** The owner liked the runner, but still found 1 s a bit long. The first wall gap is now set so that a plain jump falls short at any speed, and it needs a kick; before, a short wall made the gap so small that you could skip the wall.
+63. **Steering in the air is 13 m/s sideways instead of 20, and 20 instead of 26 in the big drops.** Same reason. It has its own slider now. On the roofs it stays 20.

@@ -36,7 +36,7 @@ export class Run {
     this.f += this.v * DT;
     // sideways
     if (this.state !== 'wall') {
-      const d = this.drop, ms = d ? R.dropSteer : R.steer, want = this.kickT > 0 ? this.kickX + ix * 5 : ix * ms; this.vx += (want - this.vx) * (1 - Math.exp(-DT / (d ? R.dropWeight : R.weight))); this.x += this.vx * DT;
+      const d = this.drop, ms = this.state === 'run' ? R.steer : this.tune.air * (d ? R.dropSteer : 1), want = this.kickT > 0 ? this.kickX + ix * 5 : ix * ms; this.vx += (want - this.vx) * (1 - Math.exp(-DT / (d ? R.dropWeight : R.weight))); this.x += this.vx * DT;
     }
     if (this.state === 'run') {
       const g = this.ground(this.f, this.x);
@@ -93,7 +93,7 @@ export class Run {
     for (const [id, n] of this.close) { // passed something close: the same steps, chain and one-gap rule as in the freefall game
       if (-n.c.z > this.f - 1.5) continue; this.close.delete(id); this.done[id] = 1; const q = clamp(1 - (n.d - PR) / TUNE.skim, 0, 1), tier = q >= NEAR[2][0] ? 2 : q >= NEAR[1][0] ? 1 : q >= NEAR[0][0] ? 0 : -1; if (tier < 0) continue;
       const again = this.time - this.nearAt < 0.22; if (again && tier <= this.nearTier) continue; const dv = this.tune.boost * (R.near[tier] - (again ? R.near[this.nearTier] : 0));
-      if (!again) { this.chain = this.chainT > 0 ? this.chain + 1 : 1; this.nears++; } this.chainT = CHAIN.time; this.nearAt = this.time; this.nearTier = tier; this.speed(dv); this.emit('near', { side: n.side, sideZ: 0, q, tier, chain: this.chain, dv });
+      if (!again) { this.chain = this.chainT > 0 ? this.chain + 1 : 1; this.nears++; } else this.chain = Math.max(1, this.chain); /* a scrape may just have ended the chain */ this.chainT = CHAIN.time; this.nearAt = this.time; this.nearTier = tier; this.speed(dv); this.emit('near', { side: n.side, sideZ: 0, q, tier, chain: this.chain, dv });
     }
     if (this.chainT > 0 && (this.chainT -= DT) <= 0) this.chain = 0;
     if (this.state === 'wall') { best = Math.max(best, 0.6); side = this.wall.side; } this.skim = best; this.skimSide = side;

@@ -36,7 +36,8 @@ export function makeLevel(T) {
 
   // ---- 2. one wall run
   L.marks.push([f, 'one wall run']); cp('first wall run'); roof(S(1.2), 8); go(f - S(1), 0); go(f - S(0.35), 6);
-  { const down = 5, len = v * (T.wall + 0.3), a = f; wall(1, f - 6, f + Math.max(len - 10, vf * T.wall + 6), 8.6); L.jumps.push({ name: 'wall run 1 (jump on)', kind: 'wall', f, len, v, vf });
+  { const down = 1, over = airTime(T, down), len = Math.min(Math.max(v * (T.wall + 0.3), vf * (over + R.coyote + 0.08)), v * (T.wall * 0.75 + over)), a = f; // too far for a plain jump, near enough for a wall and a kick
+    wall(1, f - 6, f + Math.max(len - 10, vf * T.wall + 6), 8.6); L.jumps.push({ name: 'wall run 1 (jump on)', kind: 'wall', f, len, v, vf });
     f += len; y -= down; past = Math.max(0, vf * (T.wall + airTime(T, down + 2)) - len); go(a + len, 5); go(a + len + S(0.6), 0); }
   { const a = f, h = past + F(0.7); bar(a + h); cp('big drop 1'); L.cps.at(-1).f = a + h + F(0.2); roof(h + F(1.1)); }
 
@@ -66,7 +67,7 @@ export function makeLevel(T) {
   { const a = f, p = past + F(0.7); post(a + p, -9, 5); post(a + p, 9, 5); hurdle(a + p + F(0.8)); cp('big drop 2'); L.cps.at(-1).f = a + p + F(0.8) + hop() * 0.9; roof(p + F(0.8) + hop() + F(0.6)); }
 
   // ---- 5. big drop, harder
-  drop('big drop 2', (by, e) => { slab(by(0.95), -12, 14); go(e + v * 0.3, 4); go(e + v * 0.9, 14); slab(by(1.65), 13, 12); go(by(1.65).f - v * 0.1, -9); cars(by(2.7), 21); const p = by(2.7); go(p.f, -8); });
+  drop('big drop 2', (by, e) => { slab(by(0.95), -12, 14); go(e + v * 0.3, 4); go(e + v * 0.9, 14); slab(by(1.65), 13, 12); go(by(1.65).f - v * 0.1, -9); cars(by(2.8), 21); const p = by(2.8); go(p.f, -8); });
 
   // ---- 6. final sprint
   cp('final sprint'); L.marks.push([f, 'final sprint']); roof(F(0.7)); bar(f);
