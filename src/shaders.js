@@ -4,8 +4,9 @@ const col = h => new THREE.Color(h);
 export const U = { // shared by everything drawn in the world
   uT: { value: 0 }, uFogA: { value: col(0) }, uFogB: { value: col(0) }, uFogD: { value: 0.001 }, uSun: { value: new THREE.Vector3(-0.42, 0.34, -0.84).normalize() }, uSunC: { value: col(0) }, uAmb: { value: col(0) },
   uN1: { value: col(0) }, uN2: { value: col(0) }, uBn: { value: 0 }, uWarm: { value: col(0xffd9a0) }, uCool: { value: col(0xbfe4ff) }, uWin: { value: 1 }, uHaz: { value: col(HAZARD) }, uFac: { value: null }, uAtlas: { value: null }, uNoise: { value: null }, uFloor: { value: -1e9 },
-  uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uStream: { value: 0 }, uAim: { value: new THREE.Vector3() },
+  uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uStream: { value: 0 }, uAim: { value: new THREE.Vector3() }, uLens: { value: new THREE.Vector4() },
 };
+export const LENS_FROM = 130, LENS_TO = 240; // metres below the ring
 const COMMON = `
 precision highp float; precision highp sampler2DArray;
 uniform float uT,uFogD,uBn,uWin,uFloor,uStream; uniform vec3 uFogA,uFogB,uSun,uSunC,uAmb,uN1,uN2,uWarm,uCool,uHaz; uniform sampler2D uAtlas,uNoise; uniform sampler2DArray uFac;
@@ -21,7 +22,10 @@ float fogF(float d,float k){ return 1.-exp(-pow(d*uFogD*k,1.35)); }
 vec3 bounce(float s){ float a=.5+.5*sin(vW.y*.023+vW.x*.031+s*6.), b=.5+.5*sin(vW.y*.041-vW.z*.037+s*9.); return mix(uN1,uN2,a)*uBn*(.25+.75*b*b); }
 `;
 const ROT = `vec3 rot(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }`;
-const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: vs, fragmentShader: COMMON + fs.replace('void main(){', 'void main0(){') + '\nvoid main(){ main0(); gl_FragColor=clamp(gl_FragColor,0.,16.); }', // nothing may leave with an impossible brightness
+const LENS = `uniform vec4 uLens; uniform vec3 uCamR,uCamU,uCamF;
+void lens(){ if(uLens.z<=0.) return; vec3 V=vW-cameraPosition; vec2 q=vec2(dot(V,uCamR),dot(V,uCamU))/max(.1,dot(V,uCamF))-uLens.xy; float k=smoothstep(1.,.88,length(q)/uLens.z)*smoothstep(${LENS_FROM.toFixed(1)},${LENS_TO.toFixed(1)},uLens.w-vW.y); vec3 c=gl_FragColor.rgb; float m=max(c.g,c.b); if(c.r>m) gl_FragColor.r=mix(c.r,m*1.05,k*.92); }
+`; // seen through the target ring, red that is still far below it loses its colour: only what you could reach soon after the ring stays red
+const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: vs, fragmentShader: COMMON + (o.p || o.uniforms ? '' : LENS) + fs.replace('void main(){', 'void main0(){') + '\nvoid main(){ main0(); ' + (o.p || o.uniforms ? '' : 'lens(); ') + 'gl_FragColor=clamp(gl_FragColor,0.,16.); }', // nothing may leave with an impossible brightness
   ...(o.p || {}) });
 const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide };
 const BLEND = { transparent: true, depthWrite: false, side: THREE.DoubleSide };

@@ -60,13 +60,15 @@ npm test
 
 Independent critics judged still pictures: is every hazard, and the way to go, clear within half a second?
 
-- Ten fixed moments per dive: 30 of 30 pictures passed. Thirty other moments, not used for tuning this version: 25 of 30. Earlier versions scored 26 to 28 on such unused sets, so the fixed set looks better than the game as a whole really is. Critics also disagree with each other: the same picture often passes with one and fails with the next.
-- The two Crown moments that kept failing (risky 28 s and careful 66 s) now pass with every critic who saw them. Just before the first one, at 27.8 s, the ring still overlaps a red edge for a moment.
+- Ten fixed moments per dive: 28 of 30 pictures passed. Thirty other moments, not used for tuning this version: 28 of 30 (the version before scored 25 on its own unused set). Critics disagree with each other: the same picture often passes with one and fails with the next, so a point or two either way means little.
+- The two Crown moments that kept failing (risky 28 s and careful 66 s) were fixed in the version before. The ring is clear at 27.8 s and 28 s now too.
 - What the critics still missed on the final version:
-  - Red shows inside or right behind the ring: Crown careful 25 s and risky 46 s, Neon Market careful 37 s, Undercity risky 23 s.
-  - Undercity, risky, 57 s: a gold ring and a hologram cover red pipes.
+  - Red still behind the ring: Crown risky 52 s, Undercity careful 7 s and risky 20 s.
+  - Holograms and gold rings can cover red things: Crown risky 17.5 s, Undercity risky 57 s.
+  - Neon Market, risky, 17.5 s: a small, far gold gap with no mint ring to help.
   - In narrow gold gaps the glow turns the red behind it orange.
-- The target ring itself is measured over whole dives: it has red behind it 5.7% of the time, lies flat on a wall 6.0%, and sits on a hologram or gold gate 2.4%. Sliding the ring sideways would lower that a little, but a pilot that only follows the ring then crashed about four times as often, so it was left out.
+- **Red behind the target ring, over whole dives: seen 8.7% of the time, down from 20.9%.** Counting red so far below that the ring takes its colour away, it is 12.0%. Earlier versions of this file said about 6%. That was too low: the old test ignored distant and thin red things. Both numbers here use the new, stricter test.
+- The price: the ring lies flat on a wall 7.6% of the time (was 6.0%), and sits on a hologram or gold gate 2.9% (was 2.4%). It also swaps back and forth a little more often, about 13 times a minute (was 9).
 - When you are lined up with a gold gap and there is red all around it, the mint ring hides until you are through. The gap is the target then.
 - Star limits went up because there are more points to earn. Best scores and stars already saved on a phone or computer stay as they were.
 - Following only the target ring, with no other sense, is nearly always safe but not perfect: see `npm run follow`.
