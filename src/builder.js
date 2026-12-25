@@ -8,7 +8,7 @@ export class Builder {
   constructor(id, style, seed) {
     this.id = id; this.style = style; this.rand = rng(seed); this.geo = rng(seed + 500); this.d = 0;
     this.col = []; this.rooms = []; this.safePts = []; this.riskPts = []; this.steam = [];
-    this.v = { bldg: [], solid: [], cyl: [], sign: [], holo: [], glass: [], veh: [], drone: [], fan: [], ring: [], dot: [], round: [], spire: [], taper: [], lamp: [], puff: [], leaf: [] };
+    this.v = { bldg: [], solid: [], cyl: [], sign: [], holo: [], haze: [], glass: [], veh: [], drone: [], fan: [], ring: [], dot: [], round: [], spire: [], taper: [], lamp: [], puff: [], leaf: [] };
   }
   r(a = 1, b) { return b === undefined ? this.rand() * a : a + this.rand() * (b - a); }
   g(a = 1, b) { return b === undefined ? this.geo() * a : a + this.geo() * (b - a); } // layout has its own dice, so decoration never moves a wall
@@ -208,10 +208,10 @@ export class Builder {
     for (let d = 90; d < D - 120; d += 95) { if (runs.some(r => d > r.d0 - 25 && d < r.d1 + 25)) continue; const p = safe(d); const c = this.box(p.x, d, p.z, 5.5, 0.5, 5.5, { sensor: 'beacon' }); this.v.ring.push({ id: c.id, x: p.x, y: -d, z: p.z }); }
     for (let d = 30; d < D - 30; d += 13) { const p = safe(d); this.v.dot.push({ x: p.x, y: -d, z: p.z }); }
     for (const c of this.col) if (c.gate) { // gold marks around every bonus gap
-      const g = c.gate, o = { col: 0xffd23c, emi: 1.3, keep: 1 };
-      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.3, 0.3, r * 0.17, { ...o, yaw: -a }); } continue; }
+      const g = c.gate, o = { col: 0xffd23c, emi: 1, keep: 1 }; this.v.haze.push({ x: g.x, y: g.y - 1.6, z: g.z, hx: g.round || g.hx, hz: g.round || g.hz, round: g.fan ? 2 : g.round ? 1 : 0 });
+      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.55, 0.3, r * 0.19, { ...o, yaw: -a }); } continue; }
       const X = g.hx > g.hz, L = Math.max(g.hx, g.hz), W = Math.min(g.hx, g.hz), slot = L > W * 2.5;
-      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W - 0.1), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 2.4 : 1, 0.25, slot ? 0.34 : 0.2, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], slot ? 0.34 : 0.2, 0.25, slot ? 2.4 : 1, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1, 0.25, 0.16, o); }
+      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W + (slot ? 0.3 : 0)), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 2.6 : 1.2, 0.25, slot ? 0.75 : 0.45, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], slot ? 0.75 : 0.45, 0.25, slot ? 2.6 : 1.2, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1.2, 0.25, 0.45, o); }
     }
     if (this.style.finish) this.style.finish(this, D);
     if (this.style.fill) this.fill(this.style.fill);

@@ -1,7 +1,7 @@
 // Colors and dressing for each layer of the city. Dressing never sticks out more than 0.6 m unless it is a collider.
 const inn = s => (s === 'N' || s === 'W' ? 1 : -1), NS = s => s === 'N' || s === 'S';
 const put = (b, s, face, along, d, w, hh, out, o) => { const c = face + inn(s) * out / 2; NS(s) ? b.solid(along, d, c, w, hh, out / 2, o) : b.solid(c, d, along, out / 2, hh, w, o); };
-const flat = (b, s, face, along, d, w, h, o) => { const c = face + inn(s) * 0.62; put(b, s, face, along, d, w / 2 + 0.25, h / 2 + 0.25, 0.55, { col: 0x0c0f18 }); NS(s) ? b.sign(along, d, c, s, w, h, o) : b.sign(c, d, along, s, w, h, o); };
+const flat = (b, s, face, along, d, w, h, o) => { const c = face + inn(s) * 0.62; put(b, s, face, along, d, w / 2 + 0.25, h / 2 + 0.25, 0.55, { col: 0x262f4c }); NS(s) ? b.sign(along, d, c, s, w, h, o) : b.sign(c, d, along, s, w, h, o); };
 const glowOn = (b, s, face, along, d, size, col, a) => { const c = face + inn(s) * 0.9; NS(s) ? b.glow(along, d, c, size, col, a) : b.glow(c, d, along, size, col, a); };
 const ICE = 0xe6f6ff; // the landing pad has its own look: white light
 function pad(b, D, under) {

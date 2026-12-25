@@ -48,10 +48,11 @@ export class City {
     const veh = ['iM', 4, i => [i.ph, i.sp, i.span, 0]]; mk('mover');
     for (const t of [0, 1]) { const l = v.veh.filter(q => q.type === t); if (l.length) add(t ? BARGE() : CAR(), mats.mover, l, [pos, colr, veh, ['iP', 4, i => [i.X ? 1 : 0, 1, i.haz, 1]]]); }
     if (v.drone.length) add(DRONE(), mats.mover, v.drone, [pos, ['iC', 3, () => rgb(0x9aa6ba)], veh, ['iP', 4, i => [i.mx, 0, 1, 0]]], null, false);
-    if (v.fan.length) { const bl = []; for (const f of v.fan) for (let i = 0; i < f.n; i++) bl.push({ ...f, a: i * Math.PI * 2 / f.n }); add(box, mk('blade'), bl, [pos, ['iP', 4, i => [i.a, i.sp, i.r, i.bw * 0.8]]], null, false); add(new THREE.CylinderGeometry(1, 1, 2, 18).rotateZ(Math.PI / 2), mats.tube, v.fan, [pos, ['iH', 3, i => [1.1, i.r * 0.2, i.r * 0.2]], ['iC', 3, () => rgb(0x8fa5a8)], ['iQ', 4, () => [0, 0, Math.SQRT1_2, Math.SQRT1_2]], ['iP', 4, () => [0.05, 0, 0.4, 0]]], null, false); }
+    if (v.fan.length) { const bl = []; for (const f of v.fan) for (let i = 0; i < f.n; i++) bl.push({ ...f, a: i * Math.PI * 2 / f.n }); add(box, mk('blade'), bl, [pos, ['iP', 4, i => [i.a, i.sp, i.r, i.bw * 0.8]]], null, false); add(new THREE.CylinderGeometry(1, 1, 2, 18).rotateZ(Math.PI / 2), mats.tube, v.fan, [pos, ['iH', 3, i => [1.1, i.r * 0.2, i.r * 0.2]], ['iC', 3, () => rgb(0x3a2420)], ['iQ', 4, () => [0, 0, Math.SQRT1_2, Math.SQRT1_2]], ['iP', 4, () => [0, 1, 0.4, 0]]], null, false); }
     if (v.lamp.length) add(quad, mk('lamp'), v.lamp, [pos, colr, ['iP', 4, i => [i.s, i.a, 0, 0]]], i => i.s, true, 3);
     if (v.puff.length) this.puffs = add(quad, mk('puff'), v.puff, [pos, colr, ['iP', 4, i => [i.s, i.a, i.rise, i.ph]]], i => i.s + i.rise, true, 4);
     if (v.glass.length) this.glass = add(quad, mk('glass'), v.glass, [pos, ['iH', 3, i => [i.hx, 0, i.hz]], ['iP', 4, () => [1, 0, 0, 0]]], null, false, 2);
+    if (v.haze.length) add(quad, mk('haze'), v.haze, [pos, ['iH', 3, i => [i.hx, i.round, i.hz]]], null, false, 1);
     if (v.holo.length) add(quad, mk('holo'), v.holo, [pos, colr, ['iUV', 4, i => iconUV(i.art)], ['iP', 4, i => [(i.x * 0.31 + 99) % 1, i.s, 1, 0]]], null, false, 2);
     add(new THREE.TorusGeometry(4.2, 0.13, 5, 36).rotateX(Math.PI / 2), mk('ring'), v.ring, [pos, ['iP', 4, () => [0, 1, 1, 0]]], null, false, 2);
     add(new THREE.OctahedronGeometry(0.34), mats.ring, v.dot, [pos, ['iP', 4, () => [0, 1, 1, 1]]], null, true, 2);

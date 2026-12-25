@@ -61,27 +61,30 @@ void main(){
     vec2 g=abs(fract(vL.xz/6.)-.5); float grid=step(.47,max(g.x,g.y)); c=vC*mix(.42,.3,grid)*(uAmb+uSunC*max(uSun.y,0.)*1.6)+vC*.3*bounce(vP.w);
     float ed=min(vH.x-abs(vL.x),vH.z-abs(vL.z)); c*=.55+.45*sh; if(vP.z>.5&&nN.y>0.){ c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.4,.42,.5),.85); /* roofs you can hit are dark, so their red edge stands out */ c=hzFace(c,vL.xz,dist); red=step(ed,w*1.5); float hz=step(ed,w*1.5+2.4)*step(.5,fract((vL.x+vL.z)/4.4)); red=max(red,hz*.5*min(1.,220./dist)); }
   }
-  e*=far(dist); float f=fogF(dist,1.); if(vP.z>.5&&nN.y>.5) f*=.35; vec3 o=mix(c+e*.0,fogC(V),f)+e*(1.-f*.8);
-  o=mix(o,hzC(dist,V,1.5),red);
+  e*=far(dist); float f=fogF(dist,1.); if(vP.z>.5&&nN.y>.5) f=max(f*.35,smoothstep(230.,620.,dist)*.62); vec3 o=mix(c+e*.0,fogC(V),f)+e*(1.-f*.8);
+  o=mix(o,mix(hzC(dist,V,1.5),fogC(V),smoothstep(230.,620.,dist)*.55),red);
   gl_FragColor=vec4(o,1.);
 }`),
   solid: cyl => mat(`
 attribute vec3 iPos,iH,iC; attribute vec4 iQ,iP; varying vec3 vW,vL,vN,vC,vF,vH; varying vec4 vP; uniform vec3 uAim; ${ROT}
-void main(){ float kk=iP.w>.95&&iP.w<1.5?pow(smoothstep(12.,40.,length(iPos-cameraPosition)),1.6)*smoothstep(165.,115.,length(iPos-cameraPosition))*(iC.r<.5?smoothstep(12.,7.5,length(iPos.xz-uAim.xz)):1.):1.; /* mint wall marks show only where the ring is */ vL=position*iH*kk; /* gold and mint marks thin out as you pass */ vF=normal; vW=rot(iQ,vL)+iPos; vN=rot(iQ,normalize(normal/iH)); vC=iC; vP=iP; vH=iH; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
+void main(){ float kk=iP.w>.95&&iP.w<1.5?pow(iC.r<.5?smoothstep(12.,40.,length(iPos-cameraPosition)):smoothstep(5.,17.,length(iPos-cameraPosition)),1.6)*smoothstep(165.,115.,length(iPos-cameraPosition))*(iC.r<.5?smoothstep(12.,7.5,length(iPos.xz-uAim.xz)):1.):1.; /* mint wall marks show only where the ring is */ vL=position*iH*kk; /* gold and mint marks thin out as you pass */ vF=normal; vW=rot(iQ,vL)+iPos; vN=rot(iQ,normalize(normal/iH)); vC=iC; vP=iP; vH=iH; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
 varying vec3 vL,vN,vC,vF,vH; varying vec4 vP;
 void main(){
   if(vW.y<uFloor) discard;
   vec3 V=vW-cameraPosition; float dist=length(V); V/=dist; vec3 N=normalize(vN);
   float sun=max(dot(N,uSun),0.)*shade(N), red=0., w=max(.3,dist*(N.y>.5?.0055:.0034));
   vec3 c=vC*(uAmb*(.7+.3*N.y)+uSunC*sun)+vC*bounce(vP.z)*1.2;
-  ${cyl ? `float rim=pow(max(0.,1.-abs(dot(V,N))),3.); c+=fogC(reflect(V,N))*rim*.35;
+  float a_=9., b_=9.; ${cyl ? `float rim=pow(max(0.,1.-abs(dot(V,N))),3.); c+=fogC(reflect(V,N))*rim*.35;
   float seam=smoothstep(.94,.97,fract(vL.x/7.)); c*=1.-.45*seam;
-  if(vP.y>.5){ c=mix(c,uHaz*(.16+.14*max(0.,N.y)),.8); float q=fract(vL.x/11.); red=step(q,.16+dist*.0003); red=max(red,step(.985-dist*.00012,N.y)*.9); }` : `vec3 a=vH-abs(vL); float ed=abs(vF.x)>.5?min(a.y,a.z):abs(vF.y)>.5?min(a.x,a.z):min(a.x,a.y);
+  if(vP.y>.5){ c=mix(c,uHaz*(.16+.14*max(0.,N.y)),.8); float q=fract(vL.x/11.); red=step(q,.16+dist*.0003); red=max(red,step(.985-dist*.00012,N.y)*.9); }` : `vec3 a=vH-abs(vL); float ed=abs(vF.x)>.5?min(a.y,a.z):abs(vF.y)>.5?min(a.x,a.z):min(a.x,a.y); a_=ed; b_=a.x;
   if(vP.y>.5){ red=step(ed,min(w,min(vH.x,vH.z)*.4)); if(N.y>.5&&vP.y<1.5){ float hz=step(ed,w+1.7)*step(.5,fract((vL.x+vL.z)/3.2)); red=max(red,hz*.55*min(1.,120./dist)); } }`}
   if(vP.w>1.5){ float up=step(.5,N.y); vec2 q=mix(vec2((vW.x+vW.z)*.42,vW.y*.016+uT*.75),vW.xz*.17+vec2(uT*.09,uT*.05),up); float n=texture2D(uNoise,q).r, n2=texture2D(uNoise,q*vec2(2.7,1.9)+.4).g, st=smoothstep(.46,.8,n*.55+n2*.45); c=mix(vec3(.01,.03,.09),fogC(reflect(V,vec3(0.,1.,0.)))*vec3(.6,.55,1.),.10-.08*up)+vec3(.12,.2,.85)*st*(.26-.2*up)+bounce(.4)*(.5-.42*up); if(up>.5&&vH.y<.5&&max(vH.x,vH.z)<40.) c=hzFace(c*.5,vL.xz,dist); } // running water; a flooded roof is still a roof
   if(vP.y>.5&&N.y>.5) c=hzFace(c,vL.xz,dist);
-  float f=fogF(dist,1.); if(vP.y>.5||(vP.w>1.5&&N.y>.5&&vH.y<.5&&max(vH.x,vH.z)<40.)) f*=.35; vec3 o=mix(c,fogC(V),f)+vC*vP.x*1.6*(1.-f*.75)*(vP.w>.95?mix(1.,.5,smoothstep(80.,200.,dist)):vP.w>.5?1.:far(dist));
-  o=mix(o,hzC(dist,V,1.55),red);
+  float glow=vP.x; if(vP.w>.95&&vP.w<1.5&&vC.r>.5){ float rim=vP.x>.6?step(a_,min(max(.14,dist*.002),min(vH.x,vH.z)*.27)):N.y>.5?step(b_,max(.42,dist*.004)):0.; c*=1.-rim*.97; glow*=1.-rim; } // gold always has a dark rim, so it never melts into red
+  else if(vP.w<.5) { float nr=vP.y<.5?mix(.1,1.,smoothstep(4.,34.,dist)):1.; glow*=nr; if(vP.x>.5) c*=nr; } // light strips dim right in front of your face
+  if(vP.w>1.5){ c*=mix(.1,1.,smoothstep(3.,75.,dist)); if(N.y<.5){ vec2 m=vec2(vL.x+vL.z,vL.y)/vec2(3.,5.), q=fract(m); float nr=smoothstep(110.,30.,dist), ln=max(step(.95,q.x),step(.96,q.y)); vec2 id=floor(m); float lit=step(.93,hh(id))*step(.2,q.x)*step(q.x,.75)*step(.25,q.y)*step(q.y,.7); c=mix(c,vec3(.02,.05,.09)+c*.6,.6*nr)*(1.-.75*ln*nr)+vec3(.35,.6,.8)*lit*nr*.5+vec3(.005,.014,.026)*nr*(1.-ln); } } // up close the wall shows through the water
+  float f=fogF(dist,1.); if(vP.y>.5||(vP.w>1.5&&N.y>.5&&vH.y<.5&&max(vH.x,vH.z)<40.)) f=max(f*.35,smoothstep(230.,620.,dist)*.62); vec3 o=mix(c,fogC(V),f)+vC*glow*1.6*(1.-f*.75)*(vP.w>.95?mix(1.,.5,smoothstep(80.,200.,dist)):vP.w>.5?1.:far(dist));
+  o=mix(o,mix(hzC(dist,V,1.55),fogC(V),smoothstep(230.,620.,dist)*.55),red);
   gl_FragColor=vec4(o,1.);
 }`),
   sign: () => mat(`
@@ -90,14 +93,14 @@ void main(){ vQ=position.xy; vU=iUV.xy+(position.xy*.5+.5)*iUV.zw; vW=iPos+iR*po
 varying vec3 vC; varying vec2 vU,vQ; varying vec4 vP;
 void main(){ vec3 V=vW-cameraPosition; float d=length(V); V/=d; float t=texture2D(uAtlas,vU).r; if(vP.z>.5&&t<.35) discard;
   float fl=step(.06,hh(vec2(floor(uT*9.),vP.x)))*.25+.75; float sw=smoothstep(.12,0.,abs(vQ.y-1.+2.4*fract(uT*.23+vP.x)))*.7;
-  vec3 c=vC*(t*(1.5+sw)*fl+.035)*vP.y*far(d); float f=fogF(d,.8); gl_FragColor=vec4(mix(c,fogC(V),f*.75),1.); }`, { p: { side: THREE.DoubleSide } }),
+  vec3 c=vC*(t*(1.5+sw)*fl+.035)*vP.y*far(d)*mix(.3,1.,smoothstep(3.,20.,d)); float f=fogF(d,.8); gl_FragColor=vec4(mix(c,fogC(V),f*.75),1.); }`, { p: { side: THREE.DoubleSide } }),
   holo: () => mat(`
 attribute vec3 iPos,iC; attribute vec4 iUV,iP; varying vec3 vW,vC; varying vec2 vU,vQ; varying vec4 vP; uniform float uT;
 void main(){ float a=uT*.7+iP.x*6.; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); vQ=position.xy; vU=iUV.xy+(position.xy*.5+.5)*iUV.zw; vec2 p=(r*position.xy)*iP.y*.62*iP.z; vW=iPos+vec3(p.x,sin(uT*2.+iP.x*9.)*.3,-p.y); vC=iC; vP=iP; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
 varying vec3 vC; varying vec2 vU,vQ; varying vec4 vP;
 void main(){ if(vP.z<.01) discard; float d=length(vW-cameraPosition), r=length(vQ); float t=texture2D(uAtlas,vU).r; float s=.65+.35*sin(vQ.y*46.+uT*9.);
   float disc=smoothstep(.98,.9,r); float ring=smoothstep(.04,.0,abs(r-.9-.03*sin(uT*3.)));
-  vec3 c=vC*(t*1.1*s+disc*.08+ring*.9); gl_FragColor=vec4(c*(1.-fogF(d,.6))*(1.-smoothstep(62.,105.,d)),0.); }`, { p: ADD }),
+  vec3 c=vC*(t*1.1*s*(1.-.95*vP.w)+disc*.08*(1.-vP.w)+ring*(.9-.6*vP.w)); gl_FragColor=vec4(c*(1.-fogF(d,.6))*(1.-smoothstep(62.,105.,d)),0.); }`, { p: ADD }),
   glass: () => mat(`
 attribute vec3 iPos,iH; attribute vec4 iP; varying vec3 vW; varying vec2 vQ; varying vec3 vH; varying vec4 vP;
 void main(){ vQ=position.xy; vH=iH; vP=iP; vW=iPos+vec3(position.x*iH.x,0.,-position.y*iH.z)*iP.x; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
@@ -105,6 +108,9 @@ varying vec2 vQ; varying vec3 vH; varying vec4 vP;
 void main(){ if(vP.x<.01) discard; vec3 V=vW-cameraPosition; float d=length(V); vec2 m=vQ*vH.xz; vec2 g=abs(fract(m/4.)-.5); float bar=step(.482,max(g.x,g.y));
   float gl=smoothstep(.12,.0,abs(fract((m.x+m.y)*.045+uT*.12)-.5)); vec3 c=vec3(.55,.92,1.)*(.35+bar*.9+gl*.9)+fogC(vec3(0.,.1,0.))*.25;
   gl_FragColor=vec4(c,(.045+bar*.6+gl*.13)*(1.-fogF(d,.6))); }`, { p: BLEND }),
+  haze: () => mat(`
+attribute vec3 iPos,iH; varying vec3 vW; varying vec2 vQ; varying float vR; void main(){ vQ=position.xy; vR=iH.y; vW=iPos+vec3(position.x*iH.x,0.,-position.y*iH.z); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
+varying vec2 vQ; varying float vR; void main(){ if(vR>.5&&length(vQ)>1.) discard; vec3 V=vW-cameraPosition; float d=length(V); gl_FragColor=vec4(fogC(V/d)*(vR>1.5?.4:.55),(vR>1.5?.86:.62)*smoothstep(24.,75.,d)*smoothstep(620.,420.,d)); }`, { p: BLEND }), // thin haze in every gold gap: what lies far below it looks far away, and clears as you get close
   lamp: () => mat(`
 attribute vec3 iPos,iC; attribute vec4 iP; varying vec3 vW,vC; varying vec2 vQ; uniform vec3 uCamR,uCamU;
 void main(){ vQ=position.xy; vC=iC*iP.y; vW=iPos+(uCamR*position.x+uCamU*position.y)*iP.x; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `
@@ -135,8 +141,8 @@ varying vec3 vN; varying float vA,vD; void main(){ float d=length(vW-cameraPosit
   guide: () => mat(`
 varying vec3 vW; varying vec2 vQ; uniform vec3 uAt; uniform vec4 uG; uniform vec3 uCamR,uCamU; // one clear target: the next ring, never smaller than a fingertip on screen
 void main(){ vQ=position.xy; vW=uAt; vec4 c=projectionMatrix*viewMatrix*vec4(uAt,1.); float r=max(uG.x*projectionMatrix[1][1]/max(c.w,.1),uG.y)*uG.z; c.xy+=position.xy*1.45*r*vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.)*c.w; gl_Position=c; }`, `
-varying vec2 vQ; uniform vec4 uG; uniform float uTh; void main(){ float r=length(vQ)*1.45, a=abs(r-1.); float t=uTh; float core=smoothstep(t,t*.7,a), dark=smoothstep(t*3.2,t*1.4,a)*(1.-core); float fill=smoothstep(1.,.94,r)*.66; 
-  vec3 c=vec3(.03,1.12,.46)*core+vec3(0.,.012,.03)*dark+vec3(0.,.02,.03)*fill; gl_FragColor=vec4(c,min(1.,core+dark*.85+fill*(1.-core)))*uG.w; }`, { uniforms: { uAt: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector4(4.2, 0.075, 1, 1) }, uTh: { value: 0.13 } }, p: { ...ADD, depthTest: false, blendDst: THREE.OneMinusSrcAlphaFactor } }),
+varying vec2 vQ; uniform vec4 uG; uniform float uTh,uF; void main(){ float r=length(vQ)*1.45, a=abs(r-1.); float t=uTh; float core=smoothstep(t,t*.7,a), dark=smoothstep(t*3.2,t*1.4,r<1.?a*(1.+uF*.9):a)*(1.-core); float fill=smoothstep(1.,.94,r)*mix(.66,0.,uF); 
+  vec3 c=vec3(.03,1.12,.46)*core+vec3(0.,.012,.03)*dark+vec3(0.,.02,.03)*fill; gl_FragColor=vec4(c,min(1.,core+dark*.85+fill*(1.-core)))*uG.w; }`, { uniforms: { uAt: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector4(4.2, 0.075, 1, 1) }, uTh: { value: 0.13 }, uF: { value: 0 } }, p: { ...ADD, depthTest: false, blendDst: THREE.OneMinusSrcAlphaFactor } }),
   streak: () => mat(`
 attribute vec3 iPos; attribute float iS; varying vec3 vW; varying float vA; varying vec2 vQ; uniform vec3 uVel,uCenter; uniform float uLen; uniform vec3 uBox;
 void main(){ vec3 q=mod(iPos*uBox-uCenter,uBox)-uBox*.5; vec3 c=uCenter+q; vec3 dir=normalize(uVel); vec3 t=normalize(cross(dir,c-cameraPosition+vec3(.001))); vQ=position.xy; vW=c+dir*position.y*uLen*(.6+iS)+t*position.x*(.012+.02*iS); float rad=length(q-dir*dot(q,dir)); vA=smoothstep(1.2,5.,rad)*smoothstep(.5,.35,abs(q.y)/uBox.y); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, `

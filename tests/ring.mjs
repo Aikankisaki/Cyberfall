@@ -3,7 +3,7 @@
 import { Fx, GR } from '../src/fx.js'; import { getLevel } from '../src/levels.js'; import { Sim } from '../src/sim.js'; import { Bot } from '../src/bot.js'; import { TUNE } from '../src/config.js';
 if (process.env.GR) Object.assign(GR, JSON.parse(process.env.GR)); const small = 0.1, TH = 0.8, NEAR = 260;
 export function judge(f, s, g) { // share of the ring's disc with red behind it, and whether it touches a hologram or a gold gate
-  const D = s.depth, dd = g[0] - D, w = Math.max(g[3] / dd, 0.088 * TH) * 1.17, cx = (g[1] - s.x) / dd, cz = (g[2] - s.z) / dd, list = f.near(s); let red = 0, wall = [0, 0, 0, 0, 0], n = 0;
+  const D = s.depth, dd = g[0] - D, w = Math.max(g[3] / dd, 0.088 * TH) * 1.17 * (f.wantSize || 1), cx = (g[1] - s.x) / dd, cz = (g[2] - s.z) / dd, list = f.near(s); let red = 0, wall = [0, 0, 0, 0, 0], n = 0;
   for (let r = 0; r <= 4; r++) for (let i = 0; i < (r ? r * 8 : 1); i++) { const a = i / (r * 8 || 1) * 6.2832, q = w * r / 4, e = f.cast(list, s.x, D, s.z, cx + Math.cos(a) * q, cz + Math.sin(a) * q, NEAR, 0); n++; if (f.roof && e < NEAR) red++; else if (!f.roof) [20, 40, 60, 90, 140].forEach((k, j) => { if (e < dd + k) wall[j]++; }); }
   let twin = ''; for (const c of s.level.col) if ((c.smash === 'holo' || c.gate) && !s.done[c.id]) { const e = -c.y - D; if (e > 30 && e < 170 && f.sees(s, c.x, -c.y, c.z, 0) && Math.hypot((c.x - s.x) / e - cx, (c.z - s.z) / e - cz) < w + Math.max(c.hx, c.hz) / e) twin = c.gate ? 'gate' : 'holo'; }
   return { red: red / n, wall: wall.map(k => k / n), twin };
@@ -12,7 +12,7 @@ export function fly(li, kind, seed, each) {
   const L = getLevel(li), s = new Sim(L, undefined, 5), b = new Bot(s, kind, seed), f = Object.create(Fx.prototype); f.small = small; let g = null, k = 0, lx = 0, lz = 0, gt = 0;
   while (s.state !== 'landed' && s.time < 200) {
     for (let i = 0; i < 4; i++) s.step(b.input()); s.events.length = 0; k++; const v = Math.max(34, -s.vy), a = 1 - Math.exp(-14 / 30); lx += (s.vx * TUNE.look / v - lx) * a; lz += (s.vz * TUNE.look / v - lz) * a;
-    if (s.state !== 'dive') { g = null; continue; } f.view = { x: lx, z: lz, tx: TH * 16 / 9, ty: TH }; gt -= 1 / 30; const look = gt <= 0; if (look) gt = 0.1; const o = g; g = f.choose(s, g, look); if (k % 3 === 0 && s.level.depth - s.depth > 60) each(s, f, g, o !== g);
+    if (s.state !== 'dive') { g = null; continue; } f.view = { x: lx, z: lz, tx: TH * 16 / 9, ty: TH }; gt -= 1 / 30; const look = gt <= 0; if (look) gt = 0.1; const o = g; g = f.choose(s, g, look); if (g && (look || o !== g)) f.fit(s, g); if (k % 3 === 0 && s.level.depth - s.depth > 60) each(s, f, g, o !== g);
   }
   return s;
 }

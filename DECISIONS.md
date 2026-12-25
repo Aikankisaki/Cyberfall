@@ -43,3 +43,10 @@ Made without asking, newest at the bottom.
 39. **Wall runs are a gamble.** Points pile up while you hug a wall, are paid when you leave it, and are lost if you hit something. One wall pays for 260 m at most: without that limit, falling straight along one long wall was worth 45,000 points for doing nothing.
 40. **Star limits raised** to fit the new points: Crown 20,000 and 48,000, Neon Market 22,000 and 50,000, Undercity 20,000 and 60,000.
 41. **Stopped tuning pictures at 28 of 30 fixed and 26 of 30 new.** The changes since the last version made the ring measurably better, but critics find about the same number of confusing pictures.
+42. **The ring shrinks in tight spots and its middle is clear when red is behind it.** First I darkened the middle to hide far-off red. Four critics said that hid a real hazard, and they were right, so I turned it around.
+43. **The ring does not slide sideways away from red.** Tried and measured: a little less red behind it (5.3% to 4.5%), but about four times as many crashes for a pilot that only follows the ring. Safety won.
+44. **Red fades a little beyond about 250 m.** It is some four seconds away, and drawn at full strength it crowded the ring.
+45. **Five holograms moved** to spots with less red behind them, and holograms turn into an outline while red is right behind them.
+46. **Gold marks have dark edges and gold gaps a light haze**, fan hubs are red because they can hit you, light strips and signs dim close to your face, and wet walls show their panels up close.
+47. **Reward text steps aside** when the target ring is behind it.
+48. **Stopped at 28 of 30 fixed and 27 of 30 new pictures.** The score has not clearly moved for three versions, and critics contradict each other on the same picture. The next useful judge is a person playing it.

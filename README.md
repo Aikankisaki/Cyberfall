@@ -60,15 +60,16 @@ npm test
 
 Independent critics judged still pictures: is every hazard, and the way to go, clear within half a second?
 
-- Ten fixed moments per dive: 28 of 30 pictures passed. Thirty other moments, never used for tuning: 26 of 30. The version before near misses and wall runs scored 30 and 27, so the pictures are about as clear as before, not clearer.
-- The target ring itself is measured over whole dives: it now has red behind it 6% of the time (was 13%), lies flat on a wall 6% (was 26%), and sits on a hologram or gold gate 2.5% (was 3.5%).
+- Ten fixed moments per dive: 28 of 30 pictures passed. Thirty other moments, not used for tuning this version: 27 of 30. The version before scored 28 and 26, so overall the critics do **not** see a clear improvement. Critics also disagree with each other: the same picture often passes with one and fails with the next.
+- Six moments that earlier critics complained about were worked on and judged again on their own: 4 of 6 passed.
 - What the critics still missed on the final version:
-  - Crown, careful, 10 s, and Crown, risky, 9 s: far-away red shows through the middle of the ring.
-  - Neon Market, careful, 34 s: the ring covers part of a red bar.
-  - Crown, risky, 28 s: a hologram hangs in front of a red frame.
-  - Crown, careful, 66 s: a gold ring hangs in front of a red block.
-  - Neon Market, risky, 56 s: a pink light strip close to your face looks like a barrier.
+  - Crown, risky, 28 s: the ring is small and a hologram nearby looks like a second target.
+  - Crown, careful, 66 s: a gold ring and the mint ring look equally important.
+  - Crown, risky, 52 s: the ring touches a red panel at a wall corner.
+  - Neon Market, risky, 45 s: the ring lies on top of a red slab.
+  - Neon Market, careful, 63 s: small red cars get lost among pink signs.
+  - Neon Market, risky, 40 s, and Undercity, risky, 56 s: the gold glow in a narrow gap turns the red behind it orange.
+- The target ring itself is measured over whole dives: it has red behind it 5.5% of the time, lies flat on a wall 5.9%, and sits on a hologram or gold gate 2.3%. Sliding the ring sideways would lower that a little, but a pilot that only follows the ring then crashed about four times as often, so it was left out.
 - When you are lined up with a gold gap and there is red all around it, the mint ring hides until you are through. The gap is the target then.
-- On an upright phone the reward text can briefly sit on top of the ring when the ring is low on the screen. Sideways has more room.
 - Star limits went up because there are more points to earn. Best scores and stars already saved on a phone or computer stay as they were.
 - Following only the target ring, with no other sense, is nearly always safe but not perfect: see `npm run follow`.
