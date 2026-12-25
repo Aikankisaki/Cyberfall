@@ -29,8 +29,11 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `src/ui.js`, `src/audio.js`, `src/style.css`  menus, HUD, sound
 - `src/main.js`    game loop and glue
 - `build.mjs`      bundles all of it into `index.html`
+- `src/prototype/` wall-running prototype, a separate page: `world.js` (Undercity as a plain shaft), `run.js` (rules, sliders, fixed numbers), `main.js` (drawing, controls), `page.html`
+- `build-prototype.mjs` bundles it into `prototype.html`. It only imports the game's files, never edits them, and `index.html` does not know about it. The game's rules above (first person, one button, Slipstream) do not apply to it
 
 ## How to test
+- `npm run prototype` builds and tests the prototype only
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom
 - `npm run bots` 50 runs per level per bot

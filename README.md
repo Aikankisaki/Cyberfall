@@ -21,6 +21,10 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
+## Wall-running prototype
+
+A separate experiment in one file: double-click `prototype.html`. The game does not link to it and is not changed by it. Run down the walls, jump into free-fall, land on any other grey wall, and catch the bright object before it reaches the street. Arrow keys or WASD steer, space or click jumps, R restarts; on a phone, drag to steer and use the JUMP button. Four sliders change the feel while you play and are remembered.
+
 ## To do: try tilt on a phone
 
 1. Open https://aikankisaki.github.io/Cyberfall/ on the phone. Tilt needs this https link; a file opened on the phone will not do.
