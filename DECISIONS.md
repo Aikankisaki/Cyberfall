@@ -102,3 +102,7 @@ Made without asking, newest at the bottom.
 98. **Red above the runner thins out close to the camera.** The camera flies behind and above, so for a tenth of a second a beam you had just passed under filled the whole picture.
 99. **Added without being asked:** a ring that closes in on the spot where you will land and turns mint while a press is perfect, and a button to practise landings. Without them the timing could not be learned from one landing every 40 seconds.
 100. **The next obstacle comes 1.5 s after landing for an ordinary player,** 1.1 s at the fastest speed and 1.9 s at the slowest: it stands still, the players do not.
+101. **The leap is steeper and tighter, at the owner's request.** 60 degrees instead of 50 (up and down: 45 to 75), and something red every 77 m of straight flight instead of 127 m, twice as much as in the freefall shaft. The angle slider now goes from 45 to 70.
+102. **The first rows are looser than the rest,** so the canyon gets tighter as you go. With the same density from the start, the simulated ordinary player crashed there again and again.
+103. **Four planned rows were dropped again** because another red thing hid them until under 1.5 s before you reached them. Tight is fine, unseen is not.
+104. **The roofs along the way are steeper too** (36 degrees), otherwise you would leave them after half a second.

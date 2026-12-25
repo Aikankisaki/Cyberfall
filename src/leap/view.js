@@ -4,8 +4,8 @@ import { TUNE } from '../config.js';
 import { View, MAX_ROLL } from '../runner/view.js';
 import { C, RAD } from './rules.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const FLY = { back: 1.25, under: 14.5 * RAD, fov: 78, look: 0.35, roll: 15 * RAD, steep: 10 }; // times the camera distance; how far below the way ahead the runner sits; angle of view; how far the camera turns with a sidestep; lean; how much wider the view gets at the steepest
-export const tilt = a => { const d = a / RAD; return -(d < 35 ? 9 + d * 0.36 : d < 50 ? 21.6 + (d - 35) * 0.8 : 33.6 + (d - 50) * 0.55) * RAD; }; // where the camera looks at this flight angle: 34 degrees down at 50, 42 at 65, so the sky stays in the picture
+export const FLY = { back: 1.25, under: 14 * RAD, fov: 78, look: 0.35, roll: 15 * RAD, steep: 12 }; // times the camera distance; how far below the way ahead the runner sits; angle of view; how far the camera turns with a sidestep; lean; how much wider the view gets at the steepest
+export const tilt = a => { const d = a / RAD; return -(d < 35 ? 9 + d * 0.36 : d < 50 ? 21.6 + (d - 35) * 0.8 : 33.6 + (d - 50) * 0.58) * RAD; }; // where the camera looks at this flight angle: 34 degrees down at 50, 39 at 60, 48 at 75, so the sky stays in the picture
 export class LeapView extends View {
   reset(r) { super.reset(r); this.fly = 0; this.steep = 0; this.dip = 0; this.dipT = 9; this.gx = r ? r.x : 0; }
   hit(k) { if (k <= 0) return; this.dip = 1.15 * k; this.dipT = 0; } // a landing pushes the camera down
@@ -14,7 +14,7 @@ export class LeapView extends View {
     if (!on) { super.update(dt, r, x, y, f, aspect, calm, kick); this.steep += (0 - this.steep) * ease(6); }
     else {
       const sp = Math.max(0, (r.v - 40) / 44), base = FLY.fov * (aspect < 1 ? 1.12 : aspect > 1.9 ? 0.95 : 1), roll = clamp(r.vx / 26 * 0.3 * TUNE.bank, -FLY.roll, FLY.roll) * (calm ? 0.25 : 1); this.steep += (r.dir - this.steep) * ease(11);
-      this.fov += (clamp(base + FLY.steep * clamp((this.steep / RAD - 50) / 15, 0, 1) + (sp - 0.5) * TUNE.viewSpeed * 0.7 * (calm ? 0.3 : 1) + (calm ? 0 : kick), 45, 110) - this.fov) * ease(5);
+      this.fov += (clamp(base + FLY.steep * clamp((this.steep / RAD - 50) / 15, 0, 1.3) + (sp - 0.5) * TUNE.viewSpeed * 0.7 * (calm ? 0.3 : 1) + (calm ? 0 : kick), 45, 110) - this.fov) * ease(5);
       this.pitch += (tilt(this.steep) - this.pitch) * ease(11); this.yaw += (Math.atan2(r.vx * FLY.look, r.v * Math.cos(r.dir) + 20) - this.yaw) * ease(9); this.roll += (roll - this.roll) * ease(8.5); this.hang += (0 - this.hang) * ease(6); this.shift += (0 - this.shift) * ease(5); this.x += (x - this.x) * ease(15);
     }
     this.fly += ((on ? 1 : 0) - this.fly) * ease(on ? 3.5 : 5); const k = this.fly, cp = Math.cos(this.pitch), dy = Math.sin(this.pitch), dx = Math.sin(this.yaw) * cp, df = Math.cos(this.yaw) * cp, sy = Math.sin(this.yaw);

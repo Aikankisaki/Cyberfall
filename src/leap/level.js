@@ -50,25 +50,31 @@ export function makeLevel(T) {
   const row = (s, make) => { const n = L.reds.length, q = at(s); make((x, h) => [q.f, x * W, q.y + h], q); L.rows.push({ s, f: q.f, reds: L.reds.slice(n) }); }; // x in shares of half the canyon
   const way = (s, x, h) => path.push([at(s).f, x * W, h]);
   const touchRoof = (s, side) => { // a roof across half the canyon. You can land on it, or fly past on the other side
-    const n = Math.tan(C.touchSlope), c = at(s), rate = tan - n, a = c.f - C.hard / rate, b = c.f + C.touchPast / rate, h = q => c.y - (q - c.f) * n, x = [side * 1.5, side * W].sort((p, q) => p - q);
+    const n = Math.tan(Math.min(40 * RAD, A - C.touchLess)), c = at(s), rate = tan - n, a = c.f - C.hard / rate, b = c.f + C.touchPast / rate, h = q => c.y - (q - c.f) * n, x = [side * 1.5, side * W].sort((p, q) => p - q);
     fly.touch.push(addRoof({ f0: a, f1: b, y0: h(a), y1: h(b), x0: x[0], x1: x[1], solid: true, land: 'touch', side })); };
   const wide = (s, h, hy) => row(s, p => beam(...p(0, h), W, hy));
   touchRoof(265, 1); touchRoof(512, -1);
   const rim = (p, up, side) => beam(...p(side * 0.5, up * 28), W / 2, 3.5); // holding up or down all the way takes you to the top or the bottom of the canyon. That must not be a way around everything
   way(0, 0, 0);
-  row(100, p => { beam(...p(0, 1), W, 3); beam(...p(0.5, -21), W / 2, 2.5); pipe(...p(-0.45, 21), W * 0.55); }); way(100, -0.2, -11);
+  row(100, p => { beam(...p(0, 2), W, 2); beam(...p(0.5, -22), W / 2, 2.5); pipe(...p(-0.45, 21), W * 0.55); sign(...p(0.8, 14), W * 0.2, 5); }); way(100, -0.1, -8);
+  row(129, p => { beam(...p(0, -20), W, 2.5); });
   row(158, p => { sign(...p(-0.45, -6), W * 0.55, 14); pipe(...p(0, 19), W); cars(p(0, 0)[0], -W, W, p(0, -23)[2], 16); sign(...p(0.8, 2), W * 0.2, 10); rim(p, 1, 1); }); way(158, 0.35, 0);
-  row(214, p => { sign(...p(-0.78, 2), W * 0.22, 18); beam(...p(-0.45, -17), W * 0.55, 2.5); beam(...p(-0.45, 17), W * 0.55, 2.5); rim(p, -1, 1); rim(p, 1, -1); }); way(214, -0.3, 2);
-  row(268, p => { beam(...p(-0.5, 7), W / 2, 3); sign(...p(-0.2, -20), W * 0.2, 9); }); way(268, -0.6, -6);
-  row(320, p => { cars(p(0, 0)[0], -W, 0, p(0, -13)[2], 18, 13); cars(p(0, 0)[0] + 5, -W, 0, p(0, 14)[2], -15, 13); block(p(0, 0)[0], -0.85 * W, p(0, 0)[2] - 24, p(0, 0)[2] + 20, W * 0.15); rim(p, 1, -1); rim(p, -1, -1); }); way(320, -0.4, 1);
-  row(376, p => { const x = 0.2, w = 9, h = 12, a = (x * W - w + W) / 2, b = (W - x * W - w) / 2; sign(...p(0, 0).map((q, i) => i === 1 ? -W + a : q), a, 34); sign(...p(0, 0).map((q, i) => i === 1 ? W - b : q), b, 34); beam(...p(x, h + 11), w, 11); beam(...p(x, -h - 11), w, 11); }); way(376, 0.2, 0); // a wall with a window
-  row(426, p => { beam(...p(0, -11), W, 2.5); pipe(...p(-0.35, 7), W * 0.65); sign(...p(0.75, 4), W * 0.25, 13); }); way(426, 0.4, 0.5);
-  row(484, p => { sign(...p(0.75, 5), W * 0.25, 14); beam(...p(0.5, -18), W * 0.5, 3); rim(p, 1, -1); rim(p, -1, 1); }); way(484, 0.25, 2);
-  row(522, p => { beam(...p(0.5, -1), W * 0.5, 3); pipe(...p(0.5, 17), W * 0.5); }); way(522, 0.5, 9);
-  row(568, p => { block(p(0, 0)[0], 0.3 * W, p(0, 0)[2] - 28, p(0, 0)[2] + 4, W * 0.18); cars(p(0, 0)[0], 0, W, p(0, 14)[2], 16, 13); }); way(568, 0.75, 0);
-  row(614, p => { beam(...p(0, 7), W, 2.5); cars(p(0, 0)[0], -W, W, p(0, -15)[2], -17); }); way(614, 0.3, -4);
+  row(186, p => { pipe(...p(0, -18), W); });
+  row(214, p => { sign(...p(-0.78, 2), W * 0.22, 18); beam(...p(-0.45, -19), W * 0.55, 2.5); beam(...p(-0.45, 19), W * 0.55, 2.5); rim(p, -1, 1); rim(p, 1, -1); sign(...p(0.86, 4), W * 0.14, 14); }); way(214, -0.3, 2);
+  row(268, p => { beam(...p(-0.5, 8), W / 2, 3); sign(...p(-0.2, -20), W * 0.2, 9); pipe(...p(-0.5, 20), W / 2); }); way(268, -0.6, -5);
+  row(320, p => { cars(p(0, 0)[0], -W, 0, p(0, -11)[2], 18, 13); cars(p(0, 0)[0] + 5, -W, 0, p(0, 12)[2], -15, 13); block(p(0, 0)[0], -0.85 * W, p(0, 0)[2] - 24, p(0, 0)[2] + 20, W * 0.15); rim(p, 1, -1); rim(p, -1, -1); }); way(320, -0.4, 1);
+  row(376, p => { const x = 0.2, w = 8, h = 10, a = (x * W - w + W) / 2, b = (W - x * W - w) / 2; sign(...p(0, 0).map((q, i) => i === 1 ? -W + a : q), a, 34); sign(...p(0, 0).map((q, i) => i === 1 ? W - b : q), b, 34); beam(...p(x, h + 11), w, 11); beam(...p(x, -h - 11), w, 11); }); way(376, 0.2, 0); // a wall with a window
+  row(400, p => { sign(...p(-0.55, 0), W * 0.45, 16); });
+  row(426, p => { beam(...p(0, -11), W, 2.5); pipe(...p(-0.35, 9), W * 0.65); sign(...p(0.75, 4), W * 0.25, 13); beam(...p(0, 25), W, 2.5); }); way(426, 0.4, 0.5);
+  row(484, p => { sign(...p(0.75, 5), W * 0.25, 14); beam(...p(0.5, -18), W * 0.5, 3); rim(p, 1, -1); rim(p, -1, 1); pipe(...p(0.5, 17), W / 2); }); way(484, 0.25, 2);
+  row(522, p => { beam(...p(0.5, -4), W * 0.5, 3); pipe(...p(0.5, 17), W * 0.5); }); way(522, 0.5, 6.5);
+  row(545, p => { beam(...p(0.5, -11), W / 2, 2.5); });
+  row(568, p => { block(p(0, 0)[0], 0.3 * W, p(0, 0)[2] - 28, p(0, 0)[2] + 4, W * 0.18); cars(p(0, 0)[0], 0, W, p(0, 14)[2], 16, 13); beam(...p(0.5, -17), W / 2, 2.5); }); way(568, 0.75, 0);
+  row(591, p => { sign(...p(0.12, -2), W * 0.1, 10); });
+  row(614, p => { beam(...p(0, 7), W, 2.5); cars(p(0, 0)[0], -W, W, p(0, -15)[2], -17); sign(...p(-0.68, -4), W * 0.32, 8); }); way(614, 0.3, -4);
   row(660, p => { sign(...p(-0.7, -6), W * 0.3, 13); sign(...p(0.75, 9), W * 0.25, 12); pipe(...p(0, -21), W); }); way(660, 0, 0);
-  row(706, p => { beam(...p(-0.5, 0), W * 0.5, 2.5); pipe(...p(0.45, -14), W * 0.55); }); way(706, 0.4, 3); way(740, 0.2, 0); // and then the last two seconds are free
+  row(683, p => { beam(...p(0, -13), W, 2.5); });
+  row(706, p => { beam(...p(-0.5, 0), W * 0.5, 2.5); pipe(...p(0.45, -14), W * 0.55); sign(...p(0.85, 8), W * 0.15, 9); }); way(706, 0.4, 3); way(740, 0.2, 0); // and then the last two seconds are free
 
   // ---- the three landings. The wide roof fills the canyon; the narrow one and the billboard stand in its left and right lane, so whatever you do there is a roof under you
   const c = at(C.length), Y = c.y, n = Math.tan(C.narrowSlope), end = c.f + C.hard / tan, start = c.f - C.hard / tan, from = end - 2 * C.hard / (tan - n), nw = Math.min(C.narrow, W * 0.42); L.marks.push([from, 'the landings']);

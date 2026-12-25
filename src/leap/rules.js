@@ -4,7 +4,7 @@ import { SLIDERS as RUNNER } from '../runner/rules.js';
 import { TUNE } from '../config.js';
 export * from '../runner/rules.js';
 export const SLIDERS = {
-  angle: { label: 'Flight angle', unit: '°', min: 40, max: 60, step: 1, def: 50, note: 'How steep you fly without steering. Up and down change it by 15 either way.' },
+  angle: { label: 'Flight angle', unit: '°', min: 45, max: 70, step: 1, def: 60, note: 'How steep you fly without steering. Up and down change it by 15 either way.' },
   canyon: { label: 'Canyon width', unit: 'm', min: 30, max: 70, step: 1, def: 44, note: 'From wall to wall.' },
   cam: { label: 'Camera distance', unit: 'm', min: 5, max: 14, step: 0.5, def: 8.5, note: 'Behind the runner. A quarter more in the flight.' },
   impact: { label: 'Impact strength', unit: '×', min: 0, max: 2, step: 0.1, def: 1, note: 'Freeze, camera dip, shake, dust and thump of a landing.' },
@@ -26,7 +26,7 @@ export const C = {
   settle: 0.16, turn: 130 * RAD,        // seconds for the angle to follow your thumb, and the fastest it turns
   length: 850,                          // m from the start of the diagonal to the landing
   band: 22, soft: 8, hard: 36,          // m above and below the diagonal where the angle starts to flatten out, over how many metres, and where every roof you can land on begins and ends
-  touchSlope: 20 * RAD, touchPast: 48,  // the two roofs along the way: how steep, and how far above the diagonal they let you go (m)
+  touchLess: 24 * RAD, touchPast: 54,  // the two roofs along the way: how much less steep than the flight (40 degrees at most), and how far above the diagonal they let you go (m)
   narrow: 7, narrowSlope: 14 * RAD,     // the narrow sloped roof: width (m), steepness
   glass: 10, glassLong: 25,             // the billboard: width and length (m)
   flat: 0.75, stumble: 0.75,            // share of the speed you keep on a flat roof after the flight, and after bad timing
