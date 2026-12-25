@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Prototype 4: Plunge, glide, run</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--mint:#5dffc8;--cond:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#8d99a6;color:#f3f6ff;font:500 17px/1.35 var(--cond);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+#hud{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #000a}
+#time{font-size:38px;font-weight:800;line-height:1}#speed{font-size:20px;font-weight:700}#prog{position:fixed;left:0;right:0;top:0;height:3px;background:#0003;pointer-events:none}#bar{height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+#low{position:fixed;left:0;right:0;top:13%;display:flex;justify-content:center;pointer-events:none}
+#combo{padding:3px 10px;border-radius:3px;background:rgba(6,10,26,.5);font-size:22px;font-weight:900;line-height:1;white-space:nowrap;opacity:0;color:#fff;font-variant-numeric:tabular-nums}
+#combo b{margin-left:.45em;color:var(--mint)}#combo i{font-style:normal;font-weight:700;font-size:.68em;margin-left:.6em}#combo.t1{font-size:26px}#combo.t2{font-size:30px;color:var(--mint)}
+#boost{position:fixed;left:0;top:0;width:14px;height:96px;pointer-events:none;border:2px solid #fff;border-radius:8px;background:#0d1219b0;box-shadow:0 0 0 1px #0008;will-change:transform}
+#fill{position:absolute;inset:0;border-radius:5px;background:#fff;transform-origin:50% 100%;transform:scaleY(0)}#boost.full{border-color:var(--mint);box-shadow:0 0 0 1px #0008,0 0 16px 3px var(--mint)}#boost.full #fill,#boost.on #fill{background:var(--mint)}
+#does{position:absolute;left:22px;bottom:0;font-size:17px;font-weight:900;line-height:1;text-shadow:0 1px 4px #000,0 0 2px #000}#boost.full #does{color:var(--mint)}
+#tools{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;z-index:3}#tools button{font:inherit;color:inherit;background:#0d1219a0;border:0;border-radius:6px;padding:5px 11px;min-height:36px;cursor:pointer}
+#card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0e1452;z-index:2;padding:16px}#card>div{max-width:500px;max-height:100%;overflow:auto;background:#0d1219ee;border-radius:12px;padding:22px 26px}#card h1{margin:0 0 10px;font-size:30px;line-height:1.1}#card p{margin:0 0 16px;white-space:pre-line}
+#go{font:800 19px var(--cond);padding:11px 34px;border:0;border-radius:8px;background:var(--mint);color:#08211a;cursor:pointer}
+.pad{position:fixed;border-radius:50%;border:2px solid #fff9;background:#0d121966;color:#fff;font:800 18px var(--cond);display:none;touch-action:none;padding:0}.touch .pad{display:block}.pad.held{background:#ffffff59}
+#act{right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:100px;height:100px}#wings{right:calc(max(16px,env(safe-area-inset-right)) + 78px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 92px);width:92px;height:92px}#act.full{background:var(--mint);color:#08211a;border-color:#fff}
+@media(max-height:480px){#time{font-size:28px}#combo{font-size:19px}#combo.t1{font-size:21px}#combo.t2{font-size:24px}#boost{height:70px}#card>div{padding:12px 20px;max-width:680px}#card h1{font-size:22px;margin-bottom:4px}#card p{margin-bottom:8px;font-size:14px;line-height:1.28}#go{font-size:16px;padding:9px 26px}}
+@media(max-width:520px){#low{top:17%}#combo.t2{font-size:24px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="prog"><div id="bar"></div></div><div id="hud"><div id="time">0.0</div><div id="speed">0<span> m/s</span></div></div><div id="low"><div id="combo"></div></div>
+<div id="boost" role="img" aria-label="Booster"><div id="fill"></div><div id="does"></div></div>
+<button id="wings" class="pad">WINGS</button><button id="act" class="pad">ACTION</button>
+<div id="card"><div><h1></h1><p></p><button id="go"></button></div></div>
+<div id="tools"><button id="tint"></button><button id="mute"></button></div>
+<script>/*JS*/</script>
+</body>
+</html>

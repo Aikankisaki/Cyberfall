@@ -1,0 +1,31 @@
+// The camera: one formula from start to finish, always behind the same runner. It follows the angle of the path, sits closer the steeper that is, and opens up with speed. There are no separate
+// cameras to change between: running is this at 0 degrees, gliding at 40, plunging at 90. Pure numbers, so the tests can check what is on the screen.
+import { TUNE } from '../config.js';
+import { C, RAD } from './rules.js';
+import { W } from './level.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, norm = a => { const l = Math.hypot(...a) || 1; return a.map(q => q / l); }, soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const GLIDE = C.wings / RAD, O = {};
+export const looks = d => (d < GLIDE ? 9 + 27 * d / GLIDE : 36 + 54 * (d - GLIDE) / (90 - GLIDE)) * RAD; // where it looks (degrees below the horizon) for this path angle
+export class PlungeView { // everything is [x, height, f]
+  constructor(r) { this.reset(r); }
+  reset(r) { this.a = looks(r ? r.dir / RAD : 90); this.roll = 0; this.fov = 74; this.x = r ? r.x : 0; this.lx = this.ln = 0; this.dip = 0; this.dipT = 9; this.px = this.py = this.pf = 0; }
+  hit(k) { this.dip = k; this.dipT = 0; } // a landing pushes the camera down a little
+  update(dt, r, x, y, f, aspect = 16 / 9, calm = false, kick = 0) { // x, y, f: the middle of the runner as drawn
+    const ease = k => 1 - Math.exp(-dt * k), v = r.v, run = r.state === 'run', fast = clamp((v - 42) / 56, 0, 1.25);
+    this.a += (looks((run ? 0 : r.dir) / RAD) - this.a) * ease(run ? 7 : 11);
+    this.lx += (r.sx * (run ? 0.3 : TUNE.look) / Math.max(34, v) - this.lx) * ease(12); this.ln += (r.sn * TUNE.look * 0.8 / Math.max(34, v) - this.ln) * ease(12);
+    this.roll += (r.sx / 26 * (run ? 0.1 : 0.28) * TUNE.bank * (calm ? 0.25 : 1) - this.roll) * ease(8.5);
+    this.fov += (clamp((70 + 28 * fast * (calm ? 0.4 : 1)) * (aspect < 1 ? 1.12 : aspect > 1.9 ? 0.93 : 1) + (calm ? 0 : kick), 50, 116) - this.fov) * ease(4.5);
+    const c = Math.cos(this.a), s = Math.sin(this.a), d0 = [0, -s, c], n0 = [0, c, s], k = soft((this.a / RAD - 36) / 54), back = mix(8.4, 5.4, k), up = mix(2.1, 2.2, k); this.x += (x - this.x) * ease(16);
+    const D = this.D = norm([this.lx, d0[1] + n0[1] * this.ln, d0[2] + n0[2] * this.ln]), dot = n0[1] * D[1] + n0[2] * D[2], n = norm([-dot * D[0], n0[1] - dot * D[1], n0[2] - dot * D[2]]), R = [n[1] * D[2] - n[2] * D[1], n[2] * D[0] - n[0] * D[2], n[0] * D[1] - n[1] * D[0]], cr = Math.cos(this.roll), sr = Math.sin(this.roll); // R: to the right
+    this.R = R.map((q, i) => -q); if (this.R[0] < 0) this.R = R; this.U = n.map((q, i) => q * cr + this.R[i] * sr); this.R = this.R.map((q, i) => q * cr - n[i] * sr);
+    this.dipT += dt; const dip = this.dip * (this.dipT / 0.09) * Math.exp(1 - this.dipT / 0.09) * (calm ? 0.3 : 1);
+    this.px = this.x - D[0] * back + n[0] * up; this.py = y - D[1] * back + n[1] * up - dip; this.pf = f - D[2] * back + n[2] * up;
+    this.px = clamp(this.px, -W + 0.9, W - 0.9); for (const q of r.level.near(this.py).surf) { const e = this.off(q); if (e < 0.9) { this.pf += O.f * (0.9 - e); this.py += O.y * (0.9 - e); } } // never inside a wall
+    return this;
+  }
+  off(q) { const pf = this.pf - q.af, py = this.py - q.ay, u = pf * q.tf + py * q.ty; if (u < 0 || u > q.len) return 99; O.f = q.nf; O.y = q.ny; const e = pf * q.nf + py * q.ny; return e < (q.end ? -0.4 : -9) ? 99 : e; } // the ceiling's end only counts from its front: until then the ceiling itself holds the camera down
+  at(x, y, f, aspect) { // where a point is in the picture: [right, up], -1 to 1 at the edges, or null behind the camera
+    const p = [x - this.px, y - this.py, f - this.pf], dot = q => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], d = dot(this.D); if (d < 0.3) return null; const t = Math.tan(this.fov * RAD / 2) * d; return [dot(this.R) / t / aspect, dot(this.U) / t];
+  }
+}

@@ -23,13 +23,14 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 
 ## Prototypes
 
-Three separate test pages. They are not linked from the game and change nothing in it.
+Four separate test pages. They are not linked from the game and change nothing in it.
 
 | | Page | Play online |
 |---|---|---|
 | 1 | Rooftop runner | https://aikankisaki.github.io/Cyberfall/prototype-1.html |
 | 2 | Run, drop, run | https://aikankisaki.github.io/Cyberfall/prototype-2.html |
 | 3 | One long leap | https://aikankisaki.github.io/Cyberfall/prototype-3.html |
+| 4 | Plunge, glide, run | https://aikankisaki.github.io/Cyberfall/prototype-4.html |
 
 ## Prototype 1: rooftop runner
 
@@ -48,6 +49,16 @@ Three separate test pages. They are not linked from the game and change nothing 
 - F starts at the leap, G practises landings, T shows the sliders.
 
 It uses the slider values you set in the rooftop runner, and changes nothing in the other pages.
+
+## Prototype 4: plunge, glide, run
+
+`prototype-4.html` is a separate test page too: falling, gliding and running as one movement, about 45 seconds. A plunge, a side gap, a roof, a longer plunge, a second gap, a second roof, a final plunge. No cuts, the same runner all the way.
+
+- Computer: arrows or WASD steer. Hold **Shift** (or J) for wings, let go to plunge. **Space** (or K) is the action button: leap on a roof, kick next to a wall, otherwise boost.
+- Phone: drag to steer, hold WINGS, tap ACTION. The button says what it will do.
+- The bar next to the runner is the booster. Close calls fill it, a landing fills half. A full bar is one boost, enough to fly past a roof.
+- Pale walls are safe to touch, dark things are not. H, or the button in the corner, paints the dark things red.
+- R starts again, M is sound.
 
 ## To do: try tilt on a phone
 

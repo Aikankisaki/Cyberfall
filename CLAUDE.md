@@ -53,6 +53,14 @@ It must never change the other three pages or their sources.
 - `npm run leap` (parts to run side by side: `rules`, `land` all three landings from everywhere 3 s before, `random`, `touch`, `see wide`, `see tall`, `dense`, `press`, `people 0` to `people 4`, `sliders 1/6` to `sliders 6/6`)
 - `npm run leap:browser` the real page (parts: `wide`, `tall`, `glass`, `keys`, `sliders`, `values`, `phone tall`, `phone wide`)
 
+## Prototype 4: plunge, glide, run (separate from the game and the other three)
+`prototype-4.html`, made from `src/plunge/` by `npm run plunge:build`: three plunges, two side gaps, two roofs, about 45 s. One movement: a speed and a path angle that wings, boost and leap only pull to different values. No modes, one camera formula.
+It must never change the other pages or their sources. It reuses `Builder`, `dist`, near misses and steering numbers of the freefall game.
+- `src/plunge/rules.js` numbers; `level.js` shafts, gaps, roofs (`shaft`, `glide`, `roof`); `run.js` movement, boost, landings, `hits()`; `view.js`, `pilot.js` (test player, with `boost`, `good`, `react`, `wobble`), `main.js`, `page.html` as in the others
+- Grey only: pale = safe, dark = ends the run; H switches the dark to `HAZARD`
+- `npm run plunge` (parts to run side by side: `rules`, `finish` with and without the booster, `gaps`, `roofs`, `dense`, `see wide`, `see tall`, `smooth`, `people 0` to `people 5`)
+- `npm run plunge:browser` the real page (parts: `wide`, `tall`, `boost`, `boost tall`, `keys`, `phone tall`, `phone wide`)
+
 ## How to test
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom

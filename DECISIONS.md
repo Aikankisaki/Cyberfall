@@ -107,3 +107,17 @@ Made without asking, newest at the bottom.
 103. **Four planned rows were dropped again** because another red thing hid them until under 1.5 s before you reached them. Tight is fine, unseen is not.
 104. **The roofs along the way are steeper too** (36 degrees), otherwise you would leave them after half a second.
 105. **The prototypes have numbers, at the owner's request:** `prototype-1.html` rooftop runner (was `runner.html`), `prototype-2.html` run, drop, run (was `cycle.html`), `prototype-3.html` one long leap (was `leap.html`). The freefall game stays `index.html`, because that is the page the site opens with. Source folders, commands and saved slider values keep their old names, so nobody loses their settings. The old addresses no longer work.
+106. **Plunge, glide, run (`prototype-4.html`) is a fifth separate page,** with its own movement: one speed and one path angle. Wings, boost and leap only change what the angle is pulled to (90, 40, 3 degrees). That is what makes it one movement; handing over between the three older ones would have shown at every seam.
+107. **"About 40 degrees" is measured below the horizon,** so a glide goes a little further forward than down.
+108. **It falls faster than the freefall game:** 102 m/s at most instead of 62, because at least 90 was asked for. Steering, near-miss distances and obstacle shapes are the game's own. The shaft is as tight as its tightest (48 x 52 m), with 1.4 to 1.6 rows per 100 m instead of 1.1 to 1.2.
+109. **Grey only, so brightness carries the meaning:** pale is safe, dark ends the run. H or a button paints the dark things in the hazard red, for comparing. Mint is only used for the booster, the runner stays blue.
+110. **Pale walls never end a run,** as in the merged prototype. Hitting one costs 8 % speed. The bottom of a shaft is dark, and so are the first 24 m behind the gap: without wings you hit it whatever you steer.
+111. **Forward means where you are heading.** Boosting in a glide or after a leap goes level; in a plunge it goes down. Letting go of the wings in the middle of a boost turns it into a plunge.
+112. **On a phone one thumb has both buttons,** so a boost also goes level when you let go of WINGS and tap within a moment.
+113. **Up and down in a glide is weaker than in a plunge** (12 instead of 26 m/s), otherwise you could glide over a roof without a boost.
+114. **A well-timed landing is a tap of the action button in the last 0.25 s.** A tap that close to a roof is never a boost. Tapping over and over does not count.
+115. **A low dark wall stands at the end of every roof.** Without it you could just run off the edge and never need the leap.
+116. **The bar holds one boost,** more is lost. After a crash you get the bar back as it was at the checkpoint.
+117. **No sliders and no practice buttons** on this page: they were not asked for.
+118. **The boosting test player takes the easy way after two crashes in the same stretch.** Before that it hunted the same close call again and again, and one of six ordinary runs did not finish.
+119. **Obstacles that were hidden until under 1.2 s before you reached them were moved,** not removed.
