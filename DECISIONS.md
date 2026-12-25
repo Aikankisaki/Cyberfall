@@ -68,3 +68,8 @@ Made without asking, newest at the bottom.
 61. **Left and right follow the screen, also while the view rolls.** After landing on the opposite wall, holding the same key sends you the other way around the shaft.
 62. **Object at 64 m/s, 300 m ahead; fall limit 95 m/s; air steering 8.** With the first numbers (60, 260, 100, 12) the test pilot jumped once and won in 9 s without touching a wall. Now it needs 12 to 26 s and lands at least twice.
 63. **The camera trails a jump a little.** Moving exactly with the runner, a jump of 8 m looked like standing on the wall.
+64. **The falling object is off, not deleted.** `chase: false` in `src/prototype/run.js` hides it and ends the run at the street. The owner said "for now". Decision 62 describes the version with the object.
+65. **Air steering sets a speed instead of adding a push.** Before, half a second of holding right moved you 1 m and letting go never stopped the drift. Now it is 7.5 m, and letting go stops you. Only the drift away from the wall you left carries on by itself, so a jump still takes you across. It is still softer than on a wall.
+66. **Landing boost: 20 m/s extra, fading out over 0.8 s, on its own slider.** Only after at least 0.35 s in the air, and boosts do not stack, so wiggling in a corner earns nothing.
+67. **Crashing at the same place again starts you 40 m higher each time.** It was meant to, but counted seconds and kept returning to the same spot.
+68. **A jump on a wall that ramps inward rides up the ramp.** The wall could overtake the jump and leave the runner behind it.

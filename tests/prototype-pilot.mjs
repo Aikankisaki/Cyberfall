@@ -5,7 +5,7 @@ export class Pilot {
   input(p = this.plan, t = this.t) { const late = t > p.turn; return { x: late ? p.x2 : p.x, y: late ? p.y2 : p.y, jump: t >= p.at && t < p.at + 0.1 }; }
   score(p) {
     const r = this.run.copy(), N = Math.round(this.look * 120); let best = r.gap, air = 0;
-    for (let i = 0; i < N; i++) { r.step(this.input(p, i / 120)); if (r.state === 'crash') return -3000 + i * 5; if (r.state === 'won') return 5000 - i; if (r.state === 'lost') return -4000; if (r.state === 'air') air++; best = Math.min(best, r.gap); }
+    for (let i = 0; i < N; i++) { r.step(this.input(p, i / 120)); if (r.state === 'crash') return -3000 + i * 5; if (r.state === 'won' || r.state === 'done') return 5000 - i; if (r.state === 'lost') return -4000; if (r.state === 'air') air++; best = Math.min(best, r.gap); }
     const off = Math.hypot(r.x - r.ox, r.z - r.oz), a = r.ahead; if (!this.catches) return r.depth - this.run.depth + (r.state === 'run' ? 15 : 0);
     return a > 70 ? r.depth - this.run.depth + (r.state === 'run' ? 15 : 0) - off * 0.2 : -best * 3 - Math.abs(a) - off * 0.6 - Math.max(0, r.v - 60) * (a < 20 ? 1 : 0.3);
   }

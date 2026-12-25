@@ -6,11 +6,11 @@ import { makeWorld, SIDES, NORMAL } from './world.js';
 import { Run, DT, SLIDERS, FIX, defaults } from './run.js';
 
 THREE.ColorManagement.enabled = false;
-const $ = id => document.getElementById(id), world = makeWorld(), D = world.depth, KEY = 'lmd.prototype';
+const $ = id => document.getElementById(id), world = makeWorld(), D = world.depth, KEY = 'lmd.prototype2';
 const FOG = 0x1b2432, OBJECT = 0x7dffd9;
 
 // ---- sliders, remembered between visits
-const tune = defaults(); try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); } catch (e) { /* private mode */ }
+const tune = defaults(); try { const o = JSON.parse(localStorage.getItem('lmd.prototype')) || {}; delete o.airSteer; const s = JSON.parse(localStorage.getItem(KEY)) || o; /* old settings carry over, except air steering, which now means something else */ for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); } catch (e) { /* private mode */ }
 const rows = {};
 for (const [k, s] of Object.entries(SLIDERS)) {
   const l = document.createElement('label'); l.innerHTML = `<span>${s.label}<output></output></span><input type="range" id="s-${k}" min="${s.min}" max="${s.max}" step="${s.step}"><small>${s.note}</small>`; $('rows').append(l);
@@ -77,7 +77,7 @@ const end = world.path(D, {}); many(BOX, plain(0x3a4048, { far: 900 }), [0], () 
 const hero = new THREE.Group(), body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 0.9, 6, 16), plain(0xffffff, { far: 9e9 })), pack = new THREE.Mesh(BOX, plain(0x3f6fe0, { far: 9e9 })); pack.scale.set(0.3, 0.36, 0.2); pack.position.set(0, 0.15, 0.55); hero.add(body, pack); scene.add(hero);
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), flat(0x000000, 0.4)); shadow.material.polygonOffset = true; shadow.material.polygonOffsetFactor = -2; scene.add(shadow);
-const object = new THREE.Group(), gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.7), new THREE.MeshBasicMaterial({ color: OBJECT })), halo = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), flat(OBJECT, 0.22)), tail = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.7, 26, 10, 1, true).translate(0, 14, 0), flat(OBJECT, 0.35)); object.add(gem, halo, tail); scene.add(object);
+const object = new THREE.Group(), gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.7), new THREE.MeshBasicMaterial({ color: OBJECT })), halo = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), flat(OBJECT, 0.22)), tail = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.7, 26, 10, 1, true).translate(0, 14, 0), flat(OBJECT, 0.35)); object.add(gem, halo, tail); object.visible = FIX.chase; scene.add(object); $('mark').hidden = !FIX.chase;
 
 const size = () => { R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; }; addEventListener('resize', size); size();
 
@@ -86,13 +86,14 @@ let run = new Run(world, tune), playing = false, acc = 0, last = 0, lean = 0, fo
 const card = (title, text, button) => { $('card').hidden = false; $('card').querySelector('h1').textContent = title; $('card').querySelector('p').textContent = text; $('go').textContent = button; };
 function begin() { run = new Run(world, tune); keep(); acc = 0; lean = lift = hang = 0; playing = true; $('card').hidden = true; run.hold = true; $('go').blur(); } // the press that starts a run is not a jump
 $('go').onclick = begin;
-card('Wall-running prototype', 'Catch the bright object before it reaches the street.\n\nLeft / right: steer. Space or click: jump off the wall. In the air, up / down pushes away from or back to the wall you left. R: restart.\nTouch: drag to steer, JUMP button to jump.\n\nWalls slow you down. Falling speeds you up. Red sends you back up.', 'Run');
+card('Wall-running prototype', `${FIX.chase ? 'Catch the bright object before it reaches the street.' : 'Get down to the street.'}\n\nLeft / right: steer. Space or click: jump off the wall. In the air, up moves you away from the wall you left, down moves you back to it. R: restart.\nTouch: drag to steer, JUMP button to jump.\n\nWalls slow you down. Falling speeds you up. Landing gives a short boost. Red sends you back up.`, 'Run');
 
 function tick(dt, input) {
   if (playing) {
     acc += dt; while (acc >= DT) { keep(); run.step(input || read()); acc -= DT; if (run.up - old.up > 3.2) old.up += Math.PI * 2; else if (old.up - run.up > 3.2) old.up -= Math.PI * 2; }
     for (const e of run.events) {
       if (e.type === 'land') lift = -0.5;
+      if (e.type === 'done') { playing = false; card('You reached the street', `${run.time.toFixed(1)} s. Crashes: ${run.crashes}.`, 'Again'); }
       if (e.type === 'won') { playing = false; card('Caught it!', `${run.time.toFixed(1)} s, ${Math.round(D - run.depth)} m above the street. Crashes: ${run.crashes}.`, 'Again'); }
       if (e.type === 'lost') { playing = false; card('Missed it', run.why === 'first' ? 'You reached the street before the object did. When you are ahead of it, stay on a wall: running slows you down.' : `The object hit the street while you were ${Math.round(run.gap)} m away. Crashes: ${run.crashes}.`, 'Again'); }
     }
@@ -109,7 +110,7 @@ function draw(dt) {
   cx = Math.max(world.face('W', cd) + m, Math.min(world.face('E', cd) - m, cx)); cz = Math.max(world.face('N', cd) + m, Math.min(world.face('S', cd) - m, cz));
   for (const b of world.boxes) if (Math.abs(cy - b.y) < b.hy) { const qx = Math.abs(cx - b.x) - b.hx - m, qz = Math.abs(cz - b.z) - b.hz - m; if (qx < 0 && qz < 0) { if (qx > qz) cx -= qx * Math.sign(cx - b.x); else cz -= qz * Math.sign(cz - b.z); } }
   cam.position.set(cx, cy, cz); cam.up.set(ux, 0, uz); cam.lookAt(T.set(x + ux * (0.9 - hang), y - 24, z + uz * (0.9 - hang)));
-  const wide = (cam.aspect < 1 ? 86 : 72) + Math.max(0, run.v - 45) * 0.28; fov += (wide - fov) * (1 - Math.exp(-dt * 4)); cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const wide = (cam.aspect < 1 ? 86 : 72) + Math.max(0, run.v - 45) * 0.28 + run.boost * 0.6; fov += (wide - fov) * (1 - Math.exp(-dt * (run.boost > 0 ? 10 : 4))); cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   // runner
   const side = run.vx * rx + run.vz * rz; lean += (Math.max(-0.5, Math.min(0.5, side * 0.018)) - lean) * (1 - Math.exp(-dt * 12)); lift += (0 - lift) * (1 - Math.exp(-dt * 10));
   const bob = ground && playing ? Math.abs(Math.sin(t * 13)) * 0.16 : 0, h = bob + lift * 0.4; hero.position.set(x + ux * h, y, z + uz * h); M.makeBasis(V.set(rx, 0, rz), T.set(ux, 0, uz), S.set(0, 1, 0)); hero.quaternion.setFromRotationMatrix(M); hero.rotateZ(-lean); hero.rotateX(ground ? -0.3 : -0.75); // local z points back up the wall
@@ -120,7 +121,9 @@ function draw(dt) {
   cars.forEach((c, i) => carMesh.setMatrixAt(i, carAt(c, t))); carMesh.instanceMatrix.needsUpdate = true; blades.forEach((b, i) => bladeMesh.setMatrixAt(i, bladeAt(b, t))); bladeMesh.instanceMatrix.needsUpdate = true;
   R.render(scene, cam);
   // words
-  const gap = Math.round(run.gap), behind = run.ahead < -3; $('dist').className = behind ? 'behind' : ''; $('dist').firstChild.textContent = `${gap} m`; $('dist').lastChild.textContent = behind ? 'object is behind you: run on a wall to slow down' : 'to the object'; $('info').textContent = `${Math.round(run.v)} m/s · street ${Math.max(0, Math.round(D - d))} m`;
+  $('info').className = run.boost > 0 ? 'boost' : ''; const street = Math.max(0, Math.round(D - d));
+  if (!FIX.chase) { $('dist').firstChild.textContent = `${street} m`; $('dist').lastChild.textContent = 'to the street'; $('info').textContent = `${Math.round(run.speed)} m/s`; return; }
+  const gap = Math.round(run.gap), behind = run.ahead < -3; $('dist').className = behind ? 'behind' : ''; $('dist').firstChild.textContent = `${gap} m`; $('dist').lastChild.textContent = behind ? 'object is behind you: run on a wall to slow down' : 'to the object'; $('info').textContent = `${Math.round(run.speed)} m/s · street ${street} m`;
   V.copy(object.position).applyMatrix4(cam.matrixWorldInverse); const back = V.z > -0.5; V.applyMatrix4(cam.projectionMatrix); let px = back ? -V.x : V.x, py = back ? -V.y : V.y; const far = Math.max(Math.abs(px), Math.abs(py)), edge = back || far > 0.92; if (edge) { const q = 0.92 / Math.max(0.01, far); px *= q; py *= q; }
   $('mark').className = edge ? 'edge' : ''; $('mark').style.transform = `translate(${(px / 2 + 0.5) * innerWidth}px,${(0.5 - py / 2) * innerHeight}px)`;
 }

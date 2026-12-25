@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #dist{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 1px 6px #000a}
 #dist b{display:block;font-size:44px;line-height:1;font-variant-numeric:tabular-nums;color:#7dffd9}#dist.behind b{color:#fff}
 #info{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 1px 6px #000a}
-#mark{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px;border:2px solid #7dffd9;border-radius:50%;pointer-events:none}#mark.edge{border-style:dashed}
+#info.boost{color:#7dffd9;font-weight:700}#mark[hidden]{display:none}#mark{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px;border:2px solid #7dffd9;border-radius:50%;pointer-events:none}#mark.edge{border-style:dashed}
 #panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:236px;background:#0d1219d9;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;touch-action:auto;z-index:3}
 #panel h2{margin:0;font-size:14px;display:flex;justify-content:space-between;align-items:center}#panel button{font:inherit;color:inherit;background:#ffffff1c;border:0;border-radius:6px;padding:4px 10px;cursor:pointer}
 #panel label{display:block;margin-top:10px}#panel label span{display:flex;justify-content:space-between}#panel output{font-variant-numeric:tabular-nums}#panel small{display:block;opacity:.7;line-height:1.25}
@@ -22,6 +22,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #jump{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:2px solid #fff8;background:#ffffff1f;color:#fff;font:700 18px system-ui;display:none;touch-action:none}
 .touch #jump{display:block}
 @media(max-width:900px){#panel{width:206px}#dist b{font-size:32px}#panel small{display:none}#panel label{margin-top:6px}}
+@media(max-height:520px){#panel label{margin-top:3px}#panel input{margin:0}#reset{margin-top:6px}.touch #panel:not(.shut)~#jump{right:max(234px,calc(env(safe-area-inset-right) + 222px))}}
 @media(max-width:520px){#dist{top:64px}}
 </style>
 </head>
