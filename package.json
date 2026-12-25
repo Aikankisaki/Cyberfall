@@ -13,6 +13,9 @@
     "runner:build": "node build-runner.mjs",
     "runner": "node tests/runner.mjs",
     "runner:browser": "node tests/runner-browser.mjs",
+    "cycle:build": "node build-cycle.mjs",
+    "cycle": "node tests/cycle.mjs",
+    "cycle:browser": "node tests/cycle-browser.mjs",
     "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run rewards && npm run browser && node tests/pages.mjs"
   }
 }
