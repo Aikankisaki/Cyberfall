@@ -30,23 +30,23 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `src/main.js`    game loop and glue
 - `build.mjs`      bundles all of it into `index.html`
 
-## Rooftop runner prototype (separate from the game)
-`runner.html`, made from `src/runner/` by `npm run runner:build`. It imports the freefall game's near misses, sound, lens
+## Prototype 1: rooftop runner (separate from the game)
+`prototype-1.html`, made from `src/runner/` by `npm run runner:build`. It imports the freefall game's near misses, sound, lens
 effects and streaks but must never change them: `index.html` and everything directly in `src/` stay as they are for it.
 - `src/runner/rules.js` numbers, slider ranges, jump formulas; `level.js` the level, measured with those formulas; `run.js` movement; `view.js` camera; `pilot.js` the test player; `check.js` can it be finished at the slowest and fastest speed (page and tests share it); `main.js` drawing, controls, sliders
 - `npm run runner` finishes the level, times every jump, checks what can be seen 1.5 s ahead, sliders (parts: `time`, `see`, `sliders`, `people`, `sizes 1/3` to `sizes 3/3`, can run side by side)
 - `npm run runner:browser` the real page (parts: `wide`, `tall`, `desk`, `lock`, `phones`)
 
-## Run, drop, run prototype (separate from the game and from the runner)
-`cycle.html`, made from `src/cycle/` by `npm run cycle:build`: 10 s of roofs, a 1,005 m drop, 10 s of roofs. It imports the runner's
-rules and movement (`src/runner/`) and the freefall game's `Sim`, `Builder`, `Bot` and `Fx`, so both feel the same here; it must never change either, nor `runner.html`.
+## Prototype 2: run, drop, run (separate from the game and from the runner)
+`prototype-2.html`, made from `src/cycle/` by `npm run cycle:build`: 10 s of roofs, a 1,005 m drop, 10 s of roofs. It imports the runner's
+rules and movement (`src/runner/`) and the freefall game's `Sim`, `Builder`, `Bot` and `Fx`, so both feel the same here; it must never change either, nor `prototype-1.html`.
 - `src/cycle/rules.js` its own few numbers; `level.js` the roofs; `shaft.js` the drop, in the freefall game's own coordinates (`ROWS`, `FUNNEL`); `run.js` leap, handover to `Sim`, kicks, landing curve; `view.js` camera (`FallView` copies the formulas in `src/main.js`: change both); `pilot.js`, `check.js` test player and check; `main.js` the page
 - Uses the slider values saved by the runner (`lmd.runner3`), saves its own under `lmd.cycle`, never writes the runner's
 - `npm run cycle` (parts to run side by side: `rules`, `same` is it the freefall game step for step, `land`, `ways slow`, `ways fast`, `kicks 0` to `kicks 3` one per wall, `see`, `people 0` to `people 4`, `sliders 1/3` to `sliders 3/3`)
 - `npm run cycle:browser` the real page (parts: `wide`, `tall`, `desk`, `values`, `phones`, `game` the camera beside the real `index.html`)
 
-## One long leap prototype (separate from the game, the runner and the cycle)
-`leap.html`, made from `src/leap/` by `npm run leap:build`: roofs, a 12 s diagonal flight down a canyon, three landings, roofs. The runner's `Run` with one more state, `fly`; it does not use `Sim`.
+## Prototype 3: one long leap (separate from the game, the runner and the cycle)
+`prototype-3.html`, made from `src/leap/` by `npm run leap:build`: roofs, a 12 s diagonal flight down a canyon, three landings, roofs. The runner's `Run` with one more state, `fly`; it does not use `Sim`.
 It must never change the other three pages or their sources.
 - `src/leap/rules.js` numbers, sliders, `PAY` (the one price list for roofs and flight); `level.js` everything red comes from five makers used in both; `run.js` flight, kicks, landings, `hits()` for both; `view.js`, `pilot.js`, `check.js`, `main.js`, `page.html` as in the others
 - Reads the runner's saved sliders (`lmd.runner3`), saves its own under `lmd.leap`

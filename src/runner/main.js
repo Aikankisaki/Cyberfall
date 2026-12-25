@@ -96,7 +96,7 @@ const card = (title, text, button) => { $('card').hidden = false; $('card').quer
 const say = (html, cls, t) => { $('combo').innerHTML = html; $('combo').className = cls; sayT = t; };
 function begin() { if (over > 0) return; run = new Run(L, tune); mark(); view.reset(run); acc = shake = kick = flash = slow = sayT = 0; playing = true; $('card').hidden = true; $('go').blur(); snd.wake(); snd.start(1); }
 $('go').onclick = begin;
-card('Rooftop runner', 'You run by yourself. Reach the green gate.\n\nLeft / right (or A / D): steer\nSpace or up: jump\nDown or Shift: dive. Fall faster in the air, slide on the ground\n\nJump near a pale wall and you run along it. Jump again to kick off to the other side.\nR: from the start. T: sliders. M: sound.', 'Run');
+card('1. Rooftop runner', 'You run by yourself. Reach the green gate.\n\nLeft / right (or A / D): steer\nSpace or up: jump\nDown or Shift: dive. Fall faster in the air, slide on the ground\n\nJump near a pale wall and you run along it. Jump again to kick off to the other side.\nR: from the start. T: sliders. M: sound.', 'Run');
 if (document.body.classList.contains('touch')) $('card').querySelector('p').textContent = 'You run by yourself. Reach the green gate.\n\nDrag left or right anywhere: steer\nJUMP: jump\nDIVE: fall faster in the air, slide on the ground\n\nJump near a pale wall and you run along it. Jump again to kick off to the other side.';
 
 function events() {

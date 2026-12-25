@@ -21,17 +21,27 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
-## Rooftop runner prototype
+## Prototypes
 
-`runner.html` is a separate test page: a third-person runner over grey rooftops, about 45 seconds long. Open it like the game, by double click. It is not linked from the game and changes nothing in it.
+Three separate test pages. They are not linked from the game and change nothing in it.
 
-## Run, drop, run prototype
+| | Page | Play online |
+|---|---|---|
+| 1 | Rooftop runner | https://aikankisaki.github.io/Cyberfall/prototype-1.html |
+| 2 | Run, drop, run | https://aikankisaki.github.io/Cyberfall/prototype-2.html |
+| 3 | One long leap | https://aikankisaki.github.io/Cyberfall/prototype-3.html |
 
-`cycle.html` is another separate test page: about 10 seconds of rooftops, a drop of 1,005 m that takes 14 to 17 seconds, and 10 more seconds of rooftops. The drop is the freefall game's own code: you steer all four ways in a shaft with four walls, and can kick off any of them. **Start at the drop** (or the key F) skips the first rooftops. It uses the slider values you set in the rooftop runner, if both are opened in the same browser from the same place. It changes nothing in the game or the runner.
+## Prototype 1: rooftop runner
 
-## One long leap prototype
+`prototype-1.html` is a separate test page: a third-person runner over grey rooftops, about 45 seconds long. Open it like the game, by double click. It is not linked from the game and changes nothing in it.
 
-`leap.html` is a separate test page too: about 12 seconds of rooftops, one diagonal leap of about 12 seconds down a canyon, then more rooftops. The same runner and the same camera all the way. You land on a wide roof (costs speed), a narrow sloped roof (keeps it) or a glass billboard (gives some). Press dive just before touching down for a perfect landing.
+## Prototype 2: run, drop, run
+
+`prototype-2.html` is another separate test page: about 10 seconds of rooftops, a drop of 1,005 m that takes 14 to 17 seconds, and 10 more seconds of rooftops. The drop is the freefall game's own code: you steer all four ways in a shaft with four walls, and can kick off any of them. **Start at the drop** (or the key F) skips the first rooftops. It uses the slider values you set in the rooftop runner, if both are opened in the same browser from the same place. It changes nothing in the game or the runner.
+
+## Prototype 3: one long leap
+
+`prototype-3.html` is a separate test page too: about 12 seconds of rooftops, one diagonal leap of about 12 seconds down a canyon, then more rooftops. The same runner and the same camera all the way. You land on a wide roof (costs speed), a narrow sloped roof (keeps it) or a glass billboard (gives some). Press dive just before touching down for a perfect landing.
 
 - Computer: arrows or WASD steer. In the flight down is steeper and faster, up is shallower and goes further. Space jumps, and kicks off walls in the flight. **Shift** is dive.
 - Phone: drag to steer, buttons JUMP and DIVE. DIVE lights up in the moment that counts.
