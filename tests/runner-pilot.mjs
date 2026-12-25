@@ -17,7 +17,7 @@ export class Pilot {
     } else if (r.state === 'wall') { const more = L.walls[L.walls.indexOf(r.wall) + 1], k = T.wall * this.kicks + this.slip('w' + r.wall.id + r.fails); if (r.wallT > k || r.f > r.wall.f1 - r.v * 0.12) out.jump = true; tx = r.x; if (more) tx = r.x; }
     else if (r.kickT > 0) tx = r.x;
     else if (r.drop && this.n % 10 === 0) { // big drop: try a few ways ahead, take the clear one nearest the line
-      let best = -1e9; const want = lineAt(L, r.f + r.v * 0.35); for (const x of [want, r.x, -20, -14, -8, -3, 3, 8, 14, 20]) { const c = r.clone(); let n = 0; for (; n < 170 && c.state === 'air'; n++) c.step({ x: clamp((x - c.x) / 3, -1, 1), jump: false, dive: false }); const s = (c.state === 'fail' ? n - 1000 : 0) - Math.abs(x - want) - Math.abs(x - r.x) * 0.3; if (s > best) { best = s; this.tx = x; } }
+      let best = -1e9; const want = lineAt(L, r.f + r.v * 0.35); const tries = this.wobble ? [-this.wobble, this.wobble] : [0]; /* leave room for your own shaky hand */ for (const x of [want, r.x, -20, -14, -8, -3, 3, 8, 14, 20]) { let bad = 0; for (const w of tries) { const c = r.clone(); let n = 0; for (; n < 170 && c.state === 'air'; n++) c.step({ x: clamp((x + w - c.x) / 3, -1, 1), jump: false, dive: false }); if (c.state === 'fail') bad += n - 1000; } const s = bad - Math.abs(x - want) - Math.abs(x - r.x) * 0.3; if (s > best) { best = s; this.tx = x; } }
     }
     if (r.drop && this.tx !== null) tx = this.tx + this.off; else this.tx = null;
     out.x = clamp((tx - r.x) / 2.5, -1, 1); if (r.state === 'air' && !r.drop && this.edgeDive) out.dive = true;

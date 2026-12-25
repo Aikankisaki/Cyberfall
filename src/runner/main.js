@@ -11,9 +11,9 @@ import { Run } from './run.js';
 import { View } from './view.js';
 import { DT, SLIDERS, defaults } from './rules.js';
 
-const $ = id => document.getElementById(id), KEY = 'lmd.runner2', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), KEY = 'lmd.runner3', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
-const tune = defaults(); { const old = load('lmd.runner', {}); delete old.wall; const s = load(KEY, old); /* your older settings carry over, except the wall time, which has a new standard */ for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
+const tune = defaults(); { let s = load(KEY, null); if (!s) { s = load('lmd.runner2', {}); const was = { run: 40, jump: 4, gravity: 25, wall: 0.8, air: 13 }; delete s.boost; for (const k in was) if (s[k] === was[k]) delete s[k]; } /* sliders you moved in the version before carry over, except the boost, which was measured anew */ for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
 
 // ---- controls
 const keys = new Set(), touch = { id: null, x0: 0, x: 0 }, hold = { jump: false, dive: false };
@@ -136,7 +136,7 @@ function draw(dt) {
 }
 
 // ---- sliders, hidden until asked for. Letting go of one re-spaces the roofs for the new numbers and puts you back at the last checkpoint
-const rows = {}, apply = () => { keep(KEY, tune); build(); run.level = L; run.cp = Math.min(run.cp, L.cps.length - 1); run.done = new Uint8Array(L.reds.length); run.place(L.cps[run.cp]); run.held = true; mark(); view.reset(run); };
+const rows = {}, apply = () => { const std = defaults(); keep(KEY, Object.fromEntries(Object.entries(tune).filter(([k, v]) => v !== std[k]))); /* only what you changed, so new standards arrive */ build(); run.level = L; run.cp = Math.min(run.cp, L.cps.length - 1); run.done = new Uint8Array(L.reds.length); run.place(L.cps[run.cp]); run.held = true; mark(); view.reset(run); };
 for (const [k, s] of Object.entries(SLIDERS)) { const l = document.createElement('label'); l.innerHTML = `<span>${s.label}<output></output></span><input type="range" id="s-${k}" min="${s.min}" max="${s.max}" step="${s.step}"><small>${s.note}</small>`; $('rows').append(l); const i = l.querySelector('input'), show = () => { i.value = tune[k]; l.querySelector('output').textContent = `${+tune[k].toFixed(2)} ${s.unit}`; }; rows[k] = show; show(); i.addEventListener('input', () => { tune[k] = +i.value; show(); }); i.addEventListener('change', () => { apply(); i.blur(); }); }
 { const b = document.createElement('button'); b.id = 'reset'; b.textContent = 'Reset to standard'; b.onclick = () => { Object.assign(tune, defaults()); for (const k in rows) rows[k](); apply(); b.blur(); }; $('rows').append(b); }
 $('fold').onclick = () => { $('panel').classList.toggle('shut'); $('fold').textContent = $('panel').classList.contains('shut') ? 'Sliders' : 'Hide'; $('fold').blur(); };

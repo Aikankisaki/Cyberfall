@@ -65,3 +65,6 @@ Made without asking, newest at the bottom.
 61. **Big drops use left and right only.** The freefall game also steers forward and back; here the runner always moves forward, and down is the dive button.
 62. **Wall runs last 0.8 s instead of 1.5 s.** The owner liked the runner, but still found 1 s a bit long. The first wall gap is now set so that a plain jump falls short at any speed, and it needs a kick; before, a short wall made the gap so small that you could skip the wall.
 63. **Steering in the air is 13 m/s sideways instead of 20, and 20 instead of 26 in the big drops.** Same reason. It has its own slider now. On the roofs it stays 20.
+64. **A kick off a wall carries you 8 m sideways instead of 15,** half as far, so you no longer cross the whole gap. It has its own slider, and the paired walls stand as far apart as a kick can carry you.
+65. **You reach top speed at the finish, not ten seconds before it.** Boosts are 4 m/s instead of 5, close calls give 20 to 60 % of that instead of 30 to 80 %, and speed that came for free (long slopes, falling) is a third of what it was. The sprint has two slope landings now. Sliding down a slope still gives three times as much as running down it.
+66. **Only sliders you moved are remembered,** so a new standard value reaches everyone who never touched that slider.

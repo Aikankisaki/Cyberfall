@@ -8,7 +8,8 @@ export const SLIDERS = {
   gravity: { label: 'Gravity', unit: 'm/s²', min: 14, max: 45, step: 0.5, def: 25, note: 'Higher: shorter, snappier jumps.' },
   wall: { label: 'Wall run time', unit: 's', min: 0.4, max: 2, step: 0.05, def: 0.8, note: 'How long a wall holds you.' },
   air: { label: 'Air steering', unit: 'm/s', min: 4, max: 24, step: 0.5, def: 13, note: 'Sideways speed in a jump. Big drops use one and a half times this.' },
-  boost: { label: 'Boost size', unit: 'm/s', min: 0, max: 15, step: 0.5, def: 5, note: 'For landing on a down slope. Close calls give 30 to 80 % of it.' },
+  kick: { label: 'Kick distance', unit: 'm', min: 4, max: 16, step: 0.5, def: 8, note: 'How far a jump off a wall carries you sideways. Paired walls move with it.' },
+  boost: { label: 'Boost size', unit: 'm/s', min: 0, max: 15, step: 0.5, def: 4, note: 'For landing on a down slope. Close calls give 20 to 60 % of it.' },
 };
 export const defaults = () => Object.fromEntries(Object.entries(SLIDERS).map(([k, s]) => [k, s.def]));
 export const R = {
@@ -16,15 +17,16 @@ export const R = {
   steer: 20, weight: 0.1,               // sideways m/s on roofs, and seconds to settle on roofs and in jumps. In the air: the slider
   dropSteer: 1.5, dropWeight: TUNE.weight, fall: TUNE.dive, // in a big drop: times the air steering; the rest straight from the freefall game
   diveFall: 85, dive: 2,                // m/s and times gravity while diving
-  slope: 0.3, slide: 0.55, falling: 1,  // share of gravity a slope turns into speed, the same while sliding, m/s gained per second of falling
+  slope: 0.1, slide: 0.3, falling: 0.3, // share of gravity a slope turns into speed, the same while sliding, m/s gained per second of falling
   coyote: 0.15, buffer: 0.15,           // seconds a jump still works after an edge, and still counts before a landing
   ledge: 1.5, miss: 4,                  // m below an edge that still counts as reaching it, and that counts as a miss
-  reach: 4, kick: 19, kickHold: 0.8, kickPush: 0.4, // wall: catches you from this far (m), sideways m/s of a kick, seconds it carries you, share of the boost it adds
+  reach: 4, kickHold: 0.5, kickPush: 0.3,         // wall: catches you from this far (m), seconds a kick carries you, share of the boost it adds
   kickFrom: 0.2,                        // a kick pressed sooner than this after catching the wall waits until then
-  near: [0.3, 0.5, 0.8],                // share of the boost for Near, Close, Razor
+  near: [0.2, 0.35, 0.6],               // share of the boost for Near, Close, Razor
   bigFall: 20, heavy: 0.85,             // m, and the share of speed kept when that ends on flat ground
   restart: 0.25,                        // seconds from failing to running again
 };
+export const kickV = t => t.kick / (R.kickHold + R.weight); // sideways m/s that carry you that far
 export const jumpV = t => Math.sqrt(2 * t.gravity * t.jump);
 export const airTime = (t, down = 0) => { const v = jumpV(t); return (v + Math.sqrt(Math.max(0, v * v + 2 * t.gravity * down))) / t.gravity; }; // from a jump to landing this much lower
 export const fallen = (t, s, g = t.gravity, top = R.fall) => { const k = top / g; return s < k ? g * s * s / 2 : g * k * k / 2 + top * (s - k); }; // m fallen after s seconds, stepping off an edge

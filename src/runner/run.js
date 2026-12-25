@@ -1,7 +1,7 @@
 // The runner's rules. No drawing and no browser here. Contacts and close calls use the freefall game's own measuring (dist) and steps (NEAR, CHAIN).
 import { TUNE, NEAR, CHAIN, PR } from '../config.js';
 import { dist } from '../sim.js';
-import { DT, TOP, R, jumpV } from './rules.js';
+import { DT, TOP, R, jumpV, kickV } from './rules.js';
 const O = { nx: 0, ny: 0, nz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Run {
   constructor(level, tune) {
@@ -29,7 +29,7 @@ export class Run {
     this.sliding = !!input.dive && this.state === 'run'; if (this.lastT > 0) this.lastT -= DT; if (this.kickT > 0) this.kickT -= DT; if (this.scrapeCd > 0) this.scrapeCd -= DT;
     // jump: from a roof, just after an edge, from a wall, or just after a wall
     if (this.buf > 0 && !early) {
-      if (this.state === 'wall' || this.coyWall > 0) { const s = this.last.side; this.buf = this.coyWall = 0; this.vx = -s * R.kick; this.kickX = this.vx; this.kickT = R.kickHold; this.vy = jumpV(T); this.speed(T.boost * R.kickPush); this.leave(); this.emit('kick', { side: s }); }
+      if (this.state === 'wall' || this.coyWall > 0) { const s = this.last.side; this.buf = this.coyWall = 0; this.vx = -s * kickV(T); this.kickX = this.vx; this.kickT = R.kickHold; this.vy = jumpV(T); this.speed(T.boost * R.kickPush); this.leave(); this.emit('kick', { side: s }); }
       else if (this.state === 'run' || this.coy > 0) { this.buf = this.coy = 0; this.vy = jumpV(T); this.leave(); this.coy = 0; this.emit('jump'); }
     }
     this.coy -= DT; this.coyWall -= DT;
