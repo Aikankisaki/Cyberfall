@@ -45,6 +45,14 @@ rules and movement (`src/runner/`) and the freefall game's `Sim`, `Builder`, `Bo
 - `npm run cycle` (parts to run side by side: `rules`, `same` is it the freefall game step for step, `land`, `ways slow`, `ways fast`, `kicks 0` to `kicks 3` one per wall, `see`, `people 0` to `people 4`, `sliders 1/3` to `sliders 3/3`)
 - `npm run cycle:browser` the real page (parts: `wide`, `tall`, `desk`, `values`, `phones`, `game` the camera beside the real `index.html`)
 
+## One long leap prototype (separate from the game, the runner and the cycle)
+`leap.html`, made from `src/leap/` by `npm run leap:build`: roofs, a 12 s diagonal flight down a canyon, three landings, roofs. The runner's `Run` with one more state, `fly`; it does not use `Sim`.
+It must never change the other three pages or their sources.
+- `src/leap/rules.js` numbers, sliders, `PAY` (the one price list for roofs and flight); `level.js` everything red comes from five makers used in both; `run.js` flight, kicks, landings, `hits()` for both; `view.js`, `pilot.js`, `check.js`, `main.js`, `page.html` as in the others
+- Reads the runner's saved sliders (`lmd.runner3`), saves its own under `lmd.leap`
+- `npm run leap` (parts to run side by side: `rules`, `land` all three landings from everywhere 3 s before, `random`, `touch`, `see wide`, `see tall`, `dense`, `press`, `people 0` to `people 4`, `sliders 1/6` to `sliders 6/6`)
+- `npm run leap:browser` the real page (parts: `wide`, `tall`, `glass`, `keys`, `sliders`, `values`, `phone tall`, `phone wide`)
+
 ## How to test
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom

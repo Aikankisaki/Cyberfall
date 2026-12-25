@@ -29,6 +29,16 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 
 `cycle.html` is another separate test page: about 10 seconds of rooftops, a drop of 1,005 m that takes 14 to 17 seconds, and 10 more seconds of rooftops. The drop is the freefall game's own code: you steer all four ways in a shaft with four walls, and can kick off any of them. **Start at the drop** (or the key F) skips the first rooftops. It uses the slider values you set in the rooftop runner, if both are opened in the same browser from the same place. It changes nothing in the game or the runner.
 
+## One long leap prototype
+
+`leap.html` is a separate test page too: about 12 seconds of rooftops, one diagonal leap of about 12 seconds down a canyon, then more rooftops. The same runner and the same camera all the way. You land on a wide roof (costs speed), a narrow sloped roof (keeps it) or a glass billboard (gives some). Press dive just before touching down for a perfect landing.
+
+- Computer: arrows or WASD steer. In the flight down is steeper and faster, up is shallower and goes further. Space jumps, and kicks off walls in the flight. **Shift** is dive.
+- Phone: drag to steer, buttons JUMP and DIVE. DIVE lights up in the moment that counts.
+- F starts at the leap, G practises landings, T shows the sliders.
+
+It uses the slider values you set in the rooftop runner, and changes nothing in the other pages.
+
 ## To do: try tilt on a phone
 
 1. Open https://aikankisaki.github.io/Cyberfall/ on the phone. Tilt needs this https link; a file opened on the phone will not do.

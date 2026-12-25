@@ -90,3 +90,15 @@ Made without asking, newest at the bottom.
 86. **The curve gives speed by the runner's own slope rule,** so the last roofs still take about 11 s although the fall is slower than before.
 87. **Left out from the game: points, glass, holograms, gold gates, wall-run rewards and the guide rings on the safe line.** Grey and red only, no wall running, as asked. The rings were tried and crowded the picture. The target ring stays.
 88. **Red blocks have dark edges and fade with distance** here, because plain red blocks behind each other looked like one.
+89. **One long leap (`leap.html`) is a fourth separate page.** The flight is a new state in the runner's own movement, not the freefall game's `Sim`: that is what makes one hit test, one list of obstacles and one price list for roofs and flight possible. Speed, steering, near-miss distances, sounds and lens effects still come from the freefall game's numbers.
+90. **The canyon has a top and a bottom.** More than 22 m above or below the middle line the angle flattens out, whatever you press. It is the only thing that limits your steering, and it is why nobody can miss the landing. Sideways nothing ever steers for you.
+91. **The wide roof fills the whole canyon.** The other two stand on it, left and right. Doing nothing lands you on the wide one.
+92. **No press at all is an ordinary landing,** not a stumble. Only a badly timed press stumbles: 0.9 to 0.22 s before touching down, or up to 0.14 s after. The last 0.22 s are perfect. Pressing over and over counts as too early.
+93. **In the flight the down arrow only steers.** Dive is Shift, or the DIVE button. Otherwise steering steeper would ruin the landing. Pressing the arrow anew in the last moment counts too, holding it never does harm.
+94. **The perfect-landing boost also works after ordinary jumps,** because the rules are to be the same everywhere. There a bad press costs nothing, since dive is also a dive.
+95. **Wings are gone from the flight.** Steering up is what slows you down now.
+96. **A crash in the flight goes back to the edge,** as in the merged prototype; a crash after landing goes back to the landing. In the first 0.5 s after touching down red only makes you stumble.
+97. **Holding up or down all the way was a way around every obstacle.** Four rows now reach the top and bottom of the canyon, and no straight flight gets through.
+98. **Red above the runner thins out close to the camera.** The camera flies behind and above, so for a tenth of a second a beam you had just passed under filled the whole picture.
+99. **Added without being asked:** a ring that closes in on the spot where you will land and turns mint while a press is perfect, and a button to practise landings. Without them the timing could not be learned from one landing every 40 seconds.
+100. **The next obstacle comes 1.5 s after landing for an ordinary player,** 1.1 s at the fastest speed and 1.9 s at the slowest: it stands still, the players do not.

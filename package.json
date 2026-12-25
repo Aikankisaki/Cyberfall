@@ -16,6 +16,9 @@
     "cycle:build": "node build-cycle.mjs",
     "cycle": "node tests/cycle.mjs",
     "cycle:browser": "node tests/cycle-browser.mjs",
+    "leap:build": "node build-leap.mjs",
+    "leap": "node tests/leap.mjs",
+    "leap:browser": "node tests/leap-browser.mjs",
     "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run rewards && npm run browser && node tests/pages.mjs"
   }
 }
