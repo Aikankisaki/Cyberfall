@@ -10,18 +10,19 @@ import { makeLevel } from './level.js';
 import { Run } from './run.js';
 import { View } from './view.js';
 import { DT, SLIDERS, defaults } from './rules.js';
+import { checkLevel, SPEEDS } from './check.js';
 
 const $ = id => document.getElementById(id), KEY = 'lmd.runner3', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
-const tune = defaults(); { let s = load(KEY, null); if (!s) { s = load('lmd.runner2', {}); const was = { run: 40, jump: 4, gravity: 25, wall: 0.8, air: 13 }; delete s.boost; for (const k in was) if (s[k] === was[k]) delete s[k]; } /* sliders you moved in the version before carry over, except the boost, which was measured anew */ for (const k in tune) if (Number.isFinite(s[k])) tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; /* private mode */ } };
+const tune = defaults(), mine = new Set(); let locked = false; { let s = load(KEY, null); if (!s) { s = load('lmd.runner2', {}); const was = { run: 40, jump: 4, gravity: 25, wall: 0.8, air: 13 }; delete s.boost; for (const k in was) if (s[k] === was[k]) delete s[k]; } /* sliders you moved in the version before carry over, except the boost, which was measured anew */ locked = s.locked === true; for (const k in tune) if (Number.isFinite(s[k])) mine.add(k), tune[k] = Math.max(SLIDERS[k].min, Math.min(SLIDERS[k].max, s[k])); }
 
 // ---- controls
 const keys = new Set(), touch = { id: null, x0: 0, x: 0 }, hold = { jump: false, dive: false };
 const touching = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) touching();
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
-  if (!$('card').hidden) { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR') { e.preventDefault(); begin(); } return; }
-  if (e.code === 'KeyR') return begin(); if (e.code === 'KeyT') return $('fold').click(); if (e.code === 'KeyM') return $('mute').click(); keys.add(e.code);
+  if (e.target.id === 'text') return; if (e.code === 'KeyT') return $('fold').click(); if (!$('card').hidden) { if (e.target.closest?.('#panel') && e.code !== 'KeyR') return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR') { e.preventDefault(); begin(); } return; }
+  if (e.code === 'KeyR') return begin(); if (e.code === 'KeyM') return $('mute').click(); keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); hold.jump = hold.dive = false; touch.id = null; });
 $('c').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; touching(); if (touch.id === null) Object.assign(touch, { id: e.pointerId, x0: e.clientX, x: e.clientX }); });
@@ -135,13 +136,35 @@ function draw(dt) {
   $('time').textContent = run.time.toFixed(1); $('speed').firstChild.textContent = Math.round(run.v); sayT -= dt; $('combo').style.opacity = Math.max(0, Math.min(1, sayT / 0.3)); $('bar').style.transform = `scaleX(${Math.max(0, Math.min(1, run.f / L.finish))})`;
 }
 
-// ---- sliders, hidden until asked for. Letting go of one re-spaces the roofs for the new numbers and puts you back at the last checkpoint
-const rows = {}, apply = () => { const std = defaults(); keep(KEY, Object.fromEntries(Object.entries(tune).filter(([k, v]) => v !== std[k]))); /* only what you changed, so new standards arrive */ build(); run.level = L; run.cp = Math.min(run.cp, L.cps.length - 1); run.done = new Uint8Array(L.reds.length); run.place(L.cps[run.cp]); run.held = true; mark(); view.reset(run); };
-for (const [k, s] of Object.entries(SLIDERS)) { const l = document.createElement('label'); l.innerHTML = `<span>${s.label}<output></output></span><input type="range" id="s-${k}" min="${s.min}" max="${s.max}" step="${s.step}"><small>${s.note}</small>`; $('rows').append(l); const i = l.querySelector('input'), show = () => { i.value = tune[k]; l.querySelector('output').textContent = `${+tune[k].toFixed(2)} ${s.unit}`; }; rows[k] = show; show(); i.addEventListener('input', () => { tune[k] = +i.value; show(); }); i.addEventListener('change', () => { apply(); i.blur(); }); }
-{ const b = document.createElement('button'); b.id = 'reset'; b.textContent = 'Reset to standard'; b.onclick = () => { Object.assign(tune, defaults()); for (const k in rows) rows[k](); apply(); b.blur(); }; $('rows').append(b); }
+// ---- sliders, hidden until asked for. Letting go of one re-spaces every gap and landing for the new numbers and puts you back at the last checkpoint
+const rows = {}, SIZE = ['run', 'jump', 'gravity'], checked = { text: '', cls: '', job: null, timer: 0 };
+const save = () => { const o = { locked }; for (const k in tune) if (mine.has(k) || locked && SIZE.includes(k)) o[k] = tune[k]; return keep(KEY, o); }; // what you set yourself or locked; the rest follows the standard
+const apply = () => { save(); build(); run.level = L; run.cp = Math.min(run.cp, L.cps.length - 1); run.done = new Uint8Array(L.reds.length); run.place(L.cps[run.cp]); run.held = true; mark(); view.reset(run); check(); };
+const tell = (text, cls = '') => { checked.text = text; checked.cls = cls; $('check').textContent = text; $('check').className = cls; $('check').hidden = !text; };
+function check() { // locked: play the resized level at the slowest and the fastest speed, a little at a time so the game keeps running
+  clearTimeout(checked.timer); if (!locked) return tell(''); tell('Checking the resized level…'); const job = checkLevel({ ...tune }); let ended = performance.now();
+  const some = () => { const now = performance.now(), until = now + (playing ? Math.max(5, Math.min(40, (now - ended) * 0.3)) : 40); /* playing: a small share of each frame, on slow devices too */ let r; do r = job.next(); while (!r.done && performance.now() < until); ended = performance.now(); if (!r.done) { checked.timer = setTimeout(some, playing ? 12 : 0); return; } const c = r.value, t = c.tightest;
+    if (c.ok) return tell(`Checked. It can be finished at the slowest speed (${c.slow.time.toFixed(1)} s) and the fastest (${c.fast.time.toFixed(1)} s). Tightest: ${t.j.name}, ${t.width.toFixed(2)} s to press.`, 'good');
+    const bad = []; for (const who of ['slow', 'fast']) { const q = c[who]; if (!q.done) bad.push(`it cannot be finished at the ${SPEEDS[who]} speed: ${q.fails[0] ? `${q.fails[0].why}, ${q.fails[0].at}` : 'it takes too long'}`); else if (q.fails.length) bad.push(`at the ${SPEEDS[who]} speed it took a restart: ${q.fails[0].why}, ${q.fails[0].at}`); } for (const p of c.tight) bad.push(`${p.j.name} is too tight at the ${SPEEDS[p.who]} speed (${p.width.toFixed(2)} s to press)`);
+    tell(`Problem: ${bad.slice(0, 3).join('; ')}.`, 'bad'); }; some();
+}
+const lockUi = () => { $('lock').textContent = locked ? 'Unlock' : 'Lock these three'; $('panel').classList.toggle('locked', locked); for (const k of SIZE) $('s-' + k).disabled = locked; $('reset').textContent = locked ? 'Reset the others' : 'Reset to standard'; };
+for (const [k, s] of Object.entries(SLIDERS)) {
+  const l = document.createElement('label'); l.innerHTML = `<span>${s.label}<output></output></span><input type="range" id="s-${k}" min="${s.min}" max="${s.max}" step="${s.step}"><small>${s.note}</small>`; $(SIZE.includes(k) ? 'size' : 'rest').append(l); const i = l.querySelector('input'), show = () => { i.value = tune[k]; l.querySelector('output').textContent = `${+tune[k].toFixed(2)} ${s.unit}`; }; rows[k] = show; show();
+  i.addEventListener('input', () => { tune[k] = +i.value; mine.add(k); show(); save(); }); i.addEventListener('change', () => { apply(); i.blur(); });
+}
+$('lock').onclick = () => { locked = !locked; lockUi(); save(); check(); $('lock').blur(); }; // the level was resized when you let go of the slider, so this does not interrupt the run
+$('reset').onclick = () => { const std = defaults(); for (const k in tune) if (!locked || !SIZE.includes(k)) { tune[k] = std[k]; mine.delete(k); rows[k](); } apply(); $('reset').blur(); };
+const asText = () => ['Rooftop runner settings', ...Object.entries(SLIDERS).map(([k, s]) => `${s.label}: ${+tune[k].toFixed(2)} ${s.unit}${locked && SIZE.includes(k) ? ' (locked)' : ''}${tune[k] === s.def ? '' : ` (standard ${s.def})`}`), ...(checked.text ? [checked.text] : [])].join('\n');
+$('copy').onclick = async () => { // the newer way first, then the old one; if a browser allows neither, show the text to copy by hand
+  const text = asText(), box = $('text'); let done = false; try { await navigator.clipboard.writeText(text); done = true; } catch (e) { /* not allowed here */ }
+  box.value = text; if (!done) { box.hidden = false; box.focus(); box.select(); try { done = document.execCommand('copy'); } catch (e) { /* not allowed either */ } }
+  box.hidden = done; $('copy').textContent = done ? 'Copied' : 'Copy the text below'; if (done) $('copy').blur(); clearTimeout($('copy').t); $('copy').t = setTimeout(() => { $('copy').textContent = 'Copy settings'; }, 1800);
+};
+lockUi(); $('nosave').hidden = save(); if (locked) check();
 $('fold').onclick = () => { $('panel').classList.toggle('shut'); $('fold').textContent = $('panel').classList.contains('shut') ? 'Sliders' : 'Hide'; $('fold').blur(); };
 const muted = () => { $('mute').textContent = snd.muted ? 'Sound off' : 'Sound on'; }; muted(); $('mute').onclick = () => { snd.setMute(!snd.muted); keep(KEY + '.mute', snd.muted); muted(); $('mute').blur(); };
 document.addEventListener('visibilitychange', () => { if (snd.ac) snd.hush(document.hidden || !playing); });
 
-const API = window.__runner = { manual: false, blind: false, get run() { return run; }, get level() { return L; }, get playing() { return playing; }, tune, begin, tick, read, view, cam, info: G.info, snd };
+const API = window.__runner = { manual: false, blind: false, get run() { return run; }, get level() { return L; }, get playing() { return playing; }, get locked() { return locked; }, get checked() { return checked; }, asText, tune, begin, tick, read, view, cam, info: G.info, snd };
 requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000 || 0; last = now; if (API.manual) return; tick(Math.min(0.1, raw)); if (raw < 0.5) { slowT += raw; if (++slowN >= 45) { if (slowT / slowN > 0.024 && tier > 0) { tier--; size(); } slowT = slowN = 0; } } });

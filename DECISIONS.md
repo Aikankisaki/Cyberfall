@@ -68,3 +68,8 @@ Made without asking, newest at the bottom.
 64. **A kick off a wall carries you 8 m sideways instead of 15,** half as far, so you no longer cross the whole gap. It has its own slider, and the paired walls stand as far apart as a kick can carry you.
 65. **You reach top speed at the finish, not ten seconds before it.** Boosts are 4 m/s instead of 5, close calls give 20 to 60 % of that instead of 30 to 80 %, and speed that came for free (long slopes, falling) is a third of what it was. The sprint has two slope landings now. Sliding down a slope still gives three times as much as running down it.
 66. **Only sliders you moved are remembered,** so a new standard value reaches everyone who never touched that slider.
+67. **Sliders resize the level when you let go of them; the lock freezes three of them and checks the result.** Run speed, jump height and gravity stop moving, and the page plays the level at the slowest and the fastest speed a player can have at each place, tries every press early and late, and says what it found. Locking never interrupts a run.
+68. **Slowest means no speed from close calls, fastest means the best close call on every obstacle so far.** Everyone else is in between.
+69. **When the test player hits something in a big drop, the whole drop is searched** for a way down with a metre to spare on both sides. Only if there is none does the check report a problem.
+70. **A flat landing costs speed from 35 m of falling, not 20.** With the jump slider at its highest an ordinary jump off a wall fell 21 m and was punished like a big drop.
+71. **Obstacles are only promised to be visible 1.5 s ahead at the standard sliders.** At others some show 1.3 to 1.5 s ahead at the fastest speed. To be tuned once the owner has settled on numbers.

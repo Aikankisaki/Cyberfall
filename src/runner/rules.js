@@ -23,7 +23,7 @@ export const R = {
   reach: 4, kickHold: 0.5, kickPush: 0.3,         // wall: catches you from this far (m), seconds a kick carries you, share of the boost it adds
   kickFrom: 0.2,                        // a kick pressed sooner than this after catching the wall waits until then
   near: [0.2, 0.35, 0.6],               // share of the boost for Near, Close, Razor
-  bigFall: 20, heavy: 0.85,             // m, and the share of speed kept when that ends on flat ground
+  bigFall: 35, heavy: 0.85,             // m, and the share of speed kept when that ends on flat ground
   restart: 0.25,                        // seconds from failing to running again
 };
 export const kickV = t => t.kick / (R.kickHold + R.weight); // sideways m/s that carry you that far

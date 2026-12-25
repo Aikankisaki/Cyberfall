@@ -1,5 +1,5 @@
-// Plays the rooftop runner. It follows the line drawn in the level, jumps, slides and kicks when a player would, and looks ahead in the big drops.
-import { R, airTime } from '../src/runner/rules.js';
+// A test player. The page uses it to check your settings, the tests to check the level. It follows the line drawn in the level, jumps, slides and kicks when a player would, and looks ahead in the big drops.
+import { R, airTime } from './rules.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lineAt = (L, f) => { const p = L.line; if (f <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (f <= p[i][0]) { const a = p[i - 1], b = p[i]; return a[1] + (b[1] - a[1]) * (f - a[0]) / Math.max(0.01, b[0] - a[0]); } return p.at(-1)[1]; };
 export class Pilot {
@@ -17,7 +17,7 @@ export class Pilot {
     } else if (r.state === 'wall') { const more = L.walls[L.walls.indexOf(r.wall) + 1], k = T.wall * this.kicks + this.slip('w' + r.wall.id + r.fails); if (r.wallT > k || r.f > r.wall.f1 - r.v * 0.12) out.jump = true; tx = r.x; if (more) tx = r.x; }
     else if (r.kickT > 0) tx = r.x;
     else if (r.drop && this.n % 10 === 0) { // big drop: try a few ways ahead, take the clear one nearest the line
-      let best = -1e9; const want = lineAt(L, r.f + r.v * 0.35); const tries = this.wobble ? [-this.wobble, this.wobble] : [0]; /* leave room for your own shaky hand */ for (const x of [want, r.x, -20, -14, -8, -3, 3, 8, 14, 20]) { let bad = 0; for (const w of tries) { const c = r.clone(); let n = 0; for (; n < 170 && c.state === 'air'; n++) c.step({ x: clamp((x + w - c.x) / 3, -1, 1), jump: false, dive: false }); if (c.state === 'fail') bad += n - 1000; } const s = bad - Math.abs(x - want) - Math.abs(x - r.x) * 0.3; if (s > best) { best = s; this.tx = x; } }
+      let best = -1e9; const want = lineAt(L, r.f + r.v * 0.35); const tries = this.wobble ? [-this.wobble, this.wobble] : [0]; /* leave room for your own shaky hand */ for (const x of [want, r.x, -22, -18, -14, -10, -6, -2, 2, 6, 10, 14, 18, 22]) { let bad = 0; for (const w of tries) { const c = r.clone(); let n = 0; for (; n < 170 && c.state === 'air'; n++) c.step({ x: clamp((x + w - c.x) / 3, -1, 1), jump: false, dive: false }); if (c.state === 'fail') bad += n - 1000; } const s = bad - Math.abs(x - want) - Math.abs(x - r.x) * 0.3; if (s > best) { best = s; this.tx = x; } }
     }
     if (r.drop && this.tx !== null) tx = this.tx + this.off; else this.tx = null;
     out.x = clamp((tx - r.x) / 2.5, -1, 1); if (r.state === 'air' && !r.drop && this.edgeDive) out.dive = true;

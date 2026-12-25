@@ -1,6 +1,6 @@
 // The rooftop runner's rules and level, without a browser: finished from start to end, how much time every jump leaves, what can be seen, sliders.
-import { makeLevel } from '../src/runner/level.js'; import { Run } from '../src/runner/run.js'; import { View, MAX_ROLL } from '../src/runner/view.js'; import { DT, R, TOP, SLIDERS, defaults } from '../src/runner/rules.js'; import { Pilot, play } from './runner-pilot.mjs';
-import { dist } from '../src/sim.js';
+import { makeLevel } from '../src/runner/level.js'; import { Run } from '../src/runner/run.js'; import { View, MAX_ROLL } from '../src/runner/view.js'; import { DT, R, TOP, SLIDERS, defaults } from '../src/runner/rules.js'; import { Pilot, play } from '../src/runner/pilot.js';
+import { checkLevel, finish, playAt, TIGHT } from '../src/runner/check.js'; import { dist } from '../src/sim.js';
 const part = process.argv[2] || 'all', on = p => part === 'all' || part === p; let bad = 0; const ok = (p, t) => { console.log(`${p ? 'PASS' : 'FAIL'} ${t}`); if (!p) bad++; return p; }, T = defaults(), L = makeLevel(T), fresh = (l = L, t = T) => { const r = new Run(l, t); r.held = false; return r; };
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // ---- start to end
@@ -9,23 +9,22 @@ ok(a.time > 40 && a.time < 50, 'that is about 45 seconds'); for (const [i, e] of
 { const from = L.marks.at(-1)[0], sprint = log.filter(e => e.at > from), gifts = sprint.filter(e => e.type === 'near' || e.kind === 'boost'), v0 = sprint[0].v; ok(v0 < 80 && gifts.length >= 4 && gifts.slice(0, -1).every(e => e.v < TOP - 1) && a.v > v0 + 8, `final sprint: starts at ${v0.toFixed(0)} m/s, ${gifts.length} boosts, all of them count, ends at ${gifts.at(-1).v.toFixed(0)}`); }
 { const w = log.filter(e => ['wall', 'kick', 'land'].includes(e.type)).map(e => e.type).join(' '); ok(/land wall kick land/.test(w) && /land wall kick wall kick land/.test(w), 'one wall run, later two linked by a kick'); }
 for (const c of L.cps) { const r = fresh(); r.cp = L.cps.indexOf(c); r.place(c); const from = r.time; play(r, { until: x => x.f > c.f + r.v * 6 || x.time - from > 9, fails: 0 }); ok(!r.fails, `from checkpoint "${c.name}" at ${c.v.toFixed(0)} m/s: the next six seconds work`); }
-// ---- how long the player has for each press: every moment tried, at the slowest and the fastest speed anyone can have there
-const wide = {};
-function window_(j, v) {
-  const r = fresh(); let n = 0; play(r, { until: x => x.f > j.f - Math.max(v, r.v) * (j.kind === 'kick' ? 0.3 : 1.3) - 5 }); r.v = v; const good = [];
-  const W = L.walls, last = j.kind === 'kick' ? 0 : 1; if (j.kind === 'kick') play(r, { until: x => x.wall === W[j.wall] });
-  const span = j.kind === 'kick' ? [0, T.wall + 0.25] : [-1.1, 0.35];
-  for (let s = span[0]; s <= span[1]; s += 1 / 60) {
-    const c = r.clone(); let clock = -1; if (j.kind !== 'kick' && c.f + s * 0 > j.f + s * v) { continue; }
-    const force = (x, o) => { const reach = j.kind === 'kick' ? (clock >= 0 || x.wallT >= s || x.state !== 'wall' && n++ > 1e9) : x.f >= j.f + s * v; if (j.kind === 'bar') { o.jump = false; o.dive = reach && x.f < j.f + v * 0.1 + 6; return o; } if (clock < 0) { o.jump = false; if (reach) { clock = 0; o.jump = true; } } else { clock++; if (clock < 6) o.jump = true; else if (x.state !== 'wall' && x.f < j.f + (j.len || 0)) o.jump = false; } return o; }; // one press only
-    if (j.kind === 'kick') { // press by the clock, also after the wall has let go
-      const p = new Pilot(c, {}); let t = 0, pressed = false; while (c.state !== 'fail' && c.state !== 'done' && t < 4.5 && !(pressed && c.state === 'run')) { const o = p.step(); if (!pressed) { o.jump = t >= s; pressed = o.jump; if (!pressed && c.state !== 'wall') o.x = 0; } c.step(o); t += DT; c.events.length = 0; } if (c.state === 'run' && c.f > j.end) good.push(s); continue; }
-    play(c, { force, fails: 0, until: x => (j.kind === 'gap' ? x.f > j.f + j.len + 1 && x.state === 'run' : j.kind === 'wall' ? x.f > j.f + j.len && x.state === 'run' : x.f > j.f + 6 && x.state === 'run') || x.f > j.f + 700 }); if (!c.fails) good.push(s);
-  }
-  let best = 0, len = 0, from = 0, at = 0; good.forEach((g, i) => { len = i && g - good[i - 1] < 0.02 ? len + 1 : 1; if (len > best) { best = len; at = g; } }); return { width: best / 60, to: at, from: at - (best - 1) / 60 };
+// ---- how long the player has for each press: every moment tried, at the slowest and the fastest speed anyone can have there. The page does the same when you lock the sliders
+if (on('time')) {
+  const c = finish(checkLevel(T, 1 / 60)), of = (j, who) => c.presses.find(p => p.j === j && p.who === who), show = w => `${w.v.toFixed(0)} m/s: ${w.width.toFixed(2)} (${w.from.toFixed(2)} to ${w.to.toFixed(2)})`;
+  console.log('\n  time to press, in seconds (0.25 or less is tight)      slowest speed there        fastest speed there');
+  for (const j of c.level.jumps) { const s = of(j, 'slow'), f = of(j, 'fast'); console.log(`  ${j.name.padEnd(28)}${(j.len ? `${j.len.toFixed(0)} m` : '').padEnd(7)}${(j.reach ? `jump reaches ${j.reach.toFixed(0)} m` : '').padEnd(21)}${show(s).padEnd(34)}${show(f)}`); ok(s.width > TIGHT && f.width > TIGHT, `${j.name}: more than ${TIGHT} s`); }
+  ok(c.ok, `finished at the slowest speed (${c.slow.time.toFixed(1)} s) and at the fastest (${c.fast.time.toFixed(1)} s), no restarts`); const off = Math.max(...c.presses.map(p => p.who === 'slow' ? p.plan - p.v : Math.abs(p.plan - p.v))); ok(off < 2, `the level is measured for the speeds players really have (at most ${off.toFixed(1)} m/s off)`);
 }
-if (on('time')) console.log('\n  time to press, in seconds (0.25 or less is tight)      slowest speed there        fastest speed there');
-if (on('time')) for (const j of L.jumps) { const s = window_(j, j.v), f = window_(j, j.vf), show = w => `${w.width.toFixed(2)} (${w.from.toFixed(2)} to ${w.to.toFixed(2)})`; wide[j.name] = [s.width, f.width]; console.log(`  ${j.name.padEnd(28)}${j.len ? `${j.len.toFixed(0)} m`.padEnd(7) : '       '}${j.reach ? `jump reaches ${j.reach.toFixed(0)} m`.padEnd(21) : ''.padEnd(21)}${`${j.v.toFixed(0)} m/s: ${show(s)}`.padEnd(34)}${j.vf.toFixed(0)} m/s: ${show(f)}`); ok(s.width > 0.25 && f.width > 0.25, `${j.name}: more than 0.25 s`); }
+if (on('time')) { // the check has to be able to say no
+  const at = (breakIt, who) => { const L = makeLevel(T); breakIt(L); return finish(playAt(L, T, who)); };
+  for (const who of ['slow', 'fast']) {
+    const a = at(L => { const s = L.reds.find(c => c.kind === 'sign'); s.x = 0; s.hx = 60; }, who); ok(!a.done && a.fails[0]?.at === 'big drop 1', `a drop closed from side to side is reported (${who}): ${a.fails[0]?.why}, ${a.fails[0]?.at}`);
+    const b = at(L => { const g = L.jumps.find(j => j.name === 'gap 6'), i = L.roofs.findIndex(r => r.f0 > g.f); L.roofs[i].f0 += g.reach * 1.2; }, who); ok(!b.done && b.fails[0]?.at === 'gap 6', `a gap too wide to jump is reported (${who}): ${b.fails[0]?.why}, ${b.fails[0]?.at}`);
+  }
+}
+// ---- the three sliders that change every gap: slowest, middle and highest together, each at the slowest and fastest speed. "sizes 2/4" does the second quarter
+if (part.startsWith('sizes') || part === 'all') { const [me, of] = (process.argv[3] || '1/1').split('/').map(Number); let i = 0; for (const run of [25, 40, 60]) for (const jump of [2.5, 4, 6, 8]) for (const gravity of [14, 25, 45]) { if (i++ % of !== me - 1) continue; const c = finish(checkLevel({ ...T, run, jump, gravity })), t = c.tightest; ok(c.ok, `run ${run}, jump ${jump}, gravity ${gravity}: slowest ${c.slow.time.toFixed(1)} s, fastest ${c.fast.time.toFixed(1)} s, tightest ${t.width.toFixed(2)} s (${t.j.name})${c.ok ? '' : ' ' + JSON.stringify([c.slow.fails, c.fast.fails, c.tight.map(p => p.j.name)])}`); } }
 // ---- what can be seen 1.5 s ahead, from the real camera, on ordinary and fast runs
 function seen(speed, aspect) {
   const r = fresh(), p = new Pilot(r), V = new View(), pics = [], pass = new Map(); let roll = 0, horizon = true; V.reset(r);

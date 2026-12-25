@@ -5,7 +5,7 @@ import { DT, TOP, R, jumpV, kickV } from './rules.js';
 const O = { nx: 0, ny: 0, nz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export class Run {
   constructor(level, tune) {
-    this.level = level; this.tune = tune; this.t = 0; this.time = 0; this.fails = 0; this.events = []; this.cp = 0; this.held = true; this.best = 0; this.nears = 0; this.boosts = 0;
+    this.level = level; this.tune = tune; this.t = 0; this.time = 0; this.fails = 0; this.events = []; this.cp = 0; this.held = true; this.best = 0; this.nears = 0; this.boosts = 0; this.gifts = 1; /* 0: close calls add no speed, for checking the slowest player */
     this.done = new Uint8Array(level.reds.length); this.place(level.cps[0]);
   }
   clone() { const c = Object.assign(Object.create(Run.prototype), this); c.done = this.done.slice(); c.close = new Map(this.close); c.events = []; return c; }
@@ -92,7 +92,7 @@ export class Run {
     }
     for (const [id, n] of this.close) { // passed something close: the same steps, chain and one-gap rule as in the freefall game
       if (-n.c.z > this.f - 1.5) continue; this.close.delete(id); this.done[id] = 1; const q = clamp(1 - (n.d - PR) / TUNE.skim, 0, 1), tier = q >= NEAR[2][0] ? 2 : q >= NEAR[1][0] ? 1 : q >= NEAR[0][0] ? 0 : -1; if (tier < 0) continue;
-      const again = this.time - this.nearAt < 0.22; if (again && tier <= this.nearTier) continue; const dv = this.tune.boost * (R.near[tier] - (again ? R.near[this.nearTier] : 0));
+      const again = this.time - this.nearAt < 0.22; if (again && tier <= this.nearTier) continue; const dv = this.gifts * this.tune.boost * (R.near[tier] - (again ? R.near[this.nearTier] : 0));
       if (!again) { this.chain = this.chainT > 0 ? this.chain + 1 : 1; this.nears++; } else this.chain = Math.max(1, this.chain); /* a scrape may just have ended the chain */ this.chainT = CHAIN.time; this.nearAt = this.time; this.nearTier = tier; this.speed(dv); this.emit('near', { side: n.side, sideZ: 0, q, tier, chain: this.chain, dv });
     }
     if (this.chainT > 0 && (this.chainT -= DT) <= 0) this.chain = 0;
