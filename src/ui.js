@@ -1,11 +1,11 @@
 // Title, menus, in-dive display, options and the tuning panel. Plain HTML over the canvas.
-import { TUNE } from './config.js';
+import { TUNE, NEAR } from './config.js';
 import { getLevel } from './levels.js';
 import { TILT } from './input.js';
 export const DIVES = [
-  { name: 'Crown', note: 'Clean towers above the clouds, at dawn.', parcel: 'One live orchid. Keep upright.', stars: [16000, 34000] },
-  { name: 'Neon Market', note: 'Signs, bridges and traffic that will not stop.', parcel: 'Forty dumplings, still hot.', stars: [16000, 34000] },
-  { name: 'Undercity', note: 'Pipes, fans, steam and flooded streets.', parcel: 'A pump valve. They are waiting.', stars: [18000, 38000] },
+  { name: 'Crown', note: 'Clean towers above the clouds, at dawn.', parcel: 'One live orchid. Keep upright.', stars: [20000, 48000] },
+  { name: 'Neon Market', note: 'Signs, bridges and traffic that will not stop.', parcel: 'Forty dumplings, still hot.', stars: [22000, 50000] },
+  { name: 'Undercity', note: 'Pipes, fans, steam and flooded streets.', parcel: 'A pump valve. They are waiting.', stars: [20000, 60000] },
 ];
 const SLIDERS = [['dive', 'Fall speed', 40, 85], ['boost', 'Slipstream extra speed', 0, 0.7], ['steer', 'Steering strength', 14, 40], ['weight', 'Steering weight', 0.03, 0.4], ['wing', 'Speed with wings open', 18, 45], ['wingSteer', 'Turning with wings open', 18, 48], ['skim', 'How close counts as skimming', 1.5, 7], ['view', 'View width', 55, 100], ['viewSpeed', 'View widens with speed', 0, 40], ['bank', 'Lean into turns', 0, 2], ['look', 'Look where you steer', 0, 1], ['shake', 'Shake', 0, 2.5]];
 const $ = (s, r = document) => r.querySelector(s), fmt = n => Math.round(n).toLocaleString('en-US');
@@ -18,7 +18,7 @@ export class Ui {
 <div id="hud" hidden>
   <div class="tl"><div id="score">0</div><div class="slip"><b id="mult">x1.0</b><span><i id="bar"></i></span></div></div>
   <div class="track"><i id="prog"></i><em id="pct"></em></div>
-  <div id="speed"></div><div id="arrow"></div><div id="pops"></div><div id="hint"></div><div id="banner"></div><div id="place"></div>
+  <div id="speed"></div><div id="arrow"></div><div id="pops"></div><div id="low"><div id="combo"></div><div id="hint"></div></div><div id="banner"></div><div id="place"></div>
   <button id="wingb">WINGS</button>
   <div class="tr"><button id="b-tune" title="Tuning (T)" aria-label="Tuning"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2"><path d="M2 5h16M2 10h16M2 15h16"/><g fill="#fff"><circle cx="7" cy="5" r="2"/><circle cx="13" cy="10" r="2"/><circle cx="6" cy="15" r="2"/></g></svg></button><button id="b-mute" title="Sound (M)" aria-label="Sound"></button><button id="b-pause" title="Pause (Esc)" aria-label="Pause"><s></s></button></div>
 </div>
@@ -83,14 +83,19 @@ export class Ui {
   pop(text, cls, pts) { const p = document.createElement('div'); p.className = cls; p.innerHTML = `${text}${pts ? `<b>+${fmt(pts)}</b>` : ''}`; const h = this.el.pops; h.prepend(p); while (h.children.length > 3) h.lastChild.remove(); p.age = 0; }
   event(e) {
     if (e.type === 'thread') this.pop('Threaded', 'gold', e.pts); if (e.type === 'smash') this.pop(e.kind === 'glass' ? 'Glass' : 'Hologram', 'ice', e.pts);
-    if (e.type === 'near' && e.q > 0.55) this.pop('Close', 'mint', e.pts); if (e.type === 'scrape') this.pop('Scraped', 'dull'); if (e.type === 'clip') this.pop('Clipped the gate', 'dull'); if (e.type === 'surge') this.pop('Slipstream', 'surge');
+    if (e.type === 'near') this.combo(`${NEAR[e.tier][3]}${e.chain > 1 ? `<i>${e.chain} in a row</i>` : ''}`, e.pts, 't' + e.tier, 1.1); if (e.type === 'wall') this.combo(`${e.full ? 'Full wall run' : 'Wall run'}<i>${e.full ? 'now switch walls' : Math.round(e.m) + ' m'}</i>`, e.pts, 't2', e.full ? 1.8 : 1.3); if (e.type === 'lost') this.combo('Wall run lost', 0, 'lost', 0.9);
+    if (e.type === 'scrape') this.pop('Scraped', 'dull'); if (e.type === 'clip') this.pop('Clipped the gate', 'dull'); if (e.type === 'surge') this.pop('Slipstream', 'surge');
     if (e.type === 'crash' && e.idle && !e.why) { this.said.idle = 0; this.hint('idle', this.steerText + ' to get past', 5); }
     if (e.type === 'crash') { this.pop(e.why === 'fast' ? 'Too fast. Open your wings to land' : e.why === 'miss' ? 'Missed the pad' : 'Crashed', 'white'); }
     if (e.type === 'land') this.pop('Delivered', 'white', e.pts);
   }
+  combo(t, pts, cls, hold) { const c = this.el.combo; c.innerHTML = `${t}${pts ? `<b>+${fmt(pts)}</b>` : ''}`; c.className = cls; this.comT = hold; this.comA = 0; }
   hint(k, t, dur = 3.6) { if (this.said[k]) return; this.said[k] = 1; this.el.hint.textContent = t; this.hintT = dur; }
   hud(s, dt) {
     for (const p of [...this.el.pops.children]) { p.age += dt; if (p.age > 1.1) { p.remove(); continue; } const a = p.age; p.style.opacity = a < 0.1 ? a * 10 : a > 0.75 ? (1.1 - a) / 0.35 : 1; p.style.transform = `scale(${this.G.opts.calm ? 1 : 1 + 0.35 * Math.max(0, 1 - a / 0.12)})`; }
+    { const c = this.el.combo, w = s.wall, live = w.t > 0.5 && s.state === 'dive'; this.comT = (this.comT || 0) - dt; this.comA = (this.comA || 0) + dt; // near misses and wall runs, under the middle of the view
+      if (this.comT <= 0 && live) { const t = `Wall ${'x' + s.wallStep.toFixed(1)}<b>${fmt(Math.floor(w.pot / 10) * 10)}</b>`; if (t !== this.comW) { this.comW = t; c.innerHTML = t; c.className = 'live'; } } else this.comW = '';
+      const o = this.comT > 0 ? Math.min(1, this.comT * 5) : live ? 0.95 : 0; c.style.opacity = o; c.style.transform = `scale(${this.G.opts.calm || this.comT <= 0 ? 1 : 1 + 0.4 * Math.max(0, 1 - this.comA / 0.13)})`; }
     if (this.banT < 2) { this.banT += dt; const a = this.banT; this.el.banner.style.opacity = Math.max(0, Math.min(1, a * 4, (1.9 - a) * 2.5)); }
     for (const [d, n] of s.level.places) if (s.depth > d && s.depth < d + 60 && !this.said[n]) { this.said[n] = 1; this.el.place.textContent = n; this.plT = 0; } if (this.plT < 2.6) { this.plT += dt; const a = this.plT; this.el.place.style.opacity = Math.max(0, Math.min(1, a * 4, (2.5 - a) * 2)); }
     const E = this.el, L = this.last, set = (k, v, f) => { if (L[k] !== v) { L[k] = v; f(v); } }, G = this.G, dep = s.level.depth, left = dep - s.depth, mode = G.input.mode;
@@ -101,15 +106,15 @@ export class Ui {
     const aim = G.aim, dx = aim ? aim[1] - s.x : 0, dz = aim ? aim[2] - s.z : 0, vw = G.fx.view, h = aim ? Math.max(12, aim[0] - s.depth) : 1, far = aim && vw && s.state === 'dive' && !G.fx.onScreen(s, aim, 0.95);
     set('ar', far ? Math.round(Math.atan2(dz / h - vw.z, dx / h - vw.x) * 57.3 / 3) * 3 : null, v => { E.arrow.style.opacity = v === null ? 0 : 1; if (v !== null) E.arrow.style.transform = `translate(-50%,-50%) rotate(${v}deg) translateX(min(24vw,24vh))`; });
     const steer = mode === 'tilt' ? 'Tilt to steer' : mode === 'touch' || G.input.touched || matchMedia('(pointer:coarse)').matches ? 'Drag a finger to steer' : 'Steer with the mouse or arrow keys', hold = mode === 'tilt' ? 'Touch and hold' : mode === 'touch' || G.input.touched ? 'Hold WINGS' : 'Hold space';
-    this.steerText = steer; const run = s.level.runs[0]; if (this.teach) { if (s.time > 0.2) this.hint('a', steer + ' through the mint rings', 3.2); if (s.depth > 215) this.hint('b', hold + ' to open wings: slower, sharper turns', 3.2); if (s.depth > 430) this.hint('c', 'Red edges are hazards', 2.6); if (s.depth > run.d0 - 70) this.hint('r', 'Stay close to the marked wall. That builds Slipstream'); if (s.depth > run.d1 + 160) this.hint('d', 'Thread the gold gates. Smash glass and holograms'); }
+    this.steerText = steer; const run = s.level.runs[0]; if (this.teach) { if (s.time > 0.2) this.hint('a', steer + ' through the mint rings', 3.2); if (s.depth > 215) this.hint('b', hold + ' to open wings: slower, sharper turns', 3.2); if (s.depth > 430) this.hint('c', 'Red edges are hazards', 2.6); if (s.depth > run.d0 - 70) this.hint('r', 'Hug the marked wall. The points grow until you leave it'); if (s.depth > run.d1 + 160) this.hint('d', 'Near misses in a row pay more. Touch nothing'); if (s.depth > run.d1 + 480) this.hint('e', 'Thread the gold gates. Smash glass and holograms'); }
     const land = left < 260 && left > 4 && s.state === 'dive' && s.w < 0.5; set('ld', land, v => { E.hint.classList.toggle('land', v); if (v) { E.hint.textContent = hold + ' to land on the white pad'; this.hintT = 9; } else if (left < 260) this.hintT = 0; });
-    if (this.hintT > 0) this.hintT -= dt; set('ho', this.hintT > 0, v => E.hint.classList.toggle('show', v));
+    if (this.hintT > 0) this.hintT -= dt; set('ho', this.hintT > 0, v => { E.hint.classList.toggle('show', v); });
   }
   preview() { if (this.cur !== 'options') return; const t = this.G.input.tilt, i = $('.dot i'); if (t.g && t.n) { this.G.input.read(1 / 60); const o = this.G.input.steerTilt(); i.style.transform = `translate(${o[0] * 16}px,${o[1] * 16}px)`; $('.dot').classList.add('on'); } }
   results(s) {
     const i = this.G.level, d = DIVES[i], n = 1 + (s.score >= d.stars[0]) + (s.score >= d.stars[1]), best = this.best(), st = this.stars(), rec = s.score > best[i]; if (!this.G.bot || this.G.manual) { best[i] = Math.max(best[i], Math.round(s.score)); st[i] = Math.max(st[i], n); this.G.store.set('best', best); this.G.store.set('stars', st); }
     const row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, p = s.parts;
-    $('.slipcard').innerHTML = `<small>Delivered in ${s.time.toFixed(1)} s</small><strong>${d.name}</strong>${starRow(n)}<div class="tot">${fmt(s.score)}${rec ? '<em>New best</em>' : ''}</div><dl>${row('Falling', fmt(p.depth))}${row('Skimming', fmt(p.skim))}${row(`Smashed ${s.counts.smash}`, fmt(p.smash))}${row(`Gaps threaded ${s.counts.thread}`, fmt(p.thread))}${row('Landing', fmt(p.land))}${row('Crashes', s.crashes)}</dl><p>${n < 3 ? `${n + 1} stars at ${fmt(d.stars[n - 1])}. Fly closer to walls and thread the gold gates.` : 'Three stars. The city has nothing left to teach you here.'}</p>`;
+    $('.slipcard').innerHTML = `<small>Delivered in ${s.time.toFixed(1)} s</small><strong>${d.name}</strong>${starRow(n)}<div class="tot">${fmt(s.score)}${rec ? '<em>New best</em>' : ''}</div><dl>${row('Falling', fmt(p.depth))}${row('Wall runs and skimming', fmt(p.skim))}${row(`Near misses ${s.counts.near}${s.bestChain > 2 ? `, best ${s.bestChain} in a row` : ''}`, fmt(p.near))}${row(`Smashed ${s.counts.smash}`, fmt(p.smash))}${row(`Gaps threaded ${s.counts.thread}`, fmt(p.thread))}${row('Landing', fmt(p.land))}${row('Crashes', s.crashes)}</dl><p>${n < 3 ? `${n + 1} stars at ${fmt(d.stars[n - 1])}. Hug the walls, slip past red edges, and thread the gold gates.` : 'Three stars. The city has nothing left to teach you here.'}</p>`;
     this.el['r-next'].textContent = i < 2 ? 'Next dive' : 'Finish'; this.G.snd.hush(false); this.show('results');
   }
 }

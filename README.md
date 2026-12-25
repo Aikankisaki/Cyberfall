@@ -16,6 +16,8 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 
 - Mint marks the safe line. Aim for the mint ring; an arrow points to it when it is out of view.
 - Red-orange is always a hazard.
+- **Near misses** pay by how close you were: Near, Close, Razor. Several in a row pay more and more; touching something ends the row.
+- **Wall runs**: fall right beside a wall and points pile up, faster the longer you stay. Move away to collect them, hit something and they are gone. One wall pays for 260 m at most, then find another.
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
@@ -58,10 +60,15 @@ npm test
 
 Independent critics judged still pictures: is every hazard, and the way to go, clear within half a second?
 
-- The ten fixed moments per dive passed 30 of 30. The game was tuned while looking at those moments, so that number is flattering.
-- Thirty other moments, never used for tuning, passed 27 of 30 on the final version. Expect a confusing instant now and then. In all three misses the hazards were clear but the ring was not:
-  - Neon Market, careful, 37 s: the ring sits on the lower bar of a red frame, so over or under is unclear.
-  - Undercity, careful, 25 s: the ring overlaps a round cyan sign, next to a half-hidden gold ring.
-  - Undercity, risky, 56 s: the ring sits on the red frame of a fan.
-- Close calls the critics still passed: thin gold marks beside red-orange edges, and holograms with a hazard behind them.
+- Ten fixed moments per dive: 28 of 30 pictures passed. Thirty other moments, never used for tuning: 26 of 30. The version before near misses and wall runs scored 30 and 27, so the pictures are about as clear as before, not clearer.
+- The target ring itself is measured over whole dives: it now has red behind it 6% of the time (was 13%), lies flat on a wall 6% (was 26%), and sits on a hologram or gold gate 2.5% (was 3.5%).
+- What the critics still missed on the final version:
+  - Crown, careful, 10 s, and Crown, risky, 9 s: far-away red shows through the middle of the ring.
+  - Neon Market, careful, 34 s: the ring covers part of a red bar.
+  - Crown, risky, 28 s: a hologram hangs in front of a red frame.
+  - Crown, careful, 66 s: a gold ring hangs in front of a red block.
+  - Neon Market, risky, 56 s: a pink light strip close to your face looks like a barrier.
+- When you are lined up with a gold gap and there is red all around it, the mint ring hides until you are through. The gap is the target then.
+- On an upright phone the reward text can briefly sit on top of the ring when the ring is low on the screen. Sideways has more room.
+- Star limits went up because there are more points to earn. Best scores and stars already saved on a phone or computer stay as they were.
 - Following only the target ring, with no other sense, is nearly always safe but not perfect: see `npm run follow`.

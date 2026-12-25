@@ -1,6 +1,6 @@
 // Steers only at the target ring on screen and never looks at obstacles. If the ring lies, this bot crashes.
-import { Fx } from '../src/fx.js'; import { getLevel } from '../src/levels.js'; import { Sim } from '../src/sim.js'; import { TUNE } from '../src/config.js';
-const runs = +(process.argv[2] || 20); let bad = 0;
+import { Fx, GR } from '../src/fx.js'; import { getLevel } from '../src/levels.js'; import { Sim } from '../src/sim.js'; import { TUNE } from '../src/config.js';
+if (process.env.GR) Object.assign(GR, JSON.parse(process.env.GR)); const runs = +(process.argv[2] || 20); let bad = 0;
 for (let li = 0; li < 3; li++) for (const small of [0.1, 0.075]) {
   const crashes = [], times = [], spots = {}; let done = 0;
   for (let k = 0; k < runs; k++) {
@@ -12,7 +12,7 @@ for (let li = 0; li < 3; li++) for (const small of [0.1, 0.075]) {
     }
     if (s.state === 'landed') done++; crashes.push(c); times.push(s.time);
   }
-  crashes.sort((a, b) => a - b); times.sort((a, b) => a - b); const med = crashes[runs >> 1]; if (done < runs || med > 2) bad++;
+  crashes.sort((a, b) => a - b); times.sort((a, b) => a - b); const med = crashes[runs >> 1]; if (done < runs || med > 2 || Object.values(spots).some(n => n >= runs / 2)) bad++; // no single spot may catch half the runs
   console.log(`L${li + 1} ${small === 0.1 ? 'wide screen ' : 'phone upright'} finished ${done}/${runs} | median crashes ${med} (max ${crashes.at(-1)}) | median time ${times[runs >> 1].toFixed(1)}s | crash spots ${JSON.stringify(spots)}`);
 }
 console.log(bad ? 'FAIL following the ring is not safe enough' : 'follow OK'); process.exitCode = bad ? 1 : 0;

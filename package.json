@@ -7,7 +7,9 @@
     "routes": "node tests/routes.mjs",
     "bots": "node tests/bots.mjs",
     "follow": "node tests/follow.mjs",
+    "rewards": "node tests/rewards.mjs",
+    "ring": "node tests/ring.mjs",
     "browser": "node tests/browser.mjs",
-    "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run browser && node tests/pages.mjs"
+    "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run rewards && npm run browser && node tests/pages.mjs"
   }
 }

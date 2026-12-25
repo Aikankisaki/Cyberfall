@@ -211,13 +211,13 @@ export class Builder {
       const g = c.gate, o = { col: 0xffd23c, emi: 1.3, keep: 1 };
       if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.3, 0.3, r * 0.17, { ...o, yaw: -a }); } continue; }
       const X = g.hx > g.hz, L = Math.max(g.hx, g.hz), W = Math.min(g.hx, g.hz), slot = L > W * 2.5;
-      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W - 0.1), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 1.6 : 1, 0.25, 0.16, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], 0.16, 0.25, slot ? 1.6 : 1, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1, 0.25, 0.16, o); }
+      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W - 0.1), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 2.4 : 1, 0.25, slot ? 0.34 : 0.2, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], slot ? 0.34 : 0.2, 0.25, slot ? 2.4 : 1, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1, 0.25, 0.16, o); }
     }
     if (this.style.finish) this.style.finish(this, D);
     if (this.style.fill) this.fill(this.style.fill);
     const buckets = this.buckets(D); let k = 0;
     const guides = this.v.ring.map(r => [-r.y, r.x, r.z, 4.2]); for (const r of runs) for (const d of [r.d0 + 10, (r.d0 + r.d1) / 2, r.d1 + 5]) { const p = safe(d); guides.push([d, p.x, p.z, 2.4]); } guides.sort((a, b) => a[0] - b[0]);
-    return { gates: this.col.filter(c => c.gate), guides, runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
+    return { twins: this.col.filter(c => c.gate || c.smash === 'holo'), guides, runs, easy: this.easy, places: this.style.places || [], id: this.id, style: this.style, depth: D, start: [this.safePts[0][1], this.safePts[0][2]], pad: this.pad, rooms, buckets, col: this.col, count: this.col.length, steam: this.steam, v: this.v, safe, risk, safePts: this.safePts, riskPts: this.riskPts,
       roomAt(d) { while (k > 0 && d < rooms[k].d0) k--; while (k < rooms.length - 1 && d >= rooms[k].d1) k++; return rooms[k]; } };
   }
   // the rest of the city, everywhere the dive does not go
@@ -229,7 +229,7 @@ export class Builder {
       let from = null, top = this.r(-250, tops);
       const free = R => Math.abs(x - R.cx) > R.hw + w + pad - 14 * (R.walls.length > 2) || Math.abs(z - R.cz) > R.hd + h + pad - 14 * (R.walls.length > 2);
       for (const R of [...this.rooms, null]) {
-        const ok = R && free(R);
+        const ok = R && free(R) && (from !== null || R.d0 <= top || Math.max(Math.abs(x - R.cx) - R.hw - w, Math.abs(z - R.cz) - R.hd - h) > pad + 30); // a roof that starts beside the dive looks like something to dodge
         if (ok && from === null) from = Math.max(R.d0, top);
         if (!ok && from !== null) { const end = R ? R.d0 : this.d + 260; if (end - from > 60) { const k = this.style.shapes ? this.r() : 1; if (k < 0.3) { this.shape('round', x, from, end, z, w * 0.9, w * 0.9); this.shape(k < 0.16 ? 'spire' : 'round', x, from - (k < 0.16 ? 70 : 14), from, z, w * 0.6, w * 0.6); from = null; continue; } if (k < 0.5) { this.shape('taper', x, from, from + 170, z, w * 1.3, h * 1.3); this.building(x, from + 170, end, z, w * 0.93, h * 0.93, { edge: 0 }); this.shape('spire', x, from - 46, from, z, 3, 3); from = null; continue; } const b = this.building(x, from, end, z, w, h, { edge: 0 }); if (this.style.farDress) this.style.farDress(this, b, from, end); } from = null; }
       }

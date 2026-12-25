@@ -35,6 +35,8 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom
 - `npm run bots` 50 runs per level per bot
 - `npm run follow` a bot that only chases the target ring must land (the ring never sends you into anything)
+- `npm run rewards` near misses and wall runs pay, and cannot be farmed
+- `npm run ring` how often the ring has red, a wall, a hologram or a gate behind it
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
 - `node tests/pages.mjs` the last commit, served the way GitHub Pages does
 - `node tests/live.mjs https://aikankisaki.github.io/Cyberfall/` the real site (every push to the published branch updates it)

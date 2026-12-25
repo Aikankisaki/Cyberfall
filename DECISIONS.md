@@ -37,3 +37,9 @@ Made without asking, newest at the bottom.
 33. **Stopped tuning at 30 of 30 on the ten fixed moments per dive.** New, never-seen sets scored 25, 25, 28, 28 and 27 of 30, so they have levelled off at about nine in ten. The remaining misses are in the README.
 34. **The real GitHub Pages site is live and tested.** The owner made the repository public and switched Pages on. `node tests/live.mjs <address>` checked it in Chrome: same file as tested, all three dives land, no errors, nothing loaded from elsewhere.
 35. **The ring is kept sharp through the speed blur**, and Undercity wall lamps are dim blue, because white belongs to the landing pad.
+36. **The target ring now avoids bad backgrounds.** It picks spots without red, holograms, gold gates or a close wall behind it, only where you can really steer to, and only if there is a clear way back to the safe line. `npm run ring` measures it.
+37. **The ring hides at a gold gap you are lined up with**, if red is all around it. Only when lined up: hiding it earlier left careful players without a guide.
+38. **Near misses come in three sizes and in rows.** Near, Close and Razor pay more the closer you pass, each next one within 2.6 seconds pays more, and a Razor gets a short slow moment, a deeper sound and a phone buzz.
+39. **Wall runs are a gamble.** Points pile up while you hug a wall, are paid when you leave it, and are lost if you hit something. One wall pays for 260 m at most: without that limit, falling straight along one long wall was worth 45,000 points for doing nothing.
+40. **Star limits raised** to fit the new points: Crown 20,000 and 48,000, Neon Market 22,000 and 50,000, Undercity 20,000 and 60,000.
+41. **Stopped tuning pictures at 28 of 30 fixed and 26 of 30 new.** The changes since the last version made the ring measurably better, but critics find about the same number of confusing pictures.

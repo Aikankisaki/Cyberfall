@@ -23,7 +23,11 @@ export class Sound {
   whoosh(side, q, t = this.ac.currentTime) { const p = Math.max(-1, Math.min(1, side * 1.15)); this.hiss(t, 0.34, 0.35 + 0.65 * q, 'bandpass', 700 + 900 * q, 260, 0.9, p, 0.05); this.hiss(t, 0.2, 0.2 * q, 'highpass', 3000, 1500, 0.5, p, 0.03); }
   event(e, s, silent) {
     if (!this.ac || silent) return; const t = this.ac.currentTime, up = s.mult / 5;
-    if (e.type === 'near') this.whoosh(e.side, e.q);
+    if (e.type === 'near') { // each miss in a row climbs one note
+      this.whoosh(e.side, e.q); const n = N(69 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(e.chain, 8) - 1]), p = Math.max(-1, Math.min(1, e.side)) * 0.5; this.tone(t + 0.04, n, 0.22, 0.09 + 0.04 * e.tier, 'triangle', 0, this.fx, p);
+      if (e.tier) this.tone(t + 0.1, n * 1.5, 0.28, 0.08, 'triangle', 0, this.fx, p); if (e.tier === 2) { this.tone(t, 95, 0.28, 0.55, 'sine', 38); this.tone(t + 0.16, n * 2, 0.4, 0.09, 'triangle', 0, this.fx, p); } }
+    if (e.type === 'wall') [0, 7, 12].slice(0, Math.max(2, Math.round(e.step))).forEach((n, i) => this.tone(t + i * 0.06, N(76 + n), 0.35, 0.12, 'triangle'));
+    if (e.type === 'lost') this.tone(t, N(64), 0.3, 0.12, 'triangle', N(52));
     if (e.type === 'smash') { if (e.kind === 'glass') { this.hiss(t, 0.5, 0.75, 'highpass', 2600, 5200, 0.6); this.hiss(t, 0.12, 0.6, 'bandpass', 900, 400, 1); for (let i = 0; i < 9; i++) this.tone(t + Math.random() * 0.22, 2100 + Math.random() * 4200, 0.12 + Math.random() * 0.25, 0.07, 'sine', 0, this.fx, Math.random() * 2 - 1); } else { for (let i = 0; i < 4; i++) this.tone(t + i * 0.035, 520 * Math.pow(1.5, i), 0.2, 0.13, 'square', 260 * Math.pow(1.5, i)); this.hiss(t, 0.3, 0.3, 'bandpass', 3600, 700, 3); } }
     if (e.type === 'thread') [0, 4, 7, 12, 16].forEach((n, i) => this.tone(t + i * 0.055, N(72 + n + Math.round(up * 3)), 0.55, 0.16, 'triangle'));
     if (e.type === 'beacon') this.tone(t, N(81), 0.14, 0.05);
@@ -42,6 +46,7 @@ export class Sound {
   update(s, live) {
     if (!this.ac || !live || !this.song) return; const t = this.ac.currentTime, v = Math.abs(s.vy), k = Math.max(0, (v - 20) / 64), on = s.state === 'dive' ? 1 : s.state === 'landed' ? 0.12 : 0.4, T = (p, x) => p.setTargetAtTime(x, t, 0.05);
     T(this.wind[0], 260 + 900 * k * k + 500 * s.s); T(this.wind[1], (0.05 + 0.34 * k * k) * on * (1 - 0.35 * s.w)); T(this.low[0], 110 + 130 * k + 260 * s.w); T(this.low[1], (0.12 + 0.2 * k + 0.35 * s.w) * on);
+    const wm = Math.floor(s.wall.m / 22); if (on === 1 && s.wall.t > 0.5 && wm > (this.wm || 0)) this.tone(t, N(64 + Math.min(24, wm)), 0.09, 0.07, 'triangle', 0, this.fx, Math.max(-1, Math.min(1, s.skimSide)) * 0.7); this.wm = wm; // ticks climb while you hug the wall
     T(this.skim[0], 1700 + 1900 * s.skimming); T(this.skim[1], 0.34 * s.skimming * on); T(this.skimP.pan, Math.max(-1, Math.min(1, s.skimSide)) * 0.95); T(this.humG.gain, 0.085 * s.s * s.s * on); T(this.humF, 260 + 1500 * s.s); this.hum.forEach(o => T(o.frequency, 55 + 28 * s.s));
     while (this.next < t + 0.15) { if (this.next > t - 0.1) this.beat(this.next, this.stepN, s.s); this.stepN++; this.next += 15 / this.song.bpm; }
   }
