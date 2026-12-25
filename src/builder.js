@@ -111,13 +111,13 @@ export class Builder {
     c.gate = { x, y: -(this.o + y - 0.4), z, hx, hz };
   }
   ring(y, x, z, r) {
-    const n = 12, grp = [], rr = r + 1.5, hw = rr * Math.tan(Math.PI / n) + 0.35;
+    const n = 12, grp = [], body = [], rr = r + 1.5, hw = rr * Math.tan(Math.PI / n) + 0.35;
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2, c = this.box(x + Math.cos(a) * rr, this.o + y + 1.4, z + Math.sin(a) * rr, 1.5, 1.4, hw, { name: 'ring' });
       c.cs = Math.cos(a); c.sn = Math.sin(a); c.soft = grp; grp.push(c.id);
-      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { yaw: -a, col: 0xffc828, emi: 0.26, keep: 1 });
+      this.solid(c.x, this.o + y + 1.4, c.z, 1.5, 1.4, hw, { yaw: -a, col: 0xffc828, emi: 0.26, keep: 1 }); body.push(this.v.solid[this.v.solid.length - 1]);
     }
-    const t = this.thread(y, x, z, r * 0.92, r * 0.92); this.col[this.col.length - 1].gate.round = r;
+    this.thread(y, x, z, r * 0.92, r * 0.92); const g = this.col[this.col.length - 1].gate; g.round = r; g.body = body;
     if (this.style.ringDress) this.style.ringDress(this, x, z, r, this.o + y);
   }
   glass(y, x, z, w, d) {
@@ -208,10 +208,10 @@ export class Builder {
     for (let d = 90; d < D - 120; d += 95) { if (runs.some(r => d > r.d0 - 25 && d < r.d1 + 25)) continue; const p = safe(d); const c = this.box(p.x, d, p.z, 5.5, 0.5, 5.5, { sensor: 'beacon' }); this.v.ring.push({ id: c.id, x: p.x, y: -d, z: p.z }); }
     for (let d = 30; d < D - 30; d += 13) { const p = safe(d); this.v.dot.push({ x: p.x, y: -d, z: p.z }); }
     for (const c of this.col) if (c.gate) { // gold marks around every bonus gap
-      const g = c.gate, o = { col: 0xffd23c, emi: 1, keep: 1 }; this.v.haze.push({ x: g.x, y: g.y - 1.6, z: g.z, hx: g.round || g.hx, hz: g.round || g.hz, round: g.fan ? 2 : g.round ? 1 : 0 });
-      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; this.solid(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.55, 0.3, r * 0.19, { ...o, yaw: -a }); } continue; }
+      const g = c.gate, o = { col: 0xffd23c, emi: 1, keep: 1 }, mark = (...a) => { this.solid(...a); c.marks.push(this.v.solid[this.v.solid.length - 1]); }; c.marks = [...(g.body || [])]; this.v.haze.push({ x: g.x, y: g.y - 1.6, z: g.z, hx: g.round || g.hx, hz: g.round || g.hz, round: g.fan ? 2 : g.round ? 1 : 0 });
+      if (g.round) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = g.round - 0.25; mark(g.x + Math.cos(a) * r, -g.y - 0.3, g.z + Math.sin(a) * r, 0.55, 0.3, r * 0.19, { ...o, yaw: -a }); } continue; }
       const X = g.hx > g.hz, L = Math.max(g.hx, g.hz), W = Math.min(g.hx, g.hz), slot = L > W * 2.5;
-      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W + (slot ? 0.3 : 0)), a]; X ? this.solid(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 2.6 : 1.2, 0.25, slot ? 0.75 : 0.45, o) : this.solid(g.x + q[0], -g.y - 0.3, g.z + q[1], slot ? 0.75 : 0.45, 0.25, slot ? 2.6 : 1.2, o); if (!slot) this.solid(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1.2, 0.25, 0.45, o); }
+      for (const s of [-1, 1]) for (let a = -L + (slot ? 3 : 1); a <= L; a += slot ? 7 : (L - 1) * 2) { const q = [s * (W + (slot ? 0.3 : 0)), a]; X ? mark(g.x + q[1], -g.y - 0.3, g.z + q[0], slot ? 2.6 : 1.2, 0.25, slot ? 0.75 : 0.45, o) : mark(g.x + q[0], -g.y - 0.3, g.z + q[1], slot ? 0.75 : 0.45, 0.25, slot ? 2.6 : 1.2, o); if (!slot) mark(g.x + s * (g.hx - 1), -g.y - 0.3, g.z + Math.sign(a) * (g.hz - 0.1), 1.2, 0.25, 0.45, o); }
     }
     if (this.style.finish) this.style.finish(this, D);
     if (this.style.fill) this.fill(this.style.fill);

@@ -50,3 +50,5 @@ Made without asking, newest at the bottom.
 46. **Gold marks have dark edges and gold gaps a light haze**, fan hubs are red because they can hit you, light strips and signs dim close to your face, and wet walls show their panels up close.
 47. **Reward text steps aside** when the target ring is behind it.
 48. **Stopped at 28 of 30 fixed and 27 of 30 new pictures.** The score has not clearly moved for three versions, and critics contradict each other on the same picture. The next useful judge is a person playing it.
+49. **Only one target leads.** A gold gap you are clearly not flying towards turns thin and dull, and turns gold again when you head for it. The solid ring keeps its size, because you can bump into it.
+50. **Crown at 28 s was a layout problem, not a drawing problem.** The hologram there moved to the second room, and the tower and the safe line beside it moved together by a few metres, so the ring fits in the opening. Moving the tower alone lost a marked wall run and cost careful players score.

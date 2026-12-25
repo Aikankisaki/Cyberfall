@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { M, U } from './shaders.js';
 // How the target ring is picked: distances to look at (m), cost of leaving the safe line, seconds before it may move, clear air needed, sideways speed a player can count on.
-export const GR = { h: [90, 65, 115, 50], e: 0.8, k: 0.08, hold: 0.2, jump: 2, far: 80, below: 60, room: 1.8, push: 25, lag: 0.15, me: 0.6, flat: 0.2, aim: 0.2, thin: 0.7, off: 10, on: 100, hi: 1, gain: 0.8 };
+export const GR = { h: [90, 65, 115, 50], e: 0.8, k: 0.08, hold: 0.2, jump: 2, far: 80, below: 60, room: 1.8, push: 25, lag: 0.15, me: 0.6, flat: 0.2, aim: 0.2, thin: 0.7, off: 10, gold: 0.05, on: 100, hi: 1, gain: 0.8 };
 export class Fx {
   constructor(scene) {
     const quad = new THREE.PlaneGeometry(2, 2), inst = (geo, n, at) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; g.setAttribute('position', geo.attributes.position); g.instanceCount = n; for (const [k, s, f] of at) { const a = new Float32Array(n * s); for (let i = 0; i < a.length; i++) a[i] = f ? f(i) : 0; g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)); } return g; };
@@ -48,6 +48,10 @@ export class Fx {
     const edge = r => { let n = 0; for (let i = 0; i < 16; i++) { const a = i * 0.3927; this.cast(list, s.x, s.depth, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 300, 0); if (this.roof) n++; } return n; }, big = edge(W); this.wantSize = big && edge(W * GR.thin) < big ? GR.thin : 1; const w = W * this.wantSize * 0.75;
     for (let i = 0; i < 17; i++) { const a = i * 0.7854, r = i ? w * (i > 8 ? 0.5 : 1) : 0, e = this.cast(list, s.x, s.depth, s.z, cx + Math.cos(a) * r, cz + Math.sin(a) * r, dd + 560, 0); if (this.roof) e > dd + 25 ? far++ : close++; }
     this.wantFill = Math.min(1, (far + close) / 1.5);
+  }
+  gates(s, dt) { // a gold gap you are not heading for goes thin and quiet, so only one target leads
+    for (const c of s.level.twins) { const e = -c.y - s.depth; if (!c.marks || e < 6 || e > 320) continue; const r = Math.max(c.hx, c.hz), off = Math.hypot(c.x - s.x - s.vx * 0.2, c.z - s.z - s.vz * 0.2) - r, w = Math.min(1, Math.max(0, (off / e - GR.gold) / 0.07)); // how far beside it you are, seen as an angle
+      const q = c.quiet ?? 0; if (Math.abs(q - w) < 0.004) continue; c.quiet = q + (w - q) * Math.min(1, dt * 5); for (const m of c.marks) { const at = m.at[0].attributes.iP; at.setComponent(m.at[1], 3, 1 + 0.4 * c.quiet); at.needsUpdate = true; } }
   }
   holos(s, city, dt) { // a hologram with something red behind it is only an outline: its glow must not wash out a hazard
     for (const h of s.level.v.holo) { const e = -h.y - s.depth; if (e < 4 || e > 120 || s.done[h.id]) continue; if (!this.gt || this.gt === 0.1 || h.want === undefined) { const w = h.s / 2 / e, list = this.near(s); let n = 0; for (let i = 0; i < 9; i++) { const a = i * 0.7854, r = i ? w * 0.8 : 0; this.cast(list, s.x, s.depth, s.z, (h.x - s.x) / e + Math.cos(a) * r, (h.z - s.z) / e + Math.sin(a) * r, e + 200, 0); if (this.roof) n++; } h.want = Math.min(1, n / 3); }
