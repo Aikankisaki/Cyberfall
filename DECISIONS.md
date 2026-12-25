@@ -56,20 +56,4 @@ Made without asking, newest at the bottom.
 52. **The ring avoids red much harder.** It looks at more heights, counts distant red too, checks thin signs and pipes one by one, and also checks how the spot will look 0.4 seconds later, so red does not slide in behind it. This picks a better spot; it does not nudge the ring sideways (see 43), and a pilot that only follows the ring still lands.
 53. **Inside the ring, red more than about 130 to 240 m below it loses its colour.** That is about one and a half to three seconds past the ring. Nearer red always stays red. A stronger version (from 80 m) scored worse: the ring covered real hazards and hid them.
 54. **The ring stays put for at least 0.3 seconds.** A quicker version had a little less red behind it, but hopped to a new place about 110 times a minute. Pictures would never have shown that.
-
-## Wall-running prototype (`prototype.html`)
-
-55. **A separate page, not a menu item.** A button in the game would have changed the game.
-56. **Undercity**, because it is the only dive with walls on all four sides all the way down.
-57. **Walls are flat, with ramps between rooms.** In the game each wall is two blocks set back up to 4 m, and rooms do not line up. Running over that meant hitting a grey roof at every room. Hazards are exactly where they were.
-58. **Glass, holograms, gold rings, bonus gaps and steam are gone.** The first four only existed to score; the steam had no plain-grey look and would push you without a visible reason.
-59. **Faint lines every 10 m on the grey.** On truly blank walls you cannot see that you are moving.
-60. **Red sends you back up** to the last spot on a wall with room to react, in 0.52 s, at 45 m/s. The object keeps falling, so a crash costs distance, not the run. Roofs of the two free-standing blocks are red, because they stop you dead.
-61. **Left and right follow the screen, also while the view rolls.** After landing on the opposite wall, holding the same key sends you the other way around the shaft.
-62. **Object at 64 m/s, 300 m ahead; fall limit 95 m/s; air steering 8.** With the first numbers (60, 260, 100, 12) the test pilot jumped once and won in 9 s without touching a wall. Now it needs 12 to 26 s and lands at least twice.
-63. **The camera trails a jump a little.** Moving exactly with the runner, a jump of 8 m looked like standing on the wall.
-64. **The falling object is off, not deleted.** `chase: false` in `src/prototype/run.js` hides it and ends the run at the street. The owner said "for now". Decision 62 describes the version with the object.
-65. **Air steering sets a speed instead of adding a push.** Before, half a second of holding right moved you 1 m and letting go never stopped the drift. Now it is 7.5 m, and letting go stops you. Only the drift away from the wall you left carries on by itself, so a jump still takes you across. It is still softer than on a wall.
-66. **Landing boost: 20 m/s extra, fading out over 0.8 s, on its own slider.** Only after at least 0.35 s in the air, and boosts do not stack, so wiggling in a corner earns nothing.
-67. **Crashing at the same place again starts you 40 m higher each time.** It was meant to, but counted seconds and kept returning to the same spot.
-68. **A jump on a wall that ramps inward rides up the ramp.** The wall could overtake the jump and leave the runner behind it.
+55. **A wall-running prototype was tried and dropped.** Third person, running down the walls and jumping between them. The owner played it and did not like it. It is deleted, but still in the git history (commit 6769077).
