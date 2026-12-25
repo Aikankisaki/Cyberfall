@@ -39,7 +39,7 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `npm run ring` how often the ring has red, a wall, a hologram or a gate behind it
 - `npm run browser` real Chrome: controls, tilt, menus, errors, draw calls, whole dives
 - `node tests/pages.mjs` the last commit, served the way GitHub Pages does
-- `node tests/live.mjs https://aikankisaki.github.io/Cyberfall/` the real site (every push to the published branch updates it)
+- `node tests/live.mjs https://aikankisaki.github.io/Cyberfall/` the real site (every push to `main` updates it)
 - `sh tests/ten.sh <folder>` ten pictures per dive, always the same moments
 
 ## Current stage

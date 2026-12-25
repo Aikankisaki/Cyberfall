@@ -27,7 +27,7 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 2. Tap **Enable tilt** and allow motion.
 3. Hold the phone comfortably and tap **Calibrate** (in Options or Pause).
 
-The site is published by GitHub Pages from the branch `claude/fervent-goldberg-npose4` (**Settings → Pages**). Every push to that branch updates it. Deleting or renaming the branch takes the site down.
+The site is published by GitHub Pages from the branch `main` (**Settings → Pages**). Every push to `main` updates it. Work happens on other branches and only reaches the site once it is merged into `main`.
 
 The game holds no passwords or keys and sends nothing anywhere, so the public repository gives nothing away.
 
