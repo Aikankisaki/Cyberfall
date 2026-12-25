@@ -11,7 +11,7 @@ export class PlungeView { // everything is [x, height, f]
   hit(k) { this.dip = k; this.dipT = 0; } // a landing pushes the camera down a little
   update(dt, r, x, y, f, aspect = 16 / 9, calm = false, kick = 0) { // x, y, f: the middle of the runner as drawn
     const ease = k => 1 - Math.exp(-dt * k), v = r.v, run = r.state === 'run' || r.state === 'done', fast = clamp((v - 42) / 56, 0, 1.25);
-    this.a += (looks((run ? 0 : r.dir) / RAD) - this.a) * ease(run ? 7 : 11);
+    this.a += (looks(run ? 0 : Math.max(-16, r.dir / RAD)) - this.a) * ease(run ? 7 : 11);
     this.lx += (r.sx * (run ? 0.3 : TUNE.look) / Math.max(34, v) - this.lx) * ease(12); this.ln += (r.sn * TUNE.look * 0.8 / Math.max(34, v) - this.ln) * ease(12);
     this.roll += (r.sx / 26 * (run ? 0.1 : 0.28) * TUNE.bank * (calm ? 0.25 : 1) - this.roll) * ease(8.5);
     this.fov += (clamp((70 + 28 * fast * (calm ? 0.4 : 1)) * (aspect < 1 ? 1.12 : aspect > 1.9 ? 0.93 : 1) + (calm ? 0 : kick), 50, 116) - this.fov) * ease(4.5);

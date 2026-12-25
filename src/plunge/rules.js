@@ -8,16 +8,17 @@ export const C = {
   plunge: 102, glide: 54,               // m/s where drag and gravity balance: straight down, and on the 40 degree path with open wings
   down: 90 * RAD, wings: 40 * RAD,      // the path angle you are pulled to: plunging, gliding
   bend: 3.3,                            // how quickly the path bends there (1/s, a soft start and a soft end)
-  auto: 114, autoF: 1.25,                // the wings open by themselves this many metres above a blocked bottom, and this much later for every metre you are nearer to the way out
+  auto: 122, autoF: 1.25,                // the wings open by themselves this many metres above a blocked bottom, and this much later for every metre you are nearer to the way out
   open: 0.2,                            // seconds for the wings to open or close
-  steerGlide: 12,                       // up and down while gliding (m/s). In a plunge that is the freefall game's 26, but in a glide 26 would carry you far over the roof
-  leap: 24 * RAD, wallLeap: 38 * RAD, run: 42, // how steeply up a leap goes, and a jump off a wall; m/s you never run slower than
-  roofSteer: 20, roofWeight: 0.1,       // sideways on a roof, from the runner
+  share: 26 / 102, settle: 0.13 * 102,  // steering, the same in every phase: how fast you go sideways, as a share of your speed, and how many metres you travel before a change of direction has settled. At full speed in a plunge that is the freefall game's 26 m/s and 0.13 s; on a roof it is 11 m/s and 0.32 s
+  leap: 24 * RAD, wallLeap: 32 * RAD, run: 42, // how steeply up a leap goes, and a jump off a wall; m/s you never run slower than
   keep: 0.7,                            // share of the speed an ordinary landing keeps. A well-timed one keeps all of it
   perfect: 0.25, early: 0.5,            // a tap this many seconds before touching down is well timed; before that, up to here, it is too early
-  near: 2.4, touch: 0.3, buffer: 0.15, coyote: 0.15, // a wall this close (m) can be kicked, and for this long after; seconds a tap waits for a wall, and a leap still works after the edge
-  kick: 40, kickTime: 0.35, kickGain: 4, // m/s away from the wall, for how long, and what it adds to your speed
-  wallGain: 8,                          // m/s a wall jump adds. Without it going up would eat your speed and two in a row would not carry
+  near: 1.1, touch: 0.1, buffer: 0.1, coyote: 0.12, // a wall this close (m) can be kicked, and for this long after; seconds a tap waits for a wall, and a leap still works after the edge
+  grip: 0.3,                            // seconds you can hang at a wall before it no longer throws you: come away from it first
+  kick: 0.34, kickTime: 0.12, kickGain: 2, // sideways speed off the wall, as a share of your speed; seconds before you can steer against it; m/s it adds
+  wallGain: 3,                          // m/s a wall jump beside a roof adds
+  slide: [0.45, 0.9], low: 0.45,        // seconds a slide lasts: after a tap, and at most while you hold; how tall you are then, as half the height
   scrape: 0.92,                         // share of the speed left after hitting a wall
   hard: 17,                             // m/s into the side of an obstacle that is still only a scrape, from the freefall game
   mid: 0.95,                            // m from the feet to the middle of the body

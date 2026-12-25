@@ -14,22 +14,22 @@ import { DT, C, RAD } from './rules.js';
 const $ = id => document.getElementById(id), KEY = 'lmd.plunge', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
 
-// ---- controls: steering and one button. The wings open by themselves
-const keys = new Set(), touch = { id: null, x0: 0, x: 0, y0: 0, y: 0 }, hold = { act: false };
+// ---- controls: steering, one button, and a slide on the roofs. The wings open by themselves
+const keys = new Set(), touch = { id: null, x0: 0, x: 0, y0: 0, y: 0 }, hold = { act: false, slide: false };
 const touching = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) touching();
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.code === 'KeyM') return $('mute').click(); if (e.code === 'KeyH') return $('tint').click(); if (e.code === 'KeyR') return begin();
   if (!$('card').hidden) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); begin(); } return; } keys.add(e.code);
 });
-addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); hold.act = false; touch.id = null; });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); hold.act = hold.slide = false; touch.id = null; });
 $('c').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; touching(); if (touch.id === null) Object.assign(touch, { id: e.pointerId, x0: e.clientX, x: e.clientX, y0: e.clientY, y: e.clientY }); });
 addEventListener('pointermove', e => { if (e.pointerId === touch.id) { touch.x = e.clientX; touch.y = e.clientY; } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === touch.id) touch.id = null; });
-for (const k of ['act']) { const on = v => { hold[k] = v; $(k).classList.toggle('held', v); }; $(k).addEventListener('pointerdown', e => { e.preventDefault(); on(true); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $(k).addEventListener(n, () => on(false)); }
+for (const k of ['act', 'slide']) { const on = v => { hold[k] = v; $(k).classList.toggle('held', v); }; $(k).addEventListener('pointerdown', e => { e.preventDefault(); on(true); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $(k).addEventListener(n, () => on(false)); }
 const read = () => { // the same all the way: up is always towards the top of the screen
   const h = (...c) => c.some(k => keys.has(k)); let x = h('ArrowRight', 'KeyD') - h('ArrowLeft', 'KeyA'), z = h('ArrowDown', 'KeyS') - h('ArrowUp', 'KeyW');
   if (touch.id !== null) { const R = 58; let dx = touch.x - touch.x0, dy = touch.y - touch.y0; const m = Math.hypot(dx, dy); if (m > R) { touch.x0 += dx * (1 - R / m); touch.y0 += dy * (1 - R / m); dx *= R / m; dy *= R / m; } x = dx / R; z = dy / R; }
-  const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; } return { x, z, act: h('Space', 'KeyK') || hold.act };
+  const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; } return { x, z, act: h('Space', 'KeyK') || hold.act, slide: h('ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight') || hold.slide };
 };
 
 // ---- drawing
@@ -87,7 +87,7 @@ const L = makeLevel(); let cars, carMesh;
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(k, 1)); const m = new THREE.Mesh(g, WALLS); m.frustumCulled = false; scene.add(m); }
   // pale signs: a frame round every way out and arrows on the wall above it, and a gate at the finish
   const marks = []; for (const g of L.gaps) { const top = g.floor + g.gap; marks.push([0, top + 0.8, g.f0 - 0.3, W, 0.8, 0.3]); for (let i = 1; i < 5; i++) for (const s of [-1, 1]) for (let j = 0; j < 5; j++) marks.push([s * (1 + j * 1.7), top + i * 15 + j * 1.7, g.f0 - 0.2, 0.95, 1.3, 0.2]); }
-  for (const D of L.decks) for (const j of D.jumps) if (j.kind === 'hole') j.kicks.forEach((side, i) => { for (const u of [0, 4]) for (let k = -4; k <= 4; k++) marks.push([side * (L.half(j.f) - 0.12), D.ay + 5 + u + i * 5 - Math.abs(k) * 0.8, j.f + 11 + i * 16 + k * 0.8, 0.12, 0.75, 0.42]); }); // arrows on the walls to jump off
+  for (const D of L.decks) for (const j of D.jumps) if (j.kind === 'hole') j.kicks.forEach((side, i) => { for (const u of [0, 4]) for (let k = -4; k <= 4; k++) marks.push([side * (L.half(j.f) - 0.12), D.ay + 5 + u + i * 5 - Math.abs(k) * 0.8, j.f + 10 + i * 19 + k * 0.8, 0.12, 0.75, 0.42]); }); // arrows on the walls to jump off
   many(BOX, PALE, marks, ([x, y, f, a, b, c]) => at(x, y, -f, a, b, c)); { const y = L.decks.at(-1).ay; many(BOX, PALE, [[0, y + 0.1, W, 0.1, 1.2], [0, y + 16, W, 0.6, 0.6], [-W + 0.5, y + 8, 0.5, 8, 0.6], [W - 0.5, y + 8, 0.5, 8, 0.6]], ([x, h, a, b, c]) => at(x, h, -L.finish, a, b, c)); }
   const still = L.reds.filter(c => !c.mv); many(BOX, HARD, still.filter(c => !c.k), box); many(TUBE, HARD, still.filter(c => c.k === 1 && c.ax), c => at(c.x, c.y, c.z, c.hl, c.r, c.r)); many(TUBEZ, HARD, still.filter(c => c.k === 1 && !c.ax), c => at(c.x, c.y, c.z, c.r, c.r, c.hl)); cars = L.reds.filter(c => c.mv); carMesh = many(BOX, HARD, cars, box);
   const city = []; for (const q of L.decks) for (let f = q.af - 200; f < q.bf + 1300; f += 58) for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { if (r() < 0.25) continue; const hx = 13 + r() * 14; city.push([s * (W + 34 + j * 66 + r() * 30), q.ay + (r() - 0.45) * (90 + j * 30), f, hx, 13 + r() * 13]); }
@@ -106,13 +106,13 @@ const TIERS = [[0.66, 0, false], [1, 0, true], [1.5, 2, true], [2, 4, true]]; le
 const size = () => { const [pr, ms, glow] = TIERS[tier]; G.setPixelRatio(pr < 1 ? pr : Math.min(devicePixelRatio || 1, pr)); G.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; post.size(G.domElement.width, G.domElement.height, ms, glow); }; addEventListener('resize', size); size();
 
 // ---- the loop
-const snd = new Sound(); snd.muted = load(KEY + '.mute', false); let red = load(KEY + '.red', false); let run = new Plunge(L), playing = false, over = 0, acc = 0, last = 0, shake = 0, kick = 0, flash = 0, flashC = [1, 1, 1], slow = 0, edge = [0, 0, 0], sayT = 0, stride = 0, tilt = -Math.PI * 0.9, lean = 0, squash = 0, open = 0; const view = new PlungeView(run), old = {}, mark = () => { old.x = run.x; old.y = run.y; old.f = run.f; }; mark();
+const snd = new Sound(); snd.muted = load(KEY + '.mute', false); let red = load(KEY + '.red', false); let run = new Plunge(L), playing = false, over = 0, acc = 0, last = 0, shake = 0, kick = 0, flash = 0, flashC = [1, 1, 1], slow = 0, edge = [0, 0, 0], sayT = 0, stride = 0, tilt = -Math.PI * 0.9, lean = 0, low = 0, squash = 0, open = 0; const view = new PlungeView(run), old = {}, mark = () => { old.x = run.x; old.y = run.y; old.f = run.f; }; mark();
 const card = (title, text, button) => { $('card').hidden = false; $('card').querySelector('h1').textContent = title; $('card').querySelector('p').textContent = text; $('go').textContent = button; };
 const say = (html, cls, t) => { $('combo').innerHTML = html; $('combo').className = cls; sayT = t; };
 function begin() { if (over > 0) return; run = new Plunge(L); mark(); view.reset(run); acc = shake = kick = flash = slow = sayT = 0; playing = true; $('card').hidden = true; $('go').blur(); snd.wake(); snd.start(1); }
 $('go').onclick = begin;
 const fingers = document.body.classList.contains('touch');
-card('4. Plunge, glide, run', `Run over the roof, leap into the shaft, fall. When the shaft is blocked your wings open by themselves and carry you out to the next roof.\n\n${fingers ? 'Drag anywhere: steer.\nTap ACTION' : 'Arrows or WASD: steer.\nTap Space (or K)'}: leap on a roof, jump off a wall when you are next to one in the air.\n\nSome holes are too wide for a leap. Leap towards the wall with the arrows, tap again next to it, and it throws you across.\n\nPale walls are safe to touch, dark things are not. Tap just before you touch a roof after a glide and you keep your speed.${fingers ? '' : '\n\nR: again. M: sound. H: red or grey obstacles.'}`, 'Run');
+card('4. Plunge, glide, run', `Run over the roof, leap into the shaft, fall. When the shaft is blocked your wings open by themselves and carry you out to the next roof. You are heavy: start every turn early.\n\n${fingers ? 'Drag anywhere: steer.\nACTION: leap, or jump off a wall next to you in the air.\nSLIDE: get under a beam.' : 'Arrows or WASD: steer.\nSpace (or K): leap, or jump off a wall next to you in the air.\nDown (or S, Shift) on a roof: slide under a beam.'}\n\nSome holes are too wide for a leap. Leap towards the wall with the arrows and tap again as you reach it. Hang there too long and it no longer throws you.\n\nPale walls are safe to touch, dark things are not. Tap just before you touch a roof after a glide and you keep your speed.${fingers ? '' : '\n\nR: again. M: sound. H: red or grey obstacles.'}`, 'Run');
 const buzz = ms => { if (document.body.classList.contains('touch')) try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); } catch (x) { /* no buzz here */ } };
 function events() {
   const n = calm ? 0.35 : 1, S0 = { mult: 2 }, t = snd.ac ? snd.ac.currentTime : 0, noise = (...a) => { if (snd.ac) snd.hiss(t, ...a); }, thump = (...a) => { if (snd.ac) snd.tone(t, ...a); }, list = run.events; run.events = [];
@@ -120,12 +120,13 @@ function events() {
     if (e.type === 'near') { snd.event({ ...e, chain: 1 + e.tier }, S0); say(NEAR[e.tier][3], 't' + e.tier, 0.9); shake = Math.max(shake, 0.14 + 0.14 * e.tier); kick = Math.max(kick, 2 + 3 * e.tier); edge = [e.side, -e.sideZ || 0, 0.5 + 0.35 * e.tier]; if (e.tier === 2) { slow = 0.16; buzz(18); } }
     if (e.type === 'open') snd.event(e, S0);
     if (e.type === 'leap') { noise(0.2, 0.4, 'bandpass', 500, 1700, 0.9); kick = Math.max(kick, 4); }
+    if (e.type === 'slide') noise(0.5, 0.45, 'lowpass', 900, 250, 0.7);
     if (e.type === 'kick') { noise(0.16, 0.45, 'bandpass', 500, 1500, 0.9); thump(110, 0.18, 0.4, 'sine', 45); kick = Math.max(kick, 7); shake = Math.max(shake, 0.35); edge = [e.side, e.up || 0, 1]; say(e.leap ? 'Wall jump' : 'Kick', 't1', 0.7); }
     if (e.type === 'scrape') { snd.event(e, S0); shake = Math.max(shake, 0.45); }
     if (e.type === 'land') { const k = e.again ? 0.3 : 1; squash = k; view.hit(0.9 * k); shake = Math.max(shake, 0.6 * k); thump(110, 0.4, 0.8 * k, 'sine', 28); noise(0.28, 0.8 * k, 'lowpass', 1000, 90, 0.8); buzz(Math.round(30 * k)); if (e.good) { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); } if (!e.again) say(`${e.good ? 'Perfect landing<i>speed kept</i>' : `Landing<i>−${Math.round(e.was - e.v)} m/s</i>`}`, e.good ? 't2' : 't1', 1.3); }
     if (e.type === 'fail') { snd.event({ type: 'crash' }, S0); shake = 0.9; flash = 0.5 * n; flashC = [1, 1, 1]; say(e.why[0].toUpperCase() + e.why.slice(1), 'lost', 1); }
     if (e.type === 'restart') { mark(); view.reset(run); shake = 0; flash = 0.3 * n; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best2', 0), won = !best || e.time < best; if (won) keep(KEY + '.best2', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
+    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best3', 0), won = !best || e.time < best; if (won) keep(KEY + '.best3', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
       setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
   }
 }
@@ -141,8 +142,8 @@ function draw(dt) {
   const am = calm ? 0 : shake * 0.5 + 0.04 * fast * fast + 0.04 * run.skim, n = w => Math.sin(t * w) * Math.sin(t * w * 0.37 + 1.3), D = view.D, u = view.U;
   cam.position.set(view.px + n(61) * am * 0.35, view.py + n(73) * am * 0.35, -view.pf); cam.up.set(u[0], u[1], -u[2]); cam.lookAt(V.set(cam.position.x + D[0], cam.position.y + D[1], cam.position.z - D[2])); if (am) cam.rotateZ(n(47) * am * 0.02); cam.fov = view.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   // the runner: upright on a roof, head first along the path in the air, all of it one turn round its middle
-  stride += on && (playing || run.state === 'done') ? dt * (run.state === 'done' ? run.v * 0.35 : 9 + run.v * 0.14) : 0; const sw = on ? Math.sin(stride) * 0.95 : 0; tilt += ((on ? -0.28 : -(Math.PI / 2 + run.dir * 0.82 - 0.12 * open)) - tilt) * ease(on ? 16 : 9); lean += (-run.sx * 0.02 - lean) * ease(12);
-  hero.position.set(x, y + (on ? Math.abs(Math.sin(stride)) * 0.08 : 0), -f); hero.rotation.set(tilt, 0, lean); man.scale.set(1 + squash * 0.25, 1 - squash * 0.3, 1 + squash * 0.25);
+  stride += on && (playing || run.state === 'done') ? dt * (run.state === 'done' ? run.v * 0.35 : 9 + run.v * 0.14) : 0; const sw = run.sliding ? 0.25 : on ? Math.sin(stride) * 0.95 : 0; low += ((run.sliding ? 1 : 0) - low) * ease(22); tilt += ((run.sliding ? 1.25 : on ? -0.28 : -(Math.PI / 2 + run.dir * 0.82 - 0.12 * open)) - tilt) * ease(on ? 16 : 9); lean += (-run.sx * 0.02 - lean) * ease(12);
+  hero.position.set(x, y + (on ? Math.abs(Math.sin(stride)) * 0.08 * (1 - low) - (C.mid - C.low) * low : 0), -f); hero.rotation.set(tilt, 0, lean); man.scale.set(1 + squash * 0.25, 1 - squash * 0.3, 1 + squash * 0.25);
   legs[0].rotation.set(on ? sw : 0.1, 0, on ? 0 : -0.06 - 0.32 * open); legs[1].rotation.set(on ? -sw : -0.05, 0, on ? 0 : 0.06 + 0.32 * open); arms[0].rotation.set(on ? -sw : 0.1, 0, on ? -0.15 : -0.3 - 1.1 * open); arms[1].rotation.set(on ? sw : 0.1, 0, on ? 0.15 : 0.3 + 1.1 * open);
   for (const s of [...sail, tail]) { s.visible = open > 0.03; s.scale.x = Math.max(0.05, open); }
   { const r = L.roofs.find(q => f > q.af && f < q.bf && y > q.ay); shadow.visible = !!r && y - r.ay < 70; if (shadow.visible) { const h = Math.max(0, y - C.mid - r.ay); shadow.position.set(x, r.ay + 0.07, -f); shadow.scale.setScalar(1 + h * 0.05); shadow.material.opacity = 0.55 / (1 + h * 0.05); } }
@@ -150,10 +151,10 @@ function draw(dt) {
   { const Q = fx.streak.material.uniforms, e = cam.matrixWorld.elements, c = Math.cos(run.dir), s = Math.sin(run.dir); U.uT.value = t; U.uCamR.value.set(e[0], e[1], e[2]); U.uCamU.value.set(e[4], e[5], e[6]); U.uCamF.value.set(-e[8], -e[9], -e[10]); U.uStream.value = 0; Q.uBox.value.set(46, 46 + 24 * s, 90 - 40 * s); Q.uCenter.value.set(x, y - 24 * s, -f - 24 * c); Q.uVel.value.set(run.sx, run.vy, -run.vf); Q.uLen.value = 0.4 + run.v * 0.028; Q.uAlpha.value = run.state === 'fail' || !playing ? 0 : (0.06 + 0.34 * fast) * (calm ? 0.5 : 1); Q.uTint.value.setRGB(1, 1, 1); }
   { // beside the runner: what a tap would do now
     const p = view.at(x, y, f, cam.aspect) || [0, 0], h = innerHeight, w = innerWidth, name = playing ? run.action.toUpperCase() : ''; $('does').style.transform = `translate(${Math.max(8, Math.min(w - 90, (p[0] + 1) / 2 * w + Math.max(40, h * 0.09))).toFixed(1)}px,${Math.max(8, Math.min(h - 30, (1 - p[1]) / 2 * h)).toFixed(1)}px)`;
-    if ($('does').textContent !== name) { $('does').textContent = name; $('does').className = $('act').className = ''; $('act').textContent = name || 'ACTION'; } $('does').className = name === 'KICK' ? 'now' : ''; $('act').className = `pad${name === 'KICK' ? ' now' : ''}${hold.act ? ' held' : ''}`; }
+    if ($('does').textContent !== name) { $('does').textContent = name; $('does').className = $('act').className = ''; $('act').textContent = name === 'SLIDE' ? 'ACTION' : name || 'ACTION'; } $('does').className = name === 'KICK' ? 'now' : ''; $('act').className = `pad${name === 'KICK' ? ' now' : ''}${hold.act ? ' held' : ''}`; $('slide').className = `pad${name === 'SLIDE' ? ' now' : ''}${hold.slide ? ' held' : ''}`; }
   const P = post.final.uniforms; P.T.value = t % 10; P.asp.value = cam.aspect; P.ex.value = 1; P.speed.value = calm || tier < 2 ? 0 : fast * 0.55; P.stream.value = 0; P.bloom.value = 0.3; P.ca.value = calm ? 0 : 0.001 + 0.02 * shake; P.sat.value = 1; P.flash.value.set(...flashC, flash); if (run.skim * 0.25 > edge[2] && run.skim > 0.1) edge = [run.skimSide, 0, run.skim * 0.25]; P.side.value.set(edge[0], edge[1], edge[2] * (calm ? 0.5 : 1));
   if (!API.blind) { G.info.reset(); post.render(scene, cam); }
-  snd.update({ vy: run.state === 'fail' ? 0 : run.v, s: 0.25, w: run.w, state: run.state === 'done' ? 'landed' : run.state === 'fail' ? 'crash' : 'dive', wall: { t: 0, m: 0 }, skimming: run.skim, skimSide: run.skimSide }, playing);
+  snd.update({ vy: run.state === 'fail' ? 0 : run.v, s: 0.25, w: run.w, state: run.state === 'done' ? 'landed' : run.state === 'fail' ? 'crash' : 'dive', wall: { t: 0, m: 0 }, skimming: run.sliding ? 0.45 : run.skim, skimSide: run.skimSide }, playing);
   $('time').textContent = run.time.toFixed(1); $('speed').firstChild.textContent = Math.round(run.v); sayT -= dt; $('combo').style.opacity = Math.max(0, Math.min(1, sayT / 0.3)); $('bar').style.transform = `scaleX(${Math.max(0, Math.min(1, (f - y) / (L.finish - L.low)))})`;
 }
 tint(red); $('tint').onclick = () => { red = !red; tint(red); keep(KEY + '.red', red); $('tint').blur(); };

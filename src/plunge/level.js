@@ -4,6 +4,7 @@
 import { Builder } from '../builder.js';
 import { RAD, C } from './rules.js';
 export const W = 24, H = 26, MOUTH = 34; // half the width; half the depth of a shaft (52 m, the freefall game's tightest); how much deeper its mouth is where you come in from a roof
+const TALL = 3.4;                                // blocks on a roof: too high for a leap at running speed, low enough to see what comes behind
 const GREY = { walls: [1], layers: [0], metal: 1, deck: 1, joint: 1, neon: [1], holo: [1], pipes: [1], cars: [1], steamCol: 1, setback: 0, drop: 0 };
 class Rows extends Builder { wall(s) { this.R.faces[s] = []; } } // the walls are drawn here, not by the builder
 export function makeLevel() {
@@ -51,11 +52,11 @@ export function makeLevel() {
     const n = L.decks.length, f0 = f, D = { af: f, ay: y - drop, bf: f + len, n, jumps: [], line }, holes = []; if (drop) seg('wall', f, y, f, y - drop, 1, 0); y -= drop; L.decks.push(D);
     const jump = (kind, at, o = {}) => D.jumps.push({ kind, f: f0 + at, n, ...o });
     make({
-      post: (at, X, hw, h = 5) => box(f0 + at, X, y + h / 2, 1.5, hw, h / 2, 'post'),
-      gate: (at, x0, x1, h = 5) => { for (const [a, e] of [[-W - 3, x0], [x1, W + 3]]) box(f0 + at, (a + e) / 2, y + h / 2, 1.5, (e - a) / 2, h / 2, 'post'); }, // a wall with one opening
+      post: (at, X, hw, h = TALL) => box(f0 + at, X, y + h / 2, 1.5, hw, h / 2, 'post'),
+      gate: (at, x0, x1, h = TALL) => { for (const [a, e] of [[-W - 3, x0], [x1, W + 3]]) box(f0 + at, (a + e) / 2, y + h / 2, 1.5, (e - a) / 2, h / 2, 'post'); }, // a wall with one opening
       low: at => { box(f0 + at, 0, y + 0.4, 0.8, W + 3, 0.4, 'kerb'); jump('low', at); }, // leap over it
-      over: at => box(f0 + at, 0, y + 6, 1.2, W + 3, 3, 'over'), // stay on your feet under it
-      narrow: (a, e, hw = 7) => L.narrow.push({ a0: f0 + a - 34, a1: f0 + a, b1: f0 + e, b0: f0 + e + 16, hw, y }), // two buildings close in to a lane this wide
+      over: at => { box(f0 + at, 0, y + 2.45, 0.8, W + 3, 1.2, 'over'); jump('over', at); }, // slide under it: the slit is 1.25 m high
+      narrow: (a, e, hw = 5) => L.narrow.push({ a0: f0 + a - 34, a1: f0 + a, b1: f0 + e, b0: f0 + e + 16, hw, y }), // two buildings close in to a lane this wide
       hole: (a, e, kicks) => { holes.push([f0 + a, f0 + e]); jump('hole', a, { to: f0 + e, kicks }); }, // too wide for a leap: jump off the walls of the lane
     });
     for (const [a, e] of [...holes, [f0 + len]]) { // the pieces of roof between the holes
@@ -68,45 +69,59 @@ export function makeLevel() {
   const cp = (name, at, x, h, v) => L.cps.push({ name, f: at, x, y: h, v, dir: 90 * RAD }), rest = (name, D, at, x) => L.cps.push({ name, f: D.af + at, x, y: D.ay + C.mid, v: C.run, dir: 0, roof: D.n });
 
   // ======== 1. the first roof, and the first plunge
-  const A = roof(258, 0, r => { r.post(68, 0, 7); r.gate(98, -13, -1); r.low(139); r.narrow(148, 206); r.hole(167, 197, [1]); r.post(234, -16, 13); r.low(257); }, [[2, 0], [22, -4], [46, -11], [68, -11], [90, -7], [112, -4], [160, 3], [198, 0], [226, 6], [258, 6]]);
-  rest('start', A, 2, 0); rest('before the first wall jump', A, 101, -7);
-  shaft(640, 66, [
-    [185, r => { r.across(9, 14); r.ledge('W', -10, 17, 24); }],
-    [255, r => { r.along(-9, 13); r.blade('E', -16, 15, 12); r.ledge('W', 20, 8, 14); }],
-    [325, r => { r.across(-7, 15); r.ledge('E', 16, 20, 18); }],
-    [395, r => { r.slotF(-2, 13, 11); r.blade('N', 0, 12, 12, { t: 3.5 }); }],
-    [462, r => { r.ledge('S', 0, 22, 62); r.carsX(17, 16, 26); }],
-  ], [[110, 5, 0], [185, 6, -6], [255, 7, -5], [325, 0, 8], [395, -2, 2], [462, -1, 5], [530, 0, 6]]);
-  cp('the first plunge', f - H - 2, 5, y + 540, 80); cp('before the first gap', f - 22, 0, y + 168, 95);
+  const A = roof(258, 0, r => { r.gate(48, -11, -2); r.gate(72, -15, -6); r.over(96); r.post(121, -11, 6); r.narrow(142, 190); r.hole(153, 180, [1]); r.gate(216, -12, -2); r.gate(239, -5, 4); r.low(257); },
+    [[2, 0], [48, -6], [74, -9.5], [82, -9], [118, -1], [140, 2], [154, 2.4], [180, -1], [216, -5.5], [239, -1.5], [258, 0]]);
+  rest('start', A, 2, 0); rest('before the first wall jump', A, 100, -1);
+  shaft(602, 66, [
+    [122, r => { r.ledge('W', 0, 24, 62); r.ledge('N', -4, 22, 20); }],
+    [168, r => { r.ledge('E', -9, 19, 26); r.ledge('N', 4, 19, 25); r.ledge('E', 15, 14, 25); r.carsX(20, -16, 24); }],
+    [214, r => { r.pipeX(-1, 3); r.pipeF(-9, 3); r.ledge('S', 3, 19, 20); }],
+    [260, r => { r.ledge('W', 0, 19, 62); r.ledge('N', -5, 22, 17); }],
+    [306, r => { r.ledge('N', 0, 19, 62); r.ledge('E', -17, 22, 22); r.carsX(-20, -16, 24); }],
+    [352, r => { r.across(-14, 12); r.ledge('E', 2, 18, 25); r.ledge('S', 5, 23, 22); }],
+    [398, r => { r.along(-4, 10); r.ledge('W', 1, 22, 19); r.ledge('S', -10, 20, 24); }],
+    [444, r => { r.ledge('N', 0, 19, 62); r.ledge('S', 10, 22, 18); r.carsX(-20, -16, 24); }],
+  ], [[76, 4.0, 4.0], [122, 6.4, -1.0], [168, 0.1, 0.4], [214, 2.1, 6.2], [260, 8.0, 7.9], [306, 7.0, 3.5], [352, 1.3, 5.3], [398, 5.7, 7.4], [444, 4.4, 2.3], [500, 0, 5]]);
+  cp('the first plunge', f - H - 6, 3, y + 534, 72); cp('halfway down the first plunge', f - H - 2, -3, y + 378, 78); cp('before the first gap', f - H + 2, 3, y + 148, 78);
   glide(210, 66, 16, 39, 43.5, [
-    [84, r => { r.above(13); r.below(-11); r.bar(1, 8); }],
-    [130, r => { r.above(12); r.below(-13, -W - 3, 2); r.below(-4, 2); }],
-    [174, r => { r.above(17); r.below(-9); r.post(-15, 5); }],
-  ], [[0, 0, 0], [34, -1, 0], [84, -6, 1], [130, -6, 0], [174, 1, 3], [206, 0, 3]]);
+    [70, r => { r.above(10, -27, -5); r.below(-4, -1, 27); r.bar(-1, 8, 27); r.post(3, 3); }],
+    [100, r => { r.above(6, 7, 27); r.below(-10); r.post(-12, 3); r.bar(-4, -27, -1); }],
+    [130, r => { r.above(9, -27, 3); r.below(-4.5, -27, 0); r.post(-13, 7); r.bar(5, -27, -1); }],
+    [160, r => { r.above(10, -6, 27); r.below(-7, -8, 27); r.post(17, 6); r.post(7, 4); }],
+    [190, r => { r.above(11); r.below(-9); r.post(-12, 7); }],
+  ], [[0, 0, 0], [40, 0.0, 0.0], [70, -3.2, 0.2], [100, -1.6, 3.4], [130, 0.1, 0.5], [160, -2.6, -2.7], [190, 0.8, -4.3], [210, 0, 0]]);
   // ======== 2. the second roof, and a longer plunge
-  const B = roof(306, 14, r => { r.post(100, -14, 11); r.low(138); r.gate(178, 3, 13); r.narrow(224, 276); r.hole(235, 265, [-1]); r.low(305); }, [[0, 1], [60, 3], [100, 5], [138, 6], [178, 8], [202, 4], [228, -3], [276, 0], [306, 0]]);
-  rest('second roof', B, 62, 3); rest('before the second wall jump', B, 184, 8);
-  shaft(922, 62, [
-    [205, r => { r.along(8, 13); r.ledge('W', 14, 16, 22); }],
-    [272, r => { r.across(-10, 13); r.blade('N', -10, 15, 12); }],
-    [340, r => { r.slotX(2, 12, 11); r.blade('W', 2, 14, 12); }],
-    [408, r => { r.ledge('E', 0, 24, 62); r.carsF(-17, 16, 24); }],
-    [474, r => { r.pipeX(-5, 3); r.pipeF(-13, 3); r.blade('W', 14, 16, 14); }],
-    [540, r => { r.ledge('N', 0, 25, 62); r.blade('S', -8, 15, 12); r.ledge('W', -20, 9, 14); }],
-    [606, r => { r.along(-13, 13); r.ledge('E', -16, 14, 20); }],
-    [672, r => { r.slotF(8, 12, 11); r.blade('S', 8, 14, 12); }],
-    [738, r => { r.across(6, 13); r.carsX(-16, -18, 24); }],
-  ], [[110, 0, 4], [205, -5, -2], [272, -4, 3], [340, 0, 2], [408, -7, 0], [474, -1, 4], [540, -4, -6], [606, 4, -2], [672, 8, 2], [738, 5, -5], [800, 0, 4]]);
-  cp('the long plunge', f - H - 2, -4, y + 802, 80); cp('halfway down', f - H - 5, 2, y + 922 - 560, 86); cp('before the second gap', f - 22, 0, y + 174, 98);
+  const B = roof(306, 14, r => { r.gate(98, 1, 11); r.gate(122, 7, 17); r.over(146); r.gate(170, -2, 7); r.low(193); r.narrow(222, 266); r.hole(230, 258, [-1]); r.gate(286, 0, 9); r.low(305); },
+    [[0, 1], [60, 3], [98, 7.5], [124, 11.5], [140, 10.5], [170, 2.5], [193, -0.5], [214, -2.2], [231, -2.4], [262, 1], [286, 4], [306, 3]]);
+  rest('second roof', B, 62, 3); rest('before the second wall jump', B, 196, 0);
+  shaft(832, 62, [
+    [127, r => { r.ledge('N', 15, 24, 23); r.ledge('W', 13, 17, 23); r.ledge('E', 5, 23, 26); }],
+    [168, r => { r.slotX(6, 11, 11); r.ledge('N', -6, 13, 17); r.carsX(-20, -16, 24); }],
+    [214, r => { r.ledge('S', 0, 19, 62); r.ledge('W', 19, 20, 24); }],
+    [260, r => { r.across(9, 13); r.ledge('E', -7, 20, 21); }],
+    [306, r => { r.slotF(6, 10, 12); r.blade('W', -2, 16, 12); r.ledge('N', 13, 18, 22); r.carsX(20, -16, 24); }],
+    [352, r => { r.ledge('W', 0, 21, 62); r.ledge('E', -10, 21, 22); }],
+    [398, r => { r.across(10, 11); r.ledge('S', 12, 22, 21); r.ledge('S', 14, 18, 25); }],
+    [444, r => { r.slotF(8, 11, 11); r.ledge('N', 8, 20, 25); r.ledge('W', 20, 23, 19); r.carsX(20, 16, 24); }],
+    [490, r => { r.pipeX(-1, 3); r.pipeF(13, 3); r.ledge('W', -14, 13, 21); }],
+    [536, r => { r.pipeX(5, 3); r.pipeF(5, 3); r.ledge('E', -13, 22, 23); }],
+    [582, r => { r.ledge('N', 0, 25, 62); r.ledge('S', -10, 23, 17); }],
+    [628, r => { r.slotX(-8, 11, 11); r.ledge('W', 6, 21, 19); }],
+    [674, r => { r.across(-11, 10); r.ledge('E', 16, 22, 24); r.ledge('S', 17, 17, 24); }],
+  ], [[76, 2.0, 4.0], [122, -3.6, 0.7], [168, -4.2, 6.9], [214, -0.3, 4.7], [260, -0.4, -1.8], [306, 5.2, 0.0], [352, 3.2, 4.5], [398, 0.9, -0.6], [444, 5.5, -4.3], [490, 2.1, -9.4], [536, -2.3, -12.9], [582, 3.3, -14.5], [628, 1.2, -8.9], [674, -0.1, -2.6], [730, 0, 4]]);
+  cp('the long plunge', f - H + 2, -6, y + 764, 72); cp('in the long plunge', f - H + 2, 3, y + 562, 78); cp('deep in the long plunge', f - H - 10, 0, y + 378, 78); cp('before the second gap', f - H - 2, 0, y + 148, 88);
   glide(238, 62, 13, 39, 42.5, [
-    [84, r => { r.above(12); r.below(-10); r.post(14, 7); }],
-    [126, r => { r.above(13); r.below(-14); r.bar(1, -W - 3, -6); }],
-    [168, r => { r.above(12); r.below(-10, -W - 3, 0); r.below(-2, 0); }],
-    [212, r => { r.above(11); r.below(-12); r.post(-14, 8); r.post(19, 5); }],
-  ], [[0, 0, 0], [30, 0, 0], [84, -3, 1], [126, 3, -2], [168, -6, 2], [212, 4, 0], [234, 2, 0]]);
+    [70, r => { r.above(10, -27, 1); r.below(-7); r.post(6, 4); }],
+    [100, r => { r.above(10); r.below(-6, 1, 27); r.post(-8, 3); r.post(11, 6); }],
+    [130, r => { r.above(10); r.below(-9); r.post(-14, 5); r.bar(-1, -27, -1); }],
+    [160, r => { r.above(6, -5, 27); r.below(-7, -5, 27); }],
+    [190, r => { r.above(8); r.below(-8, -27, -2); r.post(8, 5); r.bar(2, 4, 27); }],
+    [220, r => { r.above(6, -27, -6); r.below(-5); r.post(-7, 7); }],
+  ], [[0, 0, 0], [40, 0.0, 0.0], [70, -3.0, -1.5], [100, -0.3, -2.8], [130, 2.3, -4.0], [160, 3.8, -1.5], [190, 0.3, -1.2], [220, 3.7, 0.6], [238, 0, 0]]);
   // ======== 3. the last roof, with the finish on it
-  const E = roof(540, 14, r => { r.post(100, 13, 12); r.gate(138, 1, 11); r.low(174); r.over(202); r.narrow(250, 324); r.hole(261, 311, [1, -1]); r.gate(366, -11, -1); r.low(404); }, [[0, 1], [60, -2], [100, -5], [138, 6], [174, 4], [228, 3], [254, 3], [324, 0], [366, -6], [404, -4], [548, 0]]);
-  rest('last roof', E, 62, -3); rest('before the last wall jumps', E, 207, 4); rest('last stretch', E, 330, -2); L.finish = E.af + 414; L.low = y;
+  const E = roof(540, 14, r => { r.gate(98, -10, -1); r.gate(122, -16, -7); r.low(146); r.post(172, -10, 5); r.over(196); r.gate(220, 0, 9); r.narrow(244, 312, 4.4); r.hole(253, 300, [1, -1]); r.gate(338, 1, 10); r.over(361); r.gate(384, -7, 1); r.low(405); },
+    [[0, 0], [60, -3], [98, -6.5], [124, -10.5], [134, -9], [172, -1.5], [196, 1], [220, 4], [240, 1.9], [254, 1.9], [306, 1], [338, 4.5], [361, 3], [384, -2.5], [404, -2.5], [548, 0]]);
+  rest('last roof', E, 62, -3); rest('middle of the last roof', E, 158, -1); rest('before the last wall jumps', E, 199, 2); rest('last stretch', E, 318, 3); L.finish = E.af + 408; L.low = y;
   L.cps.sort((p, q) => p.f - p.y - q.f + q.y); L.count = b.col.length; L.reds = b.col.filter(c => !c.sensor && c.name !== 'tower'); L.reds.forEach((c, i) => { c.id = i; });
   // everything sorted by height, 40 m at a time: the way through the level only ever goes down
   const n = Math.ceil((60 - L.low) / 40) + 12; L.buckets = Array.from({ length: n }, () => ({ reds: [], surf: [] })); L.slot = h => Math.max(0, Math.min(n - 1, Math.floor((120 - h) / 40)));
