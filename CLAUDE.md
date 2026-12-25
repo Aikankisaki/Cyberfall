@@ -54,12 +54,12 @@ It must never change the other three pages or their sources.
 - `npm run leap:browser` the real page (parts: `wide`, `tall`, `glass`, `keys`, `sliders`, `values`, `phone tall`, `phone wide`)
 
 ## Prototype 4: plunge, glide, run (separate from the game and the other three)
-`prototype-4.html`, made from `src/plunge/` by `npm run plunge:build`: three plunges, two side gaps, two roofs, about 45 s. One movement: a speed and a path angle that wings, boost and leap only pull to different values. No modes, one camera formula.
+`prototype-4.html`, made from `src/plunge/` by `npm run plunge:build`: three roofs, two plunges, two glides, 45 to 48 s, starting and ending on a roof. One movement: a speed and a path angle that wings, leaps and wall jumps only pull to different values. One camera formula, one button. Wings open by themselves. The booster was taken out for now (it is in commit 555e666).
 It must never change the other pages or their sources. It reuses `Builder`, `dist`, near misses and steering numbers of the freefall game.
-- `src/plunge/rules.js` numbers; `level.js` shafts, gaps, roofs (`shaft`, `glide`, `roof`); `run.js` movement, boost, landings, `hits()`; `view.js`, `pilot.js` (test player, with `boost`, `good`, `react`, `wobble`), `main.js`, `page.html` as in the others
+- `src/plunge/rules.js` numbers; `level.js` shafts, gaps, roofs (`shaft`, `glide`, `roof` with `post`, `gate`, `low`, `over`, `narrow`, `hole`); `L.half(f)` is half the width at any place; `run.js` movement, wall jumps, landings, `hits()`; `view.js`, `pilot.js` (test player, with `daring`, `good`, `react`, `wobble`), `main.js`, `page.html` as in the others
 - Grey only: pale = safe, dark = ends the run; H switches the dark to `HAZARD`
-- `npm run plunge` (parts to run side by side: `rules`, `finish` with and without the booster, `gaps`, `roofs`, `dense`, `see wide`, `see tall`, `smooth`, `people 0` to `people 5`)
-- `npm run plunge:browser` the real page (parts: `wide`, `tall`, `boost`, `boost tall`, `keys`, `phone tall`, `phone wide`)
+- `npm run plunge` (parts to run side by side: `rules`, `finish`, `gaps`, `roofs`, `dense`, `see wide`, `see tall`, `smooth`, `people 0` to `people 3`)
+- `npm run plunge:browser` the real page (parts: `wide`, `tall`, `close`, `keys`, `phone tall`, `phone wide`)
 
 ## How to test
 - `npm i --no-save three esbuild` once, then `npm run build`

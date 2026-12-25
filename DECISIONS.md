@@ -121,3 +121,10 @@ Made without asking, newest at the bottom.
 117. **No sliders and no practice buttons** on this page: they were not asked for.
 118. **The boosting test player takes the easy way after two crashes in the same stretch.** Before that it hunted the same close call again and again, and one of six ordinary runs did not finish.
 119. **Obstacles that were hidden until under 1.2 s before you reached them were moved,** not removed.
+120. **Prototype 4 now starts and ends on a roof, at the owner's request.** The last roof takes the place of the final plunge. Adding a run at both ends and keeping three plunges would have made it over a minute long, and about 45 seconds was asked for.
+121. **The wings open by themselves,** 80 to 145 m above a blocked bottom, sooner the further back in the shaft you are. From every place, speed and steering tried you come out of the gap. Items 110 (deadly floor behind the gap), 111, 112, 116 and 118 no longer apply.
+122. **The booster is taken out, not switched off.** It is in commit 555e666. Close calls are still shown and counted, but give nothing.
+123. **Wall jumps are the kick that was already there.** Up beside a roof it is a second leap, steeper than the first, and adds 8 m/s; without that, going up eats your speed and two in a row do not carry. Deep in a shaft it still only pushes you across. Touching a wall beside a roof costs nothing.
+124. **Holes in the roofs that a leap cannot cross** (30 m with one wall jump, 50 m with two), in a lane 14 m wide so that a wall is always in reach. Arrows on the walls, a dark inside, KICK next to the runner when a tap works.
+125. **Five to seven things on each roof instead of two,** 0.5 to 1.4 s apart: blocks, walls with one opening, low walls to leap, a beam to stay under.
+126. **A checkpoint may never stand right in front of something.** One ended up inside a row after the shaft was shortened, and a test player crashed there forever. The test now tries every checkpoint hands off.
