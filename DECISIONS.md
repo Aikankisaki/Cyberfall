@@ -73,3 +73,11 @@ Made without asking, newest at the bottom.
 69. **When the test player hits something in a big drop, the whole drop is searched** for a way down with a metre to spare on both sides. Only if there is none does the check report a problem.
 70. **A flat landing costs speed from 35 m of falling, not 20.** With the jump slider at its highest an ordinary jump off a wall fell 21 m and was punished like a big drop.
 71. **Obstacles are only promised to be visible 1.5 s ahead at the standard sliders.** At others some show 1.3 to 1.5 s ahead at the fastest speed. To be tuned once the owner has settled on numbers.
+72. **Run, drop, run (`cycle.html`) is a third separate page.** The runner's movement and the freefall game's `Sim` are imported, not rewritten, so tuning the runner later changes the runs here too.
+73. **"15 s drop" counts from the edge to standing on the next roof:** about 13.5 s in the air and 2 s on the curve. An ordinary run takes 15.4 s, the slowest possible 17.1 s, the fastest 12.8 s.
+74. **The drop is steered left and right only,** as the owner asked. The freefall game also steers forward and back, and has wings; neither is in the drop. The jump button is the kick.
+75. **At the edge your forward speed turns into falling speed** over the tip time, instead of carrying on forward. Really flying forward at 45 m/s for 15 s would take you 700 m away from the tower.
+76. **Pale walls are safe, plain grey walls cost what a scrape costs in the freefall game,** and only red ends a fall. In the freefall game a hard hit on a plain wall is a crash too; here that would break "red obstacles only".
+77. **One kick per touch, within 0.35 s, then the wall pushes you off.** Without the push you could hang on to it for 0.9 s, which was wall running again. A kick gives twice the Boost size slider (8 m/s).
+78. **Safe walls end where a kick would no longer leave a way through.** Kicks were tried at every height, early and late, slow and fast.
+79. **A crash in the drop always goes back to the edge,** as asked, so a crash near the bottom costs about 11 seconds of falling again. The narrowest gap near the bottom was widened from 11 to 13 m for that reason.
