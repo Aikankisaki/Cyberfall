@@ -30,6 +30,13 @@ The owner is not a coder and is away: never ask, decide and log it in DECISIONS.
 - `src/main.js`    game loop and glue
 - `build.mjs`      bundles all of it into `index.html`
 
+## Rooftop runner prototype (separate from the game)
+`runner.html`, made from `src/runner/` by `npm run runner:build`. It imports the freefall game's near misses, sound, lens
+effects and streaks but must never change them: `index.html` and everything directly in `src/` stay as they are for it.
+- `src/runner/rules.js` numbers, slider ranges, jump formulas; `level.js` the level, measured with those formulas; `run.js` movement; `view.js` camera; `main.js` drawing, controls, sliders
+- `npm run runner` finishes the level, times every jump, checks what can be seen 1.5 s ahead, sliders (parts: `time`, `see`, `sliders`, `people`, can run side by side)
+- `npm run runner:browser` the real page (parts: `wide`, `tall`, `desk`, `phones`)
+
 ## How to test
 - `npm i --no-save three esbuild` once, then `npm run build`
 - `npm run routes` safe/risky lines are clear, no straight fall reaches the bottom

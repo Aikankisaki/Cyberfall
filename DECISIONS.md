@@ -57,3 +57,9 @@ Made without asking, newest at the bottom.
 53. **Inside the ring, red more than about 130 to 240 m below it loses its colour.** That is about one and a half to three seconds past the ring. Nearer red always stays red. A stronger version (from 80 m) scored worse: the ring covered real hazards and hid them.
 54. **The ring stays put for at least 0.3 seconds.** A quicker version had a little less red behind it, but hopped to a new place about 110 times a minute. Pictures would never have shown that.
 55. **A wall-running prototype was tried and dropped.** Third person, running down the walls and jumping between them. The owner played it and did not like it. It is deleted, but still in the git history (commit 6769077).
+56. **Rooftop runner prototype (`runner.html`) is a separate page.** The owner asked to keep "the old prototype" unchanged; it had already been deleted at their request (55), so it stays deleted.
+57. **Roof gaps are 50 to 66 % of the real jump** at the slowest speed anyone can have there. Moving a slider re-spaces the whole level with the new numbers and puts you back at the last checkpoint, because otherwise most slider positions would make jumps impossible.
+58. **Gravity is 25 m/s², not the real 9.8.** With real gravity a 4 m jump lasts 1.8 seconds and flies 70 to 160 m, which feels like floating.
+59. **More forgiveness than asked:** you reach a roof from up to 1.5 m below its edge, a wall catches you from up to 4 m away, touching the side of something red only scrapes, and a kick pressed too early waits until 0.2 s on the wall.
+60. **A checkpoint restarts you at the slowest normal speed for that place,** so the next jump always works, whatever you did before.
+61. **Big drops use left and right only.** The freefall game also steers forward and back; here the runner always moves forward, and down is the dive button.

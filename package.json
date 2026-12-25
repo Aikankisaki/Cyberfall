@@ -10,6 +10,9 @@
     "rewards": "node tests/rewards.mjs",
     "ring": "node tests/ring.mjs",
     "browser": "node tests/browser.mjs",
+    "runner:build": "node build-runner.mjs",
+    "runner": "node tests/runner.mjs",
+    "runner:browser": "node tests/runner-browser.mjs",
     "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run rewards && npm run browser && node tests/pages.mjs"
   }
 }

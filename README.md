@@ -21,6 +21,10 @@ Fall past things as closely as you dare: skimming builds Slipstream, which means
 - Gold brackets mark a narrow gap worth a big bonus.
 - Glass and holograms can be smashed.
 
+## Rooftop runner prototype
+
+`runner.html` is a separate test page: a third-person runner over grey rooftops, about 45 seconds long. Open it like the game, by double click. It is not linked from the game and changes nothing in it.
+
 ## To do: try tilt on a phone
 
 1. Open https://aikankisaki.github.io/Cyberfall/ on the phone. Tilt needs this https link; a file opened on the phone will not do.
