@@ -6,14 +6,14 @@ import { dist } from '../sim.js';
 import { DT, C, RAD, drag } from './rules.js';
 import { H, rise, reach } from './level.js';
 const O = { nx: 0, ny: 0, nz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
-const NAMES = { slab: 'block', traffic: 'car', sign: 'blade', kerb: 'low wall', over: 'beam' };
+const NAMES = { slab: 'block', traffic: 'car', sign: 'blade', kerb: 'low wall', over: 'beam', rib: 'block on the wall' };
 export class Plunge {
   constructor(level) {
     this.level = level; this.t = 0; this.time = 0; this.events = []; this.fails = 0; this.nears = 0; this.kicks = 0; this.slides = 0; this.wallRuns = 0; this.slideHeld = false; this.perfects = 0; this.best = 0; this.cp = 0; this.held = true;
     this.done = new Uint8Array(level.reds.length); this.place(level.cps[0]);
   }
   place(c) {
-    this.f = c.f; this.x = c.x; this.y = c.y; this.v = c.v; this.dir = c.dir; this.turn = 0; this.sx = this.sn = 0; this.w = 0; this.state = c.dir ? 'air' : 'run'; this.roof = null; this.glide = null; this.was = false; this.wall = null; this.wallT = 0; this.wr = null; this.ranOn = 0; this.cling = null; this.clingT = 0; this.kickT = 0; this.over = 0; this.offWall = false; this.sl = 0; this.sbuf = 0; this.buf = 0; this.coy = 0; this.tap = -9; this.tapBefore = -9; this.scrapeCd = 0; this.timer = 0; this.nearAt = -9; this.nearTier = 0; this.gv = C.glide; this.bv = C.bendV; this.skim = 0; this.skimSide = 0; this.why = ''; this.hop = null; this.close = new Map();
+    this.f = c.f; this.x = c.x; this.y = c.y; this.v = c.v; this.dir = c.dir; this.turn = 0; this.sx = this.sn = 0; this.w = 0; this.state = c.dir ? 'air' : 'run'; this.roof = null; this.glide = null; this.was = false; this.wall = null; this.wallT = 0; this.wr = null; this.ranOn = 0; this.cling = null; this.clingT = 0; this.grip = 0; this.gripOn = null; this.gripAt = -9; this.kickT = 0; this.over = 0; this.offWall = false; this.sl = 0; this.sbuf = 0; this.buf = 0; this.coy = 0; this.tap = -9; this.tapBefore = -9; this.scrapeCd = 0; this.timer = 0; this.nearAt = -9; this.nearTier = 0; this.gv = C.glide; this.bv = C.bendV; this.skim = 0; this.skimSide = 0; this.why = ''; this.hop = null; this.close = new Map();
     if (!c.dir) this.roof = this.level.roofs.find(r => c.f > r.af && c.f < r.bf); if (this.roof) this.dir = this.roof.slope || 0; for (const r of this.level.reds) if (r.y < c.y + 15) this.done[r.id] = 0;
   }
   clone() { const c = Object.assign(Object.create(Plunge.prototype), this); c.done = this.done.slice(); c.close = new Map(this.close); if (this.wr) c.wr = { ...this.wr }; c.events = []; return c; }
@@ -65,7 +65,7 @@ export class Plunge {
 
   // ---- in the air: always this
   airStep(ix, iz) {
-    if (this.cling && (this.clingT -= DT) <= 0) this.cling = null; if (this.wr) return this.wallStep(ix); if (this.coy > 0) this.coy -= DT; this.near(); if (this.buf > C.buffer) { this.tapBefore = this.tap; this.tap = this.time; }
+    if (this.cling && (this.clingT -= DT) <= 0) this.cling = null; if (this.cling) { this.gripAt = this.time; if ((this.grip += DT) > C.wallRun) this.drop(); } if (this.wr) return this.wallStep(ix); if (this.coy > 0) this.coy -= DT; this.near(); if (this.buf > C.buffer) { this.tapBefore = this.tap; this.tap = this.time; }
     if (this.buf > 0) this.act();
     // the wings open by themselves above a blocked bottom and stay open until your feet are on the roof. Off a roof that has a glide behind it they open at once, and close above the next shaft
     if (this.glide?.dive && this.f > this.glide.end - C.shut) { this.glide = null; this.was = false; this.emit('shut'); }
@@ -84,7 +84,11 @@ export class Plunge {
   }
   // ---- every pale wall can be run along and jumped off. In a fall or a glide you keep your path and only touch it (`cling`). In a leap over a roof it carries you for a moment (`wr`): down to the roof
   // beyond the hole, or slowly down to the one below you. A tap always jumps off
-  along(nx, nf, ny) { if (!this.cling) { this.wallRuns++; this.emit('wallrun', { side: -nx, fwd: nf }); } this.cling = { nx, nf, ny }; this.clingT = 0.12; }
+  // no wall carries you for ever: after a second it pushes you off, and touched again too soon it only scrapes
+  drop() { const w = this.cling, k = C.off * this.v, n = w.nf * Math.sin(this.dir) + w.ny * Math.cos(this.dir); if (w.nx) this.sx = w.nx * k; else this.sn = n * k; this.kickT = C.kickTime; this.cling = null; this.emit('off'); }
+  along(nx, nf, ny) {
+    const o = this.gripOn, same = o && o.nx === nx && o.nf * nf + o.ny * ny > (nx ? -1 : 0.5); if (!same || this.time - this.gripAt > C.rest) this.grip = 0; else if (this.grip > C.wallRun) { this.cling = { nx, nf, ny }; this.scrape(-nx, -nf); return this.drop(); } this.gripOn = { nx, nf, ny };
+    if (!this.cling) { this.wallRuns++; this.emit('wallrun', { side: -nx, fwd: nf }); } this.cling = { nx, nf, ny }; this.clingT = 0.12; }
   grab(s) {
     const D = this.hop && !this.glide && this.dir < 50 * RAD && this.level.decks[this.hop.n]; if (!D || this.f > D.bf - 3) return this.along(-s, 0, 0); if (this.ranOn === s) return;
     this.wr = { side: s, t: 0, away: 0, D }; if (this.dir > 0) this.turn = -Math.min(2.2, this.dir * 9); /* the wall catches you, quickly but not at once */ this.ranOn = s; this.wallRuns++; this.coy = 0; this.kickT = 0; this.emit('wallrun', { side: s });
@@ -125,7 +129,7 @@ export class Plunge {
 
   land(roof) { // out of a glide it costs speed, unless you tapped in the last moment. After a leap or a wall jump on the same roof it costs nothing
     const was = this.v, again = !!this.hop && this.hop.n === roof.n, good = this.time - this.tap <= C.perfect + DT && this.tap - this.tapBefore > C.early, fast = this.level.decks?.[roof.n]?.fast; this.y = rise(roof, this.f) + C.mid; this.state = 'run'; this.roof = roof; this.wr = null; this.over = 0; this.offWall = false; this.ranOn = 0; this.cling = null; this.dir = roof.slope || 0; this.turn = 0; this.sn = 0; this.glide = null; this.was = false; this.kickT = 0; this.wall = null; this.tap = this.tapBefore = -9; if (!again) this.buf = 0; this.gap = 99; // a tap just before the feet are down is the next leap
-    if (fast) { if (good) this.v += C.fast.land; } else if (!again && !good) this.v *= C.keep; this.v = Math.max(C.run, this.v); if (good && (fast || !again)) this.perfects++; if (!again) { this.landAt = this.time; const n = this.level.cps.findIndex(c => !c.dir && c.roof === roof.n); if (n > this.cp) this.cp = n; }
+    if (fast) { if (good) this.v += C.fast.land; } else if (!again && !good) this.v = Math.max(C.stumble, this.v * C.keep); else this.v = Math.max(C.run, this.v); if (good && (fast || !again)) this.perfects++; if (!again) { this.landAt = this.time; const n = this.level.cps.findIndex(c => !c.dir && c.roof === roof.n); if (n > this.cp) this.cp = n; }
     this.emit('land', { good: good && (!again || !!fast), again, was, v: this.v });
   }
 
