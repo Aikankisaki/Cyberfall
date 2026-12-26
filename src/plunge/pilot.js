@@ -4,7 +4,7 @@ import { DT, C } from './rules.js';
 import { H } from './level.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), none = () => ({ x: 0, z: 0, act: false, slide: false });
 const along = (P, at, k) => { if (at <= P[0][0]) return P[0][k]; for (let i = 1; i < P.length; i++) if (at <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[k] + (b[k] - a[k]) * (at - a[0]) / (b[0] - a[0]); } return P.at(-1)[k]; };
-const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => r.level.glides.find(G => r.f > G.f0 - (G.dive ? 0 : 14) && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
+const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => r.level.gaps.find(G => r.f > G.f0 - 14 && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
 export class Pilot {
   // o.daring: goes for close calls. o.good: taps for well-timed landings. o.react: seconds it reacts late. o.wobble: metres its hand is off
   constructor(run, o = {}) { this.run = run; this.o = o; this.rnd = o.rnd || (() => 0.5); this.queue = []; this.n = 0; this.goal = null; this.off = [0, 0]; this.tapN = -99; }

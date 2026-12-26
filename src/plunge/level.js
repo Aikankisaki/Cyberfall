@@ -1,4 +1,4 @@
-// The level: roof, plunge, side gap, glide, roof, glide, longer plunge, side gap, glide, last roof. One long corridor.
+// The level: twice roof, plunge, side gap, glide, then the last roof. One long corridor. The roofs before a plunge are the breather: few things on them, and nothing on the way to the leap.
 // f: metres forward, x: metres to the right, y: height. z = -f. Its walls are a line drawn in (f, y) and pulled across the whole width: `surf`. Pale grey walls never end a run; everything dark does.
 // The obstacles in the shafts come from the freefall game's own builder (src/builder.js): bridges, ledges, blades, slots, pipes, traffic.
 import { Builder } from '../builder.js';
@@ -12,7 +12,7 @@ const covers = (q, x, z) => !q.mv && Math.abs(x - q.x) < (q.k ? q.ax ? q.hl : q.
 const open = (a, b, max, shut) => { let best = null, from = null; for (let u = a; u <= b + 1; u += 1) { if (u <= b && !shut(u)) from ??= u; else if (from !== null) { if (!best || u - 1 - from > best[1] - best[0]) best = [from, u - 1]; from = null; } } if (!best || best[1] - best[0] < 8) return null; const m = (best[0] + best[1]) / 2, h = Math.min(max, best[1] - best[0]) / 2; return [m - h, m + h]; }; // the longest open stretch between a and b, up to max long
 class Rows extends Builder { wall(s) { this.R.faces[s] = []; } } // the walls are drawn here, not by the builder
 export function makeLevel() {
-  const b = new Rows(9, GREY, 21), L = { surf: [], roofs: [], decks: [], narrow: [], jumps: [], floors: [], gaps: [], dives: [], glides: [], shafts: [], cps: [], path: [] };
+  const b = new Rows(9, GREY, 21), L = { surf: [], roofs: [], decks: [], narrow: [], jumps: [], floors: [], gaps: [], shafts: [], cps: [], path: [] };
   const seg = (kind, af, ay, bf, by, nf, ny, o = {}) => { const len = Math.hypot(bf - af, by - ay), s = { kind, af, ay, bf, by, nf, ny, len, tf: (bf - af) / len, ty: (by - ay) / len, id: L.surf.length, ...o }; L.surf.push(s); return s; };
   const go = (f, y, x) => L.path.push([f, y, x]);
   const box = (f, x, y, hf, hx, hy, name = 'block', mv) => b.box(x, -y, -f, hx, hy, hf, { name, ...(mv ? { mv } : {}) });
@@ -42,15 +42,12 @@ export function makeLevel() {
     L.shafts.push(S); f = front; y = floor; return S;
   };
   // ---- a glide: the gap, then a corridor going down at the angle of open wings, with a floor and a ceiling. s: metres along its middle line, X: right, h: metres above the middle line
-  // from: this many metres above the glide's own floor there is a roof you leap from, instead of a shaft with a gap
-  const glide = (len, gap, free, low, high, rows, line, from, o = {}) => {
-    if (from) y -= from;
+  const glide = (len, gap, free, low, high, rows, line, o = {}) => {
     const c = Math.cos(40 * RAD), k = Math.sin(40 * RAD), y0 = y + gap * 0.46, G = { f0: f, y0, gap, len, floor: y, line, rows: [], ...o, at: (s, h = 0) => [f0 + s * c, y0 - s * k + h] }, f0 = f, floor = y;
     const end = f + len * c, a = low * RAD, q = high * RAD, fl = u => floor - (u - f0) * Math.tan(a), ce = u => floor + gap - (u - f0) * Math.tan(q), short = end - (o.sky || 34); // the ceiling ends a little sooner, so the roof comes into view
     G.low = fl; G.high = ce; G.end = end; G.open = short;
-    const roofed = from ? f0 + 74 : f0; G.roofed = roofed; if (from) { G.dive = true; seg('wall', f0, y + from, f0, y, 1, 0); seg('wall', roofed, ce(roofed) + 120, roofed, ce(roofed), -1, 0); } // off a roof the ceiling starts a little later
-    seg('wall', f0, y, end, fl(end), Math.sin(a), Math.cos(a)); seg('wall', roofed, ce(roofed), short, ce(short), -Math.sin(q), -Math.cos(q)); seg('wall', short, ce(short), short, ce(short) + 120, 1, 0, { end: true });
-    if (!from) for (const s of [-1, 1]) box(f0 + 1.5, s * (free + W + 4) / 2, y + gap / 2, 1.5, (W + 4 - free) / 2, gap / 2 + 2, 'post'); // the gap is narrower than the shaft
+    seg('wall', f0, y, end, fl(end), Math.sin(a), Math.cos(a)); seg('wall', f0, ce(f0), short, ce(short), -Math.sin(q), -Math.cos(q)); seg('wall', short, ce(short), short, ce(short) + 120, 1, 0, { end: true });
+    for (const s of [-1, 1]) box(f0 + 1.5, s * (free + W + 4) / 2, y + gap / 2, 1.5, (W + 4 - free) / 2, gap / 2 + 2, 'post'); // the gap is narrower than the shaft
     for (const [s, make] of rows) { const n = b.col.length, [rf, ry] = G.at(s); make({
       above: (h, x0 = -W - 3, x1 = W + 3) => { const t = ce(rf) + 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (t - ry - h) / 2, 'beam'); }, // from the ceiling down to h
       below: (h, x0 = -W - 3, x1 = W + 3) => { const t = fl(rf) - 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (ry + h - t) / 2, 'beam'); }, // from the floor up to h
@@ -60,7 +57,7 @@ export function makeLevel() {
     for (let k = 0; k + 1 < rows.length; k++) { const [rf] = G.at((rows[k][0] + rows[k + 1][0]) / 2), [pf] = G.at(rows[k][0]), lo = fl(rf), hi = ce(rf), shift = lo - fl(pf); // ribs on both side walls, where the row before leaves them open
       for (const s of [-1, 1]) { const q = open(lo, hi, 34, u => G.rows[k].col.some(q => [2, 5, 8].some(e => Math.abs(s * (W - e) - q.x) < q.hx && Math.abs(u - shift - q.y) < q.hy))); if (q) box(rf, s * (W - RIB), (q[0] + q[1]) / 2, 1, RIB, (q[1] - q[0]) / 2, 'rib'); } }
     for (const [s, X, h] of line) { const [pf, py] = G.at(s, h); go(pf, py, X); }
-    G.n = L.decks.length; (from ? L.dives : L.gaps).push(G); L.glides.push(G); f = end; y = fl(end); return G;
+    G.n = L.decks.length; L.gaps.push(G); f = end; y = fl(end); return G;
   };
   // ---- a roof in the open, all the way across, then the mouth of the next shaft. at: metres from its start, X: right. Everything on it is dark and ends the run, except the walls of the narrow stretch
   const roof = (len, drop, make, line) => {
@@ -102,8 +99,8 @@ export function makeLevel() {
   const cp = (name, at, x, h, v) => L.cps.push({ name, f: at, x, y: h, v, dir: 90 * RAD }), rest = (name, D, at, x, v = C.run) => L.cps.push({ name, f: D.af + at, x, y: D.y(D.af + at) + C.mid, v, dir: 0, roof: D.n });
 
   // ======== 1. the first roof, and the first plunge
-  const A = roof(407, 0, r => { r.gate(59, -11, -2); r.gate(89, -15, -6); r.over(119); r.post(150, -11, 6); r.narrow(176, 362, 4.4); r.hole(189, 239, [[1]]); r.hole(280, 343, [[-1, 0.3], [1]]); r.rib(-1, 214); r.rib(1, 300); r.rib(-1, 326); r.low(405); },
-    [[2, 0], [59, -6], [92, -9.5], [102, -9], [146, -1], [173, 1.5], [191, 2], [243, 1], [267, -1.5], [284, -2], [354, 0], [407, 0]]);
+  const A = roof(407, 0, r => { r.gate(59, -11, -2); r.over(119); r.narrow(176, 362, 4.4); r.hole(189, 239, [[1]]); r.hole(280, 343, [[-1, 0.3], [1]]); r.rib(-1, 214); r.rib(1, 300); r.rib(-1, 326); r.low(405); },
+    [[2, 0], [59, -6], [72, -6], [119, -2], [146, 0], [173, 1.5], [191, 2], [243, 1], [267, -1.5], [284, -2], [354, 0], [407, 0]]);
   rest('start', A, 2, 0); rest('before the first hole', A, 124, -1); rest('before the wide hole', A, 244, 0);
   shaft(1130, 66, [
     [122, r => { r.pipeX(-9, 3); r.pipeF(12, 3); r.ledge('N', -5, 22, 18); }],
@@ -131,19 +128,12 @@ export function makeLevel() {
     [154, r => { r.above(7.6, -27, 2); r.below(-1.4, -27, 1); r.post(-15, 8); r.bar(6.3, -27, -3); }],
     [196, r => { r.above(10, -6, 27); r.below(-7, -8, 27); r.post(17, 6); r.post(7, 4); }],
     [238, r => { r.above(11); r.below(-9); r.post(-12, 7); }],
-  ], [[0, 0, 0], [40, 0, 0], [70, -4, 1], [112, 2, 3], [154, 5, 2.5], [196, -1, 2.5], [238, -1, 2.5], [262, 0, 0]], 0, { v: 72, sky: 60, auto: 134 });
+  ], [[0, 0, 0], [40, 0, 0], [70, -4, 1], [112, 2, 3], [154, 5, 2.5], [196, -1, 2.5], [238, -1, 2.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134 });
   // ======== 2. the second roof, and a longer plunge
   const B = downhill(3, [{ len: 128, down: 6, w: [30, 13] }, { gap: 22, drop: 4 }, { len: 94, down: 8, w: [12.5, 11] }, { gap: 62, drop: 5, walls: true, way: [[1, 0.25], [-1]] }, { len: 74, down: 10, w: [10.5, 10] }, { len: 10, down: 15, w: [10, 9.8] }, { len: 10, down: 20, w: [9.8, 9.5] }, { len: 54, down: 25, w: [9.5, 9] }],
-    r => { r.over(102); r.post(211, -2, 5); r.rib(-1, 262); r.rib(1, 290); r.gate(369, -7, 2); r.post(417, -9.4, -5, 17); r.post(434, 5, 9.2, 17); }, // the beam comes first: anything behind one is hidden by it. The two stacks on the way to the leap are tall, so you see them over the crest
-    [[0, 0], [60, 0], [102, 0], [124, -1], [158, -5], [211, -6.8], [234, 0], [248, 1.5], [306, 0], [332, -2], [369, -2.5], [400, 0], [454, 0]]);
-  rest('second roof', B, 34, 0, 72); rest('before the wall jump', B, 172, -6.8, 72); rest('before the sprint', B, 314, -2.5, 72);
-  glide(272, 62, 0, 39, 42, [
-    [104, r => { r.above(5, -1, 27); r.below(-13, 0, 27); r.post(5, 6); r.post(19, 5); }],
-    [158, r => { r.above(12.4, -27, 5); r.below(-6.9); r.bar(-2, -27, -3); }],
-    [212, r => { r.above(13.3); r.below(-10.2); r.post(-17, 4); r.post(12, 3); }],
-    [266, r => { r.above(7, -27, 10); r.below(-4, -27, 8); r.post(13, 5); r.post(-5, 5); }],
-  ], [[0, 0, 0], [70, 0, 0], [104, -5, 0], [158, 1, 0], [212, 1, 0], [266, 3.5, 1.5], [272, 3.5, 1.5]], 30);
-  { const G = L.dives.at(-1), [a, b] = G.at(38, 0); L.cps.push({ name: 'the second glide', f: a, x: -2, y: b, v: 66, dir: C.wings }); }
+    r => { r.over(102); r.rib(1, 290); }, // the breather between two dives: a beam, a gap, a wall jump, each of them a way to get faster, and then a clear sprint to the leap
+    [[0, 0], [234, 0], [248, 1.5], [306, 0], [454, 0]]);
+  rest('second roof', B, 34, 0, 72); rest('before the wall jump', B, 172, 0, 72); rest('before the sprint', B, 314, 0, 72);
   shaft(1550, 62, [
     [127, r => { r.ledge('S', 0, 30, 62); r.blade('N', -10, 13, 12); }],
     [179, r => { r.slotF(-1, 11, 10); r.blade('W', 14, 16, 12); r.carsX(20, 16, 24); }],
