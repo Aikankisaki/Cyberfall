@@ -33,15 +33,15 @@ export class Plunge {
 
   // {x: -1..1 to the right, z: -1..1 towards the bottom of the screen, act: the action button, slide: held, only on a roof}. Wings are not yours to open
   step(i) {
-    this.t += DT; if (this.state === 'done') { this.v *= 1 - 0.9 * DT; this.f += this.v * DT; this.y = Math.max(this.level.roofs.at(-1).ay + C.mid, this.y - 14 * DT); return; } // through the finish: you run on and slow down
-    this.time += DT; const press = !!i.act && !this.held; this.held = !!i.act; this.sbuf = i.slide && !this.slideHeld ? 0.25 : this.sbuf - DT; this.slideHeld = !!i.slide; this.buf = press ? C.buffer + 1e-6 : this.buf - DT;
+    this.t += DT; if (this.state === 'done') { this.v *= 1 - 0.3 * DT; this.w = Math.min(1, this.w + DT / C.open); this.dir += (7 * RAD - this.dir) * 1.6 * DT; this.sx *= 1 - 3 * DT; this.sn = 0; this.x += this.sx * DT; this.f += this.vf * DT; this.y += this.vy * DT; return; } // through the gate: the wings open and you sail on, slower and slower
+    this.time += DT; const press = !!i.act && !this.held, was = this.f; this.held = !!i.act; this.sbuf = i.slide && !this.slideHeld ? 0.25 : this.sbuf - DT; this.slideHeld = !!i.slide; this.buf = press ? C.buffer + 1e-6 : this.buf - DT;
     if (this.state === 'fail') { this.timer += DT; if (this.timer >= C.fail) { const b = this.buf; this.place(this.level.cps[this.cp]); this.buf = b; this.emit('restart'); } return; }
     if (this.scrapeCd > 0) this.scrapeCd -= DT; const ix = clamp(i.x || 0, -1, 1), iz = clamp(i.z || 0, -1, 1);
     if (this.state === 'run') this.runStep(ix); else this.airStep(ix, iz);
     if (this.state === 'fail') return; this.hits(); if (this.state === 'fail') return;
     this.best = Math.max(this.best, this.v); const L = this.level;
     for (let n = this.cp + 1; n < L.cps.length && (L.cps[n].dir ? this.state === 'air' && this.y < L.cps[n].y : this.roof && this.roof.n === L.cps[n].roof && this.f > L.cps[n].f); n++) this.cp = n;
-    if (this.f > L.finish) { this.state = 'done'; this.emit('done', { time: this.time }); }
+    const G = L.goal; if (G && was <= G.f && this.f > G.f && Math.abs(this.x) < G.hw && this.y > G.low && this.y < G.high) { this.state = 'done'; this.emit('done', { time: this.time }); }
   }
 
   steer(ix, iz) { // the one rule for all phases, on both axes. On a roof and in the hops over it a little quicker, fading out as the path turns down
@@ -73,14 +73,14 @@ export class Plunge {
     this.glide ??= this.level.gaps.find(G => this.f > G.f0 - 2 * H - 1 && this.f < G.f0 + 2 && this.y > G.floor && this.y < G.floor + (G.auto || C.auto) - (this.f - G.f0 + H) * C.autoF) || null;
     const open = !!this.glide; this.w = clamp(this.w + (open ? 1 : -1) * DT / C.open, 0, 1); if (open && !this.was) { this.was = true; if (!this.glide.dive) this.gv = this.glide.v || C.glide; this.emit('open'); }
     // the angle of the path, on a soft spring that never overshoots
-    const F = this.fast, to = open ? C.wings : C.down, k = C.bend * (F ? (this.v / C.fast.min) ** C.fast.bend : Math.max(1, this.v / this.bv)) * (this.offWall && !this.glide && this.hop && !this.level.decks[this.hop.n].jumps.some(j => j.to > this.f && j.f < this.f + 18) ? (F ? C.fast.heavy : C.heavy) : 1); // off a wall and the hole is behind you: down a little sooner, to be on your feet before the next thing
+    const F = this.fast, to = open ? C.wings : C.down, k = C.bend * (F ? (this.v / C.fast.min) ** C.fast.bend : Math.max(1, this.v / this.bv)) * (this.offWall && !this.glide && this.hop && !this.level.decks[this.hop.n].jumps.some(j => j.to > this.f && j.f < this.f + 18) ? (F ? C.fast.heavy : C.heavy) : 1) * (F && F.end > F.bf && this.f > F.bf - 30 ? C.fast.float : 1); // off a wall and the hole is behind you: down a little sooner, to be on your feet before the next thing
     this.turn += (k * k * (to - this.dir) - 2 * k * this.turn) * DT; if (this.offWall) this.turn = Math.min(this.turn, C.bendMax); this.dir += this.turn * DT;
     // the speed along it: the share of gravity that pulls that way, and drag
     if (F) this.coast(); else { this.v += (C.gravity * Math.sin(this.dir) - drag(this.w, this.gv) * this.v * this.v) * DT; this.v = Math.max(20, this.v); }
     // steering on two axes
     this.steer(ix, iz);
     this.x += this.sx * DT; this.f += this.vf * DT; this.y += this.vy * DT;
-    this.sides(); if (this.state === 'fail') return; this.surfaces(); if (this.state !== 'air') return; const D = this.level.open; if (D && this.f > D.af && this.f < D.bf && this.y < D.y(this.f) - 14) this.fail('fell to the street');
+    this.sides(); if (this.state === 'fail') return; this.surfaces(); if (this.state !== 'air') return; const D = this.level.openAt(this.f); if (D && this.y < D.y(this.f) - (this.f > D.bf + 20 ? 40 : 14)) this.fail(this.f > this.level.finish ? 'missed the gate' : 'fell to the street');
   }
   // ---- every pale wall can be run along and jumped off. In a fall or a glide you keep your path and only touch it (`cling`). In a leap over a roof it carries you for a moment (`wr`): down to the roof
   // beyond the hole, or slowly down to the one below you. A tap always jumps off
@@ -116,7 +116,7 @@ export class Plunge {
     const pf = this.f - q.af, py = this.y - q.ay, u = pf * q.tf + py * q.ty; if (u >= 0 && u <= q.len) { O.nx = q.nf; O.ny = q.ny; const e = pf * q.nf + py * q.ny; return e < -4 ? 99 : e; }
     const cf = u < 0 ? pf : this.f - q.bf, cy = u < 0 ? py : this.y - q.by, r = Math.hypot(cf, cy) || 1e-6; O.nx = cf / r; O.ny = cy / r; return cf * q.nf + cy * q.ny < 0 && r > 1 ? 99 : r;
   }
-  sides() { const m = this.level.half(this.f, Math.sign(this.x) || 1) - PR; if (this.level.open && this.state === 'air' && Math.abs(this.x) > m + 2.5 && this.f > this.level.open.af && this.f < this.level.open.bf) return this.fail('hit the side of a building'); if (Math.abs(this.x) <= m) { if (this.cling?.nx && m - Math.abs(this.x) < 0.15) this.clingT = 0.12; return; } const s = Math.sign(this.x), into = this.sx * s; this.x = s * m; this.sx = 0; this.kickT = 0; this.over = 0; if (this.state === 'air' && !this.wr && into > 0) this.grab(s); }
+  sides() { const m = this.level.half(this.f, Math.sign(this.x) || 1) - PR; if (this.state === 'air' && Math.abs(this.x) > m + 2.5 && this.level.openAt(this.f)) return this.fail('hit the side of a building'); if (Math.abs(this.x) <= m) { if (this.cling?.nx && m - Math.abs(this.x) < 0.15) this.clingT = 0.12; return; } const s = Math.sign(this.x), into = this.sx * s; this.x = s * m; this.sx = 0; this.kickT = 0; this.over = 0; if (this.state === 'air' && !this.wr && into > 0) this.grab(s); }
   surfaces() {
     for (const q of this.level.near(this.y).surf) {
       const e = this.off(q); if (q.kind === 'roof') { if (e < C.mid && this.vf * q.nf + this.vy * q.ny < 0 && this.f >= q.af && this.f <= q.bf && Math.abs(this.x) < reach(q, this.f) + 0.4) return this.land(q); continue; } if (q.lip && Math.abs(this.x) > q.h) continue; if (e >= PR) { if (this.cling && !this.cling.nx && e < PR + 0.15 && q.kind === 'wall') this.clingT = 0.12; continue; } if (q.kind === 'floor') return this.fail(q.hole ? 'fell short' : 'hit the bottom of the shaft');

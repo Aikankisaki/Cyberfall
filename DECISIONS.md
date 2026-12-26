@@ -170,3 +170,8 @@ Made without asking, newest at the bottom.
 166. **The two shorter holes are 40 m wide instead of 50.** With only one building an early jump off it fell 2 m short, and nothing told you to stay on.
 167. **A wall that ends lets you jump for a moment longer** (0.1 s), and very fast on the second roof (from about 75 m/s) you can sometimes leap straight to the far building. That skips the first wall and its 5 m/s.
 168. **Two restart spots in the long plunge moved.** From them a clumsy test player got past the next bridge in 30 and 43% of the tries, now always.
+169. **The last roof follows the second roof's rules (replaces 162):** downhill, open sides, the same speed rule, buildings only at its two wall runs. Glide 2 is now as fast as glide 1 and ends at about 80, with its obstacles 40% further apart for that.
+170. **It is the fastest roof by its slopes, not by new rules:** 8 to 32 degrees, 78 m/s on average against 73 on the second roof. It is longer in metres (754 instead of 498 to the finish) but takes about the same 9 s.
+171. **The finish is a gate in the air, 50 m behind the last edge.** Every leap from 20 m before the edge to just after it goes through, at 55 to 110 m/s. Run off the edge without leaping and you fall past under it and start again at the last sprint. Otherwise the leap would mean nothing.
+172. **The last leap hangs longer than the others** (its path bends 0.4 times as quickly). With the normal leap you were 15 m down after 30 m, and that is no finale. Behind the gate the wings open and you sail on over the avenue.
+173. **Best times start fresh** (`best8`), the level is not the same any more.

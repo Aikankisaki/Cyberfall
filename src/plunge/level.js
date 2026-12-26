@@ -12,7 +12,7 @@ const covers = (q, x, z) => !q.mv && Math.abs(x - q.x) < (q.k ? q.ax ? q.hl : q.
 const open = (a, b, max, shut) => { let best = null, from = null; for (let u = a; u <= b + 1; u += 1) { if (u <= b && !shut(u)) from ??= u; else if (from !== null) { if (!best || u - 1 - from > best[1] - best[0]) best = [from, u - 1]; from = null; } } if (!best || best[1] - best[0] < 8) return null; const m = (best[0] + best[1]) / 2, h = Math.min(max, best[1] - best[0]) / 2; return [m - h, m + h]; }; // the longest open stretch between a and b, up to max long
 class Rows extends Builder { wall(s) { this.R.faces[s] = []; } } // the walls are drawn here, not by the builder
 export function makeLevel() {
-  const b = new Rows(9, GREY, 21), L = { surf: [], roofs: [], decks: [], narrow: [], jumps: [], floors: [], gaps: [], dives: [], shafts: [], cps: [], path: [] };
+  const b = new Rows(9, GREY, 21), L = { surf: [], roofs: [], decks: [], narrow: [], jumps: [], floors: [], gaps: [], dives: [], shafts: [], cps: [], path: [], opens: [] }; L.openAt = u => L.opens.find(D => u > D.af && u < D.end); // opens: the downhill roofs, open to both sides
   const seg = (kind, af, ay, bf, by, nf, ny, o = {}) => { const len = Math.hypot(bf - af, by - ay), s = { kind, af, ay, bf, by, nf, ny, len, tf: (bf - af) / len, ty: (by - ay) / len, id: L.surf.length, ...o }; L.surf.push(s); return s; };
   const go = (f, y, x) => L.path.push([f, y, x]);
   const box = (f, x, y, hf, hx, hy, name = 'block', mv) => b.box(x, -y, -f, hx, hy, hf, { name, ...(mv ? { mv } : {}) });
@@ -85,14 +85,14 @@ export function makeLevel() {
     for (const [at, X] of line) go(f0 + at, y + 1, X); return D;
   };
   // ---- the downhill roof: pieces of roof, each lower than the last, open to both sides. parts: { len, down: degrees, w: [half the width at its start, at its end] } or { gap: metres, drop }, with `walls` where it takes a wall jump: [side, from, to (metres from its edge), how far out]
-  const downhill = (drop, parts, make, line) => {
+  const downhill = (drop, parts, make, line, after = 0) => { // after: the open air goes on this far behind its last edge
     const n = L.decks.length, f0 = f, D = { af: f, ay: y - drop, n, jumps: [], line, fast: true, pieces: [], y: u => { const P = D.pieces, q = P.find(q => u <= q.bf) || P.at(-1); if (u >= q.af || q === P[0]) return rise(q, u); const p = P[P.indexOf(q) - 1]; return p.by + (q.ay - p.by) * (u - p.bf) / (q.af - p.bf); } };
-    seg('wall', f, y, f, y - drop, 1, 0); y -= drop; L.decks.push(D); L.open = D; let last = null;
+    seg('wall', f, y, f, y - drop, 1, 0); y -= drop; L.decks.push(D); L.opens.push(D); let last = null;
     for (const p of parts) {
-      if (p.gap) { const a = f, e = f + p.gap; seg('wall', a, y, a, y - 60, 1, 0, { lip: true, h: last.h1 }); D.jumps.push({ kind: p.walls ? 'hole' : 'gap', f: a, to: e, n, way: p.way }); for (const [s, from, to, hw] of p.walls || []) L.narrow.push({ s, a0: a + from - 16, a1: a + from, b1: a + to, b0: a + to + 0.1, hw, out: hw + 8, y, open: true }); y -= p.drop; f = e; seg('wall', e, y, e, y - 60, -1, 0, { lip: true, h: 0 }); last = null; continue; }
+      if (p.gap) { const a = f, e = f + p.gap; seg('wall', a, y, a, y - 60, 1, 0, { lip: true, h: last.h1 }); D.jumps.push({ kind: p.walls ? 'hole' : 'gap', f: a, to: e, n, way: p.way }); for (const [s, from, to, hw] of p.walls || []) L.narrow.push({ s, a0: a + from - 16, a1: a + from, b1: a + to, b0: a + to + 0.1, hw, out: hw + 8, y, open: true, n }); y -= p.drop; f = e; seg('wall', e, y, e, y - 60, -1, 0, { lip: true, h: 0 }); last = null; continue; }
       const s = p.down * RAD, q = seg('roof', f, y, f + p.len, y - p.len * Math.tan(s), Math.sin(s), Math.cos(s), { n, slope: s, h0: p.w[0], h1: p.w[1] }); L.roofs.push(q); D.pieces.push(q); if (!last && D.pieces.length > 1) L.surf.at(-2).h = q.h0; last = q; f = q.bf; y = q.by;
     }
-    D.bf = f; D.by = y; const at = u => [f0 + u, D.y(f0 + u)], wide = u => reach(D.pieces.find(q => f0 + u <= q.bf), f0 + u);
+    D.bf = f; D.by = y; D.end = f + after; const at = u => [f0 + u, D.y(f0 + u)], wide = u => reach(D.pieces.find(q => f0 + u <= q.bf), f0 + u);
     make({
       post: (u, x0, x1, h = TALL) => { const [a, b] = at(u); box(a, (x0 + x1) / 2, b + h / 2 - 0.5, 1.5, (x1 - x0) / 2, h / 2 + 0.5, 'post'); },
       gate: (u, x0, x1, h = TALL) => { const [a, b] = at(u), w = wide(u); for (const [l, r] of [[-w, x0], [x1, w]]) if (r > l) box(a, (l + r) / 2, b + h / 2 - 0.5, 1.5, (r - l) / 2, h / 2 + 0.5, 'post'); }, // from edge to edge, with one opening
@@ -101,7 +101,7 @@ export function makeLevel() {
     }); D.jumps.sort((p, q) => p.f - q.f);
     for (const [u, X] of line) go(f0 + u, D.y(f0 + u) + 1, X); return D;
   };
-  L.half = (u, s) => { if (!s) return Math.min(L.half(u, -1), L.half(u, 1)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } return L.open && u > L.open.af && u < L.open.bf ? 400 : W; }; // half the width at f: to the wall on side s, or to the nearer one
+  L.half = (u, s) => { if (!s) return Math.min(L.half(u, -1), L.half(u, 1)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } return L.openAt(u) ? 400 : W; }; // half the width at f: to the wall on side s, or to the nearer one
   const cp = (name, at, x, h, v) => L.cps.push({ name, f: at, x, y: h, v, dir: 90 * RAD }), rest = (name, D, at, x, v = C.run) => L.cps.push({ name, f: D.af + at, x, y: D.y(D.af + at) + C.mid, v, dir: 0, roof: D.n });
 
   // ======== 1. the first roof, and the first plunge
@@ -169,17 +169,19 @@ export function makeLevel() {
     [1375, r => { r.ledge('S', 0, 20, 62); r.ledge('N', 14, 14, 23); r.ledge('E', 8, 17, 19); }],
   ], [[75, 2.0, 4.0], [127, 4.9, 7.5], [179, -0.1, 7.4], [231, -0.7, 2.3], [283, 5.2, 2.6], [335, 4.4, 9.0], [387, 10.6, 10.2], [439, 7.8, 5.9], [491, 3.7, 2.8], [543, 4.8, -2.0], [595, -0.7, -2.7], [647, 3.4, 2.4], [699, 6.1, -3.0], [751, -0.2, -1.8], [803, 1.3, 1.2], [855, 6.7, -1.4], [907, 8.7, 3.3], [959, 10.7, -1.1], [1011, 10.2, -7.4], [1063, 14.8, -3.4], [1115, 14.7, 2.4], [1167, 9.7, 0.9], [1219, 6.1, 4.4], [1271, 11.0, 5.9], [1323, 7.6, 0.3], [1375, 1.2, -1.3], [1448, 0, 3]], 30, '9N 12N 14N 18N 18E 20N 23N');
   cp('the long plunge', f - H + 6, -3, y + 1482, 72); cp('the long plunge, 247 m down', f - H + 6, 9, y + 1303, 95); cp('the long plunge, 397 m down', f - H - 2, -6, y + 1153, 95); cp('the long plunge, 501 m down', f - H - 10, -3, y + 1049, 95); cp('the long plunge, 657 m down', f - H - 10, -6, y + 893, 95); cp('the long plunge, 761 m down', f - H + 2, 6, y + 789, 95); cp('the long plunge, 917 m down', f - H - 12, 12, y + 633, 95); cp('the long plunge, 1021 m down', f - H + 4, 18, y + 529, 95); cp('the long plunge, 1183 m down', f - H + 2, 6, y + 367, 95); cp('the long plunge, 1281 m down', f - H - 2, -9, y + 269, 95); cp('before the second gap', f - H - 6, -9, y + 165, 95);
-  glide(202, 62, 13, 39, 42.5, [
+  glide(262, 62, 13, 39, 42.2, [ // as fast as the first one
     [70, r => { r.above(9.5, -27, -1); r.below(-7.8); r.post(6, 4); }],
-    [100, r => { r.above(12.1); r.below(-4.8, 3, 27); r.post(-9, 3); r.post(11, 6); }],
-    [130, r => { r.above(10); r.below(-11.3); r.post(-19, 6); r.bar(-0.7, -27, -1); }],
-    [160, r => { r.above(6, -5, 27); r.below(-7, -5, 27); }],
-    [190, r => { r.above(8); r.below(-8, -27, -2); r.post(8, 5); r.bar(2, 4, 27); }],
-  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [100, -0.5, 0], [130, 3, 0], [160, 0, -0.5], [190, -1, -0.5], [202, 0, 0]]);
-  // ======== 3. the last roof, with the finish on it
-  const E = roof(693, 14, r => { r.gate(121, -10, -1); r.gate(151, -16, -7); r.low(181); r.over(220); r.wall(1, 254, 314); r.wall(-1, 304, 347, 6.5, 14); r.hole(264, 328, [[1, 0.3], [-1]]); r.rib(1, 312); r.wall(1, 376, 433); r.hole(387, 427, [[1]]); r.over(489); },
-    [[0, 0], [74, -3], [121, -6.5], [154, -10.5], [166, -9], [220, -1], [240, 1], [265, 1.5], [337, 0], [371, 1.2], [388, 1.6], [438, 0], [489, 0], [693, 0]]);
-  rest('last roof', E, 77, -3); rest('before the wide hole in the last roof', E, 225, 0); rest('before the last hole', E, 339, 0); L.finish = E.af + 498; L.low = y;
+    [112, r => { r.above(12.1); r.below(-4.8, 3, 27); r.post(-9, 3); r.post(11, 6); }],
+    [154, r => { r.above(10); r.below(-11.3); r.post(-19, 6); r.bar(-0.7, -27, -1); }],
+    [196, r => { r.above(6, -5, 27); r.below(-7, -5, 27); }],
+    [238, r => { r.above(8); r.below(-8, -27, -2); r.post(8, 5); r.bar(2, 4, 27); }],
+  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [112, -0.5, 0], [154, 3, 0], [196, 0, -0.5], [238, -1, -0.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134 });
+  // ======== 3. the last roof: the fastest. It ends in a steep sprint and a leap through the gate that hangs in the air behind its edge
+  const E = downhill(3, [{ len: 140, down: 8, w: [30, 13] }, { gap: 20, drop: 4.5 }, { len: 114, down: 14, w: [12.5, 11.5] }, { gap: 62, drop: 6, walls: [[-1, -6, 50, 4.4], [1, 40, 69, 8]], way: [[-1, 0.25], [1]] }, { len: 130, down: 16, w: [11.5, 11] }, { gap: 54, drop: 7, walls: [[1, -6, 50, 4.4]], way: [[1]] }, { len: 74, down: 18, w: [11, 10.5] }, { len: 10, down: 22, w: [10.5, 10.3] }, { len: 10, down: 27, w: [10.3, 10] }, { len: 90, down: 32, w: [10, 9] }],
+    r => { r.gate(104, 2, 11); r.post(228, 1, 6); r.rib(-1, 316); r.over(406); r.post(594, -10, -4, 9); r.post(650, -9.6, -3.5, 17); r.post(674, 4, 9.3, 17); },
+    [[0, 0], [60, 3], [104, 6.5], [140, 1], [164, 0], [190, -4], [228, -5], [254, -2], [274, -1.5], [336, 0], [406, 0], [450, 1.5], [466, 1.5], [524, 0], [564, 2], [594, 3], [624, 1], [650, 0.5], [674, 0], [714, 0]], 420);
+  rest('last roof', E, 34, 0, 72); rest('before the wide hole in the last roof', E, 232, -4, 72); rest('before the last hole', E, 412, 0, 72); rest('before the last sprint', E, 546, 0, 72);
+  L.goal = { f: E.bf + 50, hw: 14, low: E.by - 27, high: E.by - 2 }; L.finish = L.goal.f; L.low = L.goal.low; E.jumps.push({ kind: 'gap', f: E.bf, to: L.finish, n: E.n, last: true });
   L.cps.sort((p, q) => p.f - p.y - q.f + q.y); L.count = b.col.length; L.reds = b.col.filter(c => !c.sensor && c.name !== 'tower'); L.reds.forEach((c, i) => { c.id = i; });
   // everything sorted by height, 40 m at a time: the way through the level only ever goes down
   const n = Math.ceil((60 - L.low) / 40) + 12; L.buckets = Array.from({ length: n }, () => ({ reds: [], surf: [] })); L.slot = h => Math.max(0, Math.min(n - 1, Math.floor((120 - h) / 40)));
