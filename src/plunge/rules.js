@@ -27,10 +27,12 @@ export const C = {
   vault: 3.2,                           // m you may be too low at the far edge of a hole and still pull yourself up
   head: 6,                              // m/s straight into a wall that is still running along it and not a scrape
   slide: [0.45, 0.9], low: 0.45,        // seconds a slide lasts: after a tap, and at most while you hold; how tall you are then, as half the height
+  fast: { min: 55, fade: 0.3, pull: 1.5, slide: 3, wall: 3, land: 4, bend: 0.6, heavy: 2 }, // the downhill roof: running does not bring you back to `run`. Speed fades towards `min` (1/s), slopes pull (`pull` times what they would), and a clean slide, a wall jump and a well-timed landing add this much (m/s). bend: how much sooner a leap comes down the faster you are, so landings stay in reach
+  carry: [55, 96], diveV: 46,           // off that roof the wings hold the speed you leapt with, between these; and the curve through the air has the same shape at every speed (it is the one of this speed)
   scrape: 0.92,                         // share of the speed left after hitting a wall
   hard: 17,                             // m/s into the side of an obstacle that is still only a scrape, from the freefall game
   mid: 0.95,                            // m from the feet to the middle of the body
   fail: 0.4,                            // seconds from a crash to moving again
 };
-export const drag = w => { const p = C.gravity / C.plunge ** 2, g = C.gravity * Math.sin(C.wings) / C.glide ** 2; return p + (g - p) * w; };
+export const drag = (w, glide = C.glide) => { const p = C.gravity / C.plunge ** 2, g = C.gravity * Math.sin(C.wings) / glide ** 2; return p + (g - p) * w; };
 
