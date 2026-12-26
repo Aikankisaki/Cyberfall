@@ -52,17 +52,17 @@ It uses the slider values you set in the rooftop runner, and changes nothing in 
 
 ## Prototype 4: plunge, glide, run
 
-`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, about 56 seconds: roof, plunge (1,130 m), glide, downhill roof, longer plunge (1,580 m), glide, last roof. The two roofs before a plunge are short breathers, the last one is busier. No cuts, the same runner all the way.
+`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, about 58 seconds: roof, plunge (1,130 m), glide, downhill roof, longer plunge (1,580 m), glide, last roof. No cuts, the same runner all the way.
 
 - Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall. **Down** (or S, Shift) on a roof: slide under a beam.
 - Phone: drag to steer, tap ▲ (leap, jump off a wall) or ▼ (slide).
-- Every pale wall can be run along and jumped off, in every part, for one second. Then it pushes you off, and pressing straight back into it only scrapes. The light on that side of the picture fades as the second runs out. Dark blocks stand on many walls: jump off before them. In a fall or a glide: steer into the wall. On a roof: leap against it. Some holes are too wide for a leap: cross them along a wall, or by jumping from wall to wall.
-- No words while you play. Arrows down on a beam: slide under it. Thin arrows along both walls: a hole you need the walls for. A small ▲ or ▼ next to the runner: now.
+- Every pale wall can be run along and jumped off, in every part, for one second. Then it pushes you off, and pressing straight back into it only scrapes. The light on that side of the picture fades as the second runs out. Dark blocks stand on many walls: jump off before them. In a fall or a glide: steer into the wall. On a roof: leap against it. Some holes are too wide for a leap. Where one building stands beside the hole, run along it, or jump off it early. At the wide ones a second building stands on the other side, further ahead: run along the first, then jump across.
+- No words while you play. Arrows down on a beam: slide under it. Thin arrows along a building: a hole you need it for. A small ▲ or ▼ next to the runner: now.
 - Close calls make you faster: 1, 2 or 4 m/s, gone again after a few seconds. Falling you reach 112 m/s by yourself, about 120 with close calls. On the first and last roof running brings you back to 52 m/s.
-- **The second roof is different:** always downhill, open to both sides, about 6 seconds. You land at about 80 m/s and keep it. Speed fades quickly, never below 55. The slope, a clean slide, a wall jump, a close call and a well-timed landing (tap just before your feet touch) add speed, and what you leave with goes with you into the plunge. Only three things to do there: slide, leap, wall jump. Then two seconds of clear sprint to the edge. Beside the roof you fall to the street.
+- **The second roof is different:** always downhill, open to both sides, about 6 seconds. You land at about 80 m/s and keep it. Speed fades quickly, never below 55. The slope, a clean slide, a wall jump, a close call and a well-timed landing (tap just before your feet touch) add speed, and what you leave with partly goes with you into the plunge. Off its edge the wings open for about a second, and then you dive. Beside the roof you fall to the street.
 - The runner is yellow with a thin dark outline. Nothing else is yellow.
 - Steering is the same in a plunge and a glide: at most 14 degrees off your path, and your body needs about 10 m to answer. On a roof it is a little quicker.
-- The wings open by themselves when the shaft is blocked, and close when you land.
+- The wings open by themselves when the shaft is blocked, and for a second off the second roof. They close when you land or when the shaft begins.
 - Dark things end the run. H, or the square in the corner, paints them red. R starts again, M is sound.
 
 ## To do: try tilt on a phone

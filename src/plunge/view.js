@@ -20,7 +20,7 @@ export class PlungeView { // everything is [x, height, f]
     this.R = R.map((q, i) => -q); if (this.R[0] < 0) this.R = R; this.U = n.map((q, i) => q * cr + this.R[i] * sr); this.R = this.R.map((q, i) => q * cr - n[i] * sr);
     this.dipT += dt; const dip = this.dip * (this.dipT / 0.09) * Math.exp(1 - this.dipT / 0.09) * (calm ? 0.3 : 1);
     this.px = this.x - D[0] * back + n[0] * up; this.py = y - D[1] * back + n[1] * up - dip; this.pf = f - D[2] * back + n[2] * up;
-    { const w = r.level.half(this.pf) - 0.9; this.px = clamp(this.px, -w, w); } for (const q of r.level.near(this.py).surf) { const e = this.off(q); if (e < 0.9) { this.pf += O.f * (0.9 - e); this.py += O.y * (0.9 - e); } } // never inside a wall
+    this.px = clamp(this.px, 0.9 - r.level.half(this.pf, -1), r.level.half(this.pf, 1) - 0.9); for (const q of r.level.near(this.py).surf) { const e = this.off(q); if (e < 0.9) { this.pf += O.f * (0.9 - e); this.py += O.y * (0.9 - e); } } // never inside a wall
     return this;
   }
   off(q) { const pf = this.pf - q.af, py = this.py - q.ay, u = pf * q.tf + py * q.ty; if (u < 0 || u > q.len) return 99; O.f = q.nf; O.y = q.ny; const e = pf * q.nf + py * q.ny; return e < (q.end ? -0.4 : -9) ? 99 : e; } // the ceiling's end only counts from its front: until then the ceiling itself holds the camera down

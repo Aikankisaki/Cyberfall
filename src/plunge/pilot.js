@@ -4,7 +4,7 @@ import { DT, C } from './rules.js';
 import { H } from './level.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), none = () => ({ x: 0, z: 0, act: false, slide: false });
 const along = (P, at, k) => { if (at <= P[0][0]) return P[0][k]; for (let i = 1; i < P.length; i++) if (at <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[k] + (b[k] - a[k]) * (at - a[0]) / (b[0] - a[0]); } return P.at(-1)[k]; };
-const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => r.level.gaps.find(G => r.f > G.f0 - 14 && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
+const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => [...r.level.gaps, ...r.level.dives].find(G => r.f > G.f0 - (G.dive ? 0 : 14) && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
 export class Pilot {
   // o.daring: goes for close calls. o.good: taps for well-timed landings. o.react: seconds it reacts late. o.wobble: metres its hand is off
   constructor(run, o = {}) { this.run = run; this.o = o; this.rnd = o.rnd || (() => 0.5); this.queue = []; this.n = 0; this.goal = null; this.off = [0, 0]; this.tapN = -99; }
@@ -27,7 +27,7 @@ export class Pilot {
         if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : j.kind === 'gap' ? 0.1 : 0.2) + late + this.slip)) this.tap(j);
       } else { // over a hole: to the wall, along it, off it when it is time, to the other one
         this.slip = undefined; const hole = D.jumps.find(j => j.kind === 'hole' && r.f > j.f - 16 && r.f < j.to + 2); if (r.kicks > (this.jumped ?? 0)) { this.jumped = r.kicks; this.k++; }
-        const step = hole?.way[this.k]; if (step) { const [side, secs] = step, soon = (L.half(r.f) - 0.9 - side * r.x) / Math.max(2, side * r.sx); if (!(r.ranOn === side && !r.wr)) { x = side * 30; firm = true; } if (secs !== undefined && (r.wr?.side === side ? r.wr.t >= secs - late : late > secs && soon < late - secs && soon > 0)) this.tap(hole.f + this.k * 0.1); }
+        const step = hole?.way[this.k]; if (step) { const [side, secs] = step, soon = (L.half(r.f, side) - 0.9 - side * r.x) / Math.max(2, side * r.sx); if (!(r.ranOn === side && !r.wr)) { x = side * 30; firm = true; } if (secs !== undefined && (r.wr?.side === side ? r.wr.t >= secs - late : late > secs && soon < late - secs && soon > 0)) this.tap(hole.f + this.k * 0.1); }
         else if (hole && this.k && r.dir > 0 && hole.to - r.f > 6 + r.v * late) { x = (r.x > 0 ? -1 : 1) * 30; if (r.ranOn) x = -r.ranOn * 30; firm = true; } // coming down too soon after the last jump: over to the other wall, as anyone would
       }
       out.x = clamp((x + (firm ? 0 : this.off[0]) - r.x - r.sx * slow) / 2.5, -1, 1); out.act = this.n - this.tapN < 9; if (o.good && D.fast && r.state === 'air' && !r.wr && r.landsIn() < 0.12) out.act = true; return out;
