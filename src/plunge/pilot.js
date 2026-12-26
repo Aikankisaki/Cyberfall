@@ -20,10 +20,17 @@ export class Pilot {
     const L = r.level, out = none(), o = this.o, late = o.react || 0; this.n++; if (this.n % 60 === 1 && o.wobble) this.off = [(this.rnd() * 2 - 1) * o.wobble, (this.rnd() * 2 - 1) * o.wobble];
     const D = L.decks.find(d => r.f > d.af - 1 && r.f < d.bf + 1 && r.y > d.ay - 1 && r.y < d.ay + 25 && !r.glide); // on a roof, or hopping over it
     if (D) {
-      this.goal = null; const at = r.f - D.af, hole = D.jumps.find(j => j.kind === 'hole' && r.f > j.f - 14 && r.f < j.to + 8); let x = along(D.line, at + 8 + r.v * (0.1 + late), 1);
-      if (r.state === 'run') { this.k = 0; this.slip ??= o.wobble ? (this.rnd() - 0.5) * 0.14 : 0; const j = D.jumps.find(j => j.f > r.f + 0.5); if (j && j.kind === 'hole' && j.f - r.f < r.v * (0.12 + late)) x = (j.wall || j.kicks[0]) * 30; if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : 0.2) + late + this.slip)) this.tap(j); }
-      else { this.slip = undefined; if (hole) { if (hole.wall && r.ranOn && !r.wr) x = along(D.line, at + 20, 1); else if (hole.wall) x = hole.wall * 30; const side = hole.kicks[this.k]; if (side) x = side * 30; const soon = side && (L.half(r.f) - 1.9 - side * r.x) / Math.max(2, side * r.sx) < late * 0.5; if (side && (r.wall ? r.wall.nx === -side : soon && r.kickT <= 0) && r.dir > (o.when ?? 0.05) - late * 3) this.tap(hole.f + this.k * 0.1); if (r.kicks !== this.seen) { this.seen = r.kicks; this.k++; } } }
-      this.seen = r.kicks; out.x = clamp((x + (hole && (r.state !== 'run' || Math.abs(x) > 29) && (this.k < hole.kicks.length || hole.wall) ? 0 : this.off[0]) - r.x - r.sx * (C.settle / r.v + late * 0.8)) / 2.5, -1, 1); out.act = this.n - this.tapN < 9; return out;
+      this.goal = null; const at = r.f - D.af, slow = C.settle / r.v + late * 0.8; let x = along(D.line, at + 8 + r.v * (0.1 + late), 1), firm = false;
+      if (r.state === 'run') {
+        this.k = 0; this.jumped = r.kicks; this.slip ??= o.wobble ? (this.rnd() - 0.5) * 0.14 : 0; const j = D.jumps.find(j => j.f > r.f + 0.5);
+        if (j && j.kind === 'hole' && j.f - r.f < r.v * (0.12 + late)) { x = j.way[0][0] * 30; firm = true; }
+        if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : 0.2) + late + this.slip)) this.tap(j);
+      } else { // over a hole: to the wall, along it, off it when it is time, to the other one
+        this.slip = undefined; const hole = D.jumps.find(j => j.kind === 'hole' && r.f > j.f - 16 && r.f < j.to + 2); if (r.kicks > (this.jumped ?? 0)) { this.jumped = r.kicks; this.k++; }
+        const step = hole?.way[this.k]; if (step) { const [side, secs] = step, soon = (L.half(r.f) - 0.9 - side * r.x) / Math.max(2, side * r.sx); if (!(r.ranOn === side && !r.wr)) { x = side * 30; firm = true; } if (secs !== undefined && (r.wr?.side === side ? r.wr.t >= secs - late : late > secs && soon < late - secs && soon > 0)) this.tap(hole.f + this.k * 0.1); }
+        else if (hole && this.k && r.dir > 0 && hole.to - r.f > 6 + r.v * late) { x = (r.x > 0 ? -1 : 1) * 30; if (r.ranOn) x = -r.ranOn * 30; firm = true; } // coming down too soon after the last jump: over to the other wall, as anyone would
+      }
+      out.x = clamp((x + (firm ? 0 : this.off[0]) - r.x - r.sx * slow) / 2.5, -1, 1); out.act = this.n - this.tapN < 9; return out;
     }
     this.slip = undefined; if (r.state !== 'air') { this.goal = null; return out; } if (o.good && r.glide && r.landsIn() < 0.12) out.act = true; // one tap, held until the feet are down
     if (this.n % 12 === 1 || !this.goal) this.goal = this.choose(r); return Object.assign(out, this.aim(r, this.goal, this.off));

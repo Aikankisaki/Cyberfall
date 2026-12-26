@@ -10,10 +10,10 @@ export class PlungeView { // everything is [x, height, f]
   reset(r) { this.a = looks(r ? r.dir / RAD : 90); this.roll = 0; this.fov = 74; this.x = r ? r.x : 0; this.lx = this.ln = 0; this.dip = 0; this.dipT = 9; this.px = this.py = this.pf = 0; }
   hit(k) { this.dip = k; this.dipT = 0; } // a landing pushes the camera down a little
   update(dt, r, x, y, f, aspect = 16 / 9, calm = false, kick = 0) { // x, y, f: the middle of the runner as drawn
-    const ease = k => 1 - Math.exp(-dt * k), v = r.v, run = r.state === 'run' || r.state === 'done', fast = clamp((v - 42) / 56, 0, 1.25);
+    const ease = k => 1 - Math.exp(-dt * k), v = r.v, run = r.state === 'run' || r.state === 'done', fast = clamp((v - 42) / 56, 0, 1.5);
     this.a += (looks(run ? 0 : Math.max(-16, r.dir / RAD)) - this.a) * ease(run ? 7 : 11);
     this.lx += (r.sx * (run ? 0.3 : TUNE.look) / Math.max(34, v) - this.lx) * ease(12); this.ln += (r.sn * TUNE.look * 0.8 / Math.max(34, v) - this.ln) * ease(12);
-    this.roll += (r.sx / 26 * (run ? 0.1 : 0.28) * TUNE.bank * (calm ? 0.25 : 1) + (r.wr && !calm ? r.wr.T.side * -0.12 : 0) - this.roll) * ease(8.5);
+    this.roll += (r.sx / 26 * (run ? 0.1 : 0.28) * TUNE.bank * (calm ? 0.25 : 1) + (r.wr && !calm ? r.wr.side * -0.12 : 0) - this.roll) * ease(8.5);
     this.fov += (clamp((70 + 28 * fast * (calm ? 0.4 : 1)) * (aspect < 1 ? 1.12 : aspect > 1.9 ? 0.93 : 1) + (calm ? 0 : kick), 50, 116) - this.fov) * ease(4.5);
     const c = Math.cos(this.a), s = Math.sin(this.a), d0 = [0, -s, c], n0 = [0, c, s], k = soft((this.a / RAD - 36) / 54), back = mix(8.4, 5.4, k), up = mix(2.1, 2.2, k); this.x += (x - this.x) * ease(16);
     const D = this.D = norm([this.lx, d0[1] + n0[1] * this.ln, d0[2] + n0[2] * this.ln]), dot = n0[1] * D[1] + n0[2] * D[2], n = norm([-dot * D[0], n0[1] - dot * D[1], n0[2] - dot * D[2]]), R = [n[1] * D[2] - n[2] * D[1], n[2] * D[0] - n[0] * D[2], n[0] * D[1] - n[1] * D[0]], cr = Math.cos(this.roll), sr = Math.sin(this.roll); // R: to the right
