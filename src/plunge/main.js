@@ -6,7 +6,7 @@ import { Fx } from '../fx.js';
 import { Post } from '../post.js';
 import { Sound } from '../audio.js';
 import { U } from '../shaders.js';
-import { makeLevel, W, rise, reach } from './level.js';
+import { makeLevel, W, RIM, rise, reach } from './level.js';
 import { Plunge } from './run.js';
 import { PlungeView } from './view.js';
 import { DT, C, RAD } from './rules.js';
@@ -77,10 +77,8 @@ const L = makeLevel(); let cars, carMesh;
     for (let a = 0; a < q.len;) { const b = Math.min(q.len, a + 34 + r() * 26), x = -W + 2 * W * (0.25 + 0.5 * r()); across(q, a, b, -W, x, tone() * (q.ny > 0.3 ? 0.86 : 1)); across(q, a, b, x, W, tone() * (q.ny > 0.3 ? 0.86 : 1)); a = b; }
   }
   const side = (f0, f1, y0, y1) => { for (const s of [-1, 1]) quad([s * W, y0(f0), -f0], [s * W, y0(f1), -f1], [s * W, y1(f1), -f1], [s * W, y1(f0), -f0], [-s, 0, 0], tone()); }, flat = v => () => v;
-  for (const q of L.shafts) { const top = q.top, low = q.floor; for (let y = top; y > low;) { const e = Math.max(low, y - 34 - r() * 26), m = q.f0 + 14 + r() * 26, end = y > q.top - 131 ? q.f1 + q.mouth : q.f1; side(q.f0, m, flat(e), flat(y)); side(m, end, flat(e), flat(y)); y = e; } }
+  for (const q of L.shafts) { const top = q.top, low = q.floor; for (let y = top - 3; y > low;) { const e = Math.max(low, y - 34 - r() * 26), m = q.f0 + 14 + r() * 26, up = y > q.top - 131, end = up ? q.f1 + q.mouth : q.f1; side(up ? q.edge : q.f0, m, flat(e), flat(y)); side(m, end, flat(e), flat(y)); y = e; } }
   for (const g of L.gaps) for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(f < g.open ? g.open : g.end, f + 18 + r() * 14); side(f, e, u => g.low(u) - 1, f < g.open - 0.1 ? u => g.high(u) + 1 : flat(g.low(g.end) + 95 + r() * 40)); f = e; }
-  const walls = (a, b, low, top) => { for (let f = a; f < b - 0.1;) { const e = Math.min(b, f + 22 + r() * 20); side(f, e, low, flat(top + r() * 40)); f = e; } }; // the buildings on both sides of a shaft's mouth, and of the small glide before it
-  L.shafts.forEach((S, i) => walls(S.f0, S.f1 + S.mouth, flat(S.top - 1), L.decks[i].by + 100)); for (const g of L.dives) walls(g.f0, g.end, u => g.low(u) - 1, L.decks[g.n - 1].by + 100);
   { // the only two signs: arrows down on a beam you slide under, and thin arrows along the buildings beside a hole that is too wide for a leap. A shade lighter than what they are on, no words
     const sign = (mp, mn, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mn, 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return m; }, wp = [], wn = [];
     for (const D of L.decks) for (const j of D.jumps) {
@@ -99,8 +97,8 @@ const L = makeLevel(); let cars, carMesh;
         const lane = lanes.find(l => l.s === s && l.a0 > q.af && l.a0 < q.bf), e = lane ? lane.a0 : q.bf, g = 0.55; for (const [d, n] of [[0.45, -s], [0, s]]) quad([s * (X(q.af) - d), Y(q.af), -q.af], [s * (X(e) - d), Y(e), -e], [s * (X(e) - d), Y(e) + g, -e], [s * (X(q.af) - d), Y(q.af) + g, -q.af], [n, 0, 0], 1.02); quad([s * (X(q.af) - 0.45), Y(q.af) + g, -q.af], [s * X(q.af), Y(q.af) + g, -q.af], [s * X(e), Y(e) + g, -e], [s * (X(e) - 0.45), Y(e) + g, -e], up, 1.2); }
     });
     for (const lane of lanes) { const s = lane.s, h = D.y(lane.a1) + 34, o = lane.out, w = lane.hw, t = tone(); quad([s * o, SY, -lane.a0], [s * w, SY, -lane.a1], [s * w, h, -lane.a1], [s * o, h, -lane.a0], [-s * 0.88, 0, 0.47], t); for (let f = lane.a1; f < lane.b1 - 0.1;) { const e = Math.min(lane.b1, f + 26); quad([s * w, SY, -f], [s * w, SY, -e], [s * w, h, -e], [s * w, h, -f], [-s, 0, 0], tone()); f = e; } quad([s * o, SY, -lane.a0], [s * 30, SY, -lane.a0], [s * 30, h, -lane.a0], [s * o, h, -lane.a0], [0, 0, 1], t * 0.97); quad([s * 30, SY, -lane.a0], [s * 30, SY, -lane.b1], [s * 30, h, -lane.b1], [s * 30, h, -lane.a0], [s, 0, 0], t); }
-    if (!last) for (const s of [-1, 1]) quad([s * W, SY, -D.bf], [s * 62, SY, -D.bf], [s * 62, D.by + 118, -D.bf], [s * W, D.by + 118, -D.bf], [0, 0, 1], 0.98); // the building the next glide goes into
-    { const a = D.af - 260, b = D.bf + 1500, flat = (x0, x1, f0, f1, t, h = 0) => quad([x0, SY + h, -f0], [x1, SY + h, -f0], [x1, SY + h, -f1], [x0, SY + h, -f1], up, t); flat(-900, -W - 1, a, b, 0.3); flat(W + 1, 900, a, b, 0.3); flat(-W - 1, W + 1, a, last ? b : D.bf, 0.3); // the ground, the lanes of the avenue on both sides, and the streets across it under the gaps
+    const S = !last && L.shafts[D.n], far = S && S.f1 + S.mouth; if (S) for (const [x0, x1, f0, f1, h] of [[-62, -W, D.bf, far + 34, 3], [W, 62, D.bf, far + 34, 3], [-W, W, far, far + 34, RIM], [-56, -40, D.bf + 12, D.bf + 34, -3], [-50, -34, far - 26, far - 8, -1.5], [38, 54, D.bf + 44, D.bf + 70, -3], [42, 58, D.bf + 4, D.bf + 18, -1]]) box4(x0, x1, f0, f1, SY, D.by - h, tone()); // the shaft is a pit between lower buildings: from the edge you look over them at the city, and down into it
+    { const a = D.af - 260, b = D.bf + 1500, flat = (x0, x1, f0, f1, t, h = 0) => quad([x0, SY + h, -f0], [x1, SY + h, -f0], [x1, SY + h, -f1], [x0, SY + h, -f1], up, t); flat(-900, -W - 1, a, b, 0.3); flat(W + 1, 900, a, b, 0.3); flat(-W - 1, W + 1, a, last ? b : D.bf, 0.3); if (S) flat(-W - 1, W + 1, far + 34, b, 0.3); // the ground, the lanes of the avenue on both sides, and the streets across it under the gaps
       for (const s of [-1, 1]) for (const x of [36, 44, 52]) for (let f = a; f < b; f += 26) flat(s * x - 0.8, s * x + 0.8, f, f + 12, 1.1, 0.5); for (const j of D.jumps) if (j.to) for (const x of [-1, 1]) flat(-900, 900, (j.f + j.to) / 2 + x * 9 - 0.7, (j.f + j.to) / 2 + x * 9 + 0.7, 0.95, 0.4); }
     { const city = [], blocks = [], put = (x, f, hx, hz, h, list = city) => list.push([x, SY + h, f, hx, hz]); // low blocks in a grid of streets, so you look down on them, a tower now and then that rushes past, and the skyline behind
       for (const s of [-1, 1]) { for (let f = D.af - 150; f < D.bf + 700; f += 62) { if (D.jumps.some(g => g.to && Math.abs(f - (g.f + g.to) / 2) < 31)) continue; for (let j = 0; j < 5; j++) put(s * (80 + j * 60), f, 20 + r() * 3, 21 + r() * 3, 14 + r() ** 2 * 44, blocks); }
@@ -144,7 +142,6 @@ function events() {
     if (e.type === 'near') { snd.event({ ...e, chain: 1 + e.tier }, S0); gain = 0.25 + 0.15 * e.tier; shake = Math.max(shake, 0.14 + 0.14 * e.tier); kick = Math.max(kick, 2 + 3 * e.tier); edge = [e.side, -e.sideZ || 0, 0.5 + 0.35 * e.tier]; if (e.tier === 2) { slow = 0.16; buzz(18); } }
     if (e.type === 'open') snd.event(e, S0);
     if (e.type === 'leap') { noise(0.2, 0.4, 'bandpass', 500, 1700, 0.9); kick = Math.max(kick, 4); }
-    if (e.type === 'shut') noise(0.18, 0.4, 'bandpass', 1500, 500, 0.8);
     if (e.type === 'wallrun') { noise(0.6, 0.4, 'bandpass', 700, 1100, 0.7); shake = Math.max(shake, 0.2); edge = [e.side, -(e.fwd || 0), 0.5]; }
     if (e.type === 'off') noise(0.22, 0.35, 'bandpass', 900, 350, 0.8);
     if (e.type === 'vault') { thump(140, 0.15, 0.5, 'sine', 60); shake = Math.max(shake, 0.4); buzz(15); }
@@ -156,7 +153,7 @@ function events() {
     if (e.type === 'land') { const k = e.again ? 0.3 : 1; squash = k; view.hit(0.9 * k); shake = Math.max(shake, 0.6 * k); thump(110, 0.4, 0.8 * k, 'sine', 28); noise(0.28, 0.8 * k, 'lowpass', 1000, 90, 0.8); buzz(Math.round(30 * k)); if (e.good) { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); } }
     if (e.type === 'fail') { snd.event({ type: 'crash' }, S0); shake = 0.9; flash = 0.5 * n; flashC = [1, 1, 1]; }
     if (e.type === 'restart') { mark(); view.reset(run); shake = 0; flash = 0.3 * n; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best8', 0), won = !best || e.time < best; if (won) keep(KEY + '.best8', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
+    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best9', 0), won = !best || e.time < best; if (won) keep(KEY + '.best9', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
       setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
   }
 }

@@ -67,11 +67,10 @@ export class Plunge {
   airStep(ix, iz) {
     if (this.cling && (this.clingT -= DT) <= 0) this.cling = null; if (this.cling) { this.gripAt = this.time; if ((this.grip += DT) > C.wallRun) this.drop(); } if (this.wr) return this.wallStep(ix); if (this.coy > 0) this.coy -= DT; this.near(); if (this.buf > C.buffer) { this.tapBefore = this.tap; this.tap = this.time; }
     if (this.buf > 0) this.act();
-    // the wings open by themselves above a blocked bottom and stay open until your feet are on the roof. Off the second roof they open at once for the small glide, and close above the next shaft
-    if (this.glide?.dive && this.f > this.glide.end - C.shut) { this.glide = null; this.was = false; this.emit('shut'); }
-    if (!this.glide && this.dir > 85 * RAD) this.bv = C.bendV; if (!this.glide) { const G = this.level.dives.find(G => this.f > G.f0 + 3 && this.f < G.end - C.shut && this.y > G.low(this.f)); if (G) { this.glide = G; this.hop = null; this.gv = C.brake; } }
+    // the wings open by themselves above a blocked bottom and stay open until your feet are on the roof
+    if (!this.glide && this.dir > 85 * RAD) this.bv = C.bendV;
     this.glide ??= this.level.gaps.find(G => this.f > G.f0 - 2 * H - 1 && this.f < G.f0 + 2 && this.y > G.floor && this.y < G.floor + (G.auto || C.auto) - (this.f - G.f0 + H) * C.autoF) || null;
-    const open = !!this.glide; this.w = clamp(this.w + (open ? 1 : -1) * DT / C.open, 0, 1); if (open && !this.was) { this.was = true; if (!this.glide.dive) this.gv = this.glide.v || C.glide; this.emit('open'); }
+    const open = !!this.glide; this.w = clamp(this.w + (open ? 1 : -1) * DT / C.open, 0, 1); if (open && !this.was) { this.was = true; this.gv = this.glide.v || C.glide; this.emit('open'); }
     // the angle of the path, on a soft spring that never overshoots
     const F = this.deck, to = open ? C.wings : C.down, k = C.bend * (F ? (this.v / C.roof.min) ** C.roof.bend : Math.max(1, this.v / this.bv)) * (this.offWall && !this.glide && this.hop && !this.level.decks[this.hop.n].jumps.some(j => j.to > this.f && j.f < this.f + 18) ? C.heavy : 1) * (F && F.end > F.bf && this.f > F.bf - 30 ? C.roof.float : 1); // off a wall and the hole is behind you: down a little sooner, to be on your feet before the next thing
     this.turn += (k * k * (to - this.dir) - 2 * k * this.turn) * DT; if (this.offWall) this.turn = Math.min(this.turn, C.bendMax); this.dir += this.turn * DT;

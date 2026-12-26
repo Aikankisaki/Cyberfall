@@ -179,3 +179,7 @@ Made without asking, newest at the bottom.
 175. **On the first roof speed fades towards 50, on the others towards 55.** Otherwise you could not start with 50.
 176. **All roofs now follow one rule, so the old one is taken out:** no fixed running speed of 52, no speed lost in an ordinary landing. A well-timed landing gives 8 m/s everywhere.
 177. **The beam on the first roof stands earlier** (108 m after the start, 120 m before the hole). It hid the hole until 1.2 s before it; now you see the far edge 1.9 s ahead, 1.6 at the fastest.
+178. **The small glide before the second dive is gone (replaces 163),** with its rules. A fast leap carries about 40 m further than a slow one, and the shaft is 52 m deep, so no braking and no bent path is needed: both shafts just start 24 m in front of the edge. Every leap with 50 to 96 m/s comes down in it.
+179. **The shafts are pits between lower buildings now.** The 100 m high walls around their mouths hid the city. The far rim lies 12 m below the roof you leap from and the sides 3 m; only a few huts beside the shaft stand up to 3 m higher than the roof.
+180. **Before the edge the camera tips down, and comes closer and higher.** Tipping alone does not show the shaft: the roof's own edge hides it. The horizon stays at the top of the picture until you have leapt. At the edge you see at least 60% of the first row of obstacles.
+181. **Nothing is within 6 m of you in the first 1.5 s of a dive,** at the fastest leap too (the owner asked for one second).
