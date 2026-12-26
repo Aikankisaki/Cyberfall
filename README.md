@@ -52,13 +52,14 @@ It uses the slider values you set in the rooftop runner, and changes nothing in 
 
 ## Prototype 4: plunge, glide, run
 
-`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, 45 to 48 seconds. It starts and ends on a roof: roof, plunge, side gap, roof, longer plunge, second gap, last roof. No cuts, the same runner all the way.
+`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, 45 to 48 seconds. It starts and ends on a roof: roof, plunge, glide, roof, glide, longer plunge, glide, last roof. No cuts, the same runner all the way.
 
-- Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall when you are next to one in the air. **Down** (or S, Shift) on a roof: slide under a beam.
+- Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall when you are next to one in the air. **Down** (or S, Shift) on a roof: slide under a beam. A striped floor and the word SLIDE on the beam show where.
 - Phone: drag to steer, tap ACTION or SLIDE. The word next to the runner says what is needed.
-- Steering is the same in all phases: at most 14 degrees off your path, and your body needs about 10 m to answer. Turn early.
-- The wings open by themselves when the shaft is blocked, and close when you land.
-- Four wall jumps: some holes in the roofs are too wide for a leap. Leap towards the wall with the arrows and tap again as you reach it; after 0.3 s against the wall it no longer throws you.
+- Steering is the same in a plunge and a glide: at most 14 degrees off your path, and your body needs about 10 m to answer. On a roof it is a little quicker.
+- The wings open by themselves when the shaft is blocked or you leap into a glide, and close above the next shaft or when you land.
+- Three wall runs: rails with arrows on a wall. Leap towards that wall and you run along it over the hole, and come off by yourself.
+- Three wall jumps (arrows pointing up): some holes in the roofs are too wide for a leap. Leap towards the wall with the arrows and tap again as you reach it; after 0.3 s against the wall it no longer throws you.
 - Pale walls are safe to touch, dark things are not. H, or the button in the corner, paints the dark things red.
 - R starts again, M is sound.
 

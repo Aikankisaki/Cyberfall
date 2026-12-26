@@ -4,7 +4,7 @@ import { DT, C } from './rules.js';
 import { H } from './level.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), none = () => ({ x: 0, z: 0, act: false, slide: false });
 const along = (P, at, k) => { if (at <= P[0][0]) return P[0][k]; for (let i = 1; i < P.length; i++) if (at <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[k] + (b[k] - a[k]) * (at - a[0]) / (b[0] - a[0]); } return P.at(-1)[k]; };
-const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => r.level.gaps.find(G => r.f > G.f0 - 14 && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
+const shaftOf = r => r.level.shafts.find(s => r.f >= s.f0 - 2 && r.f <= s.f1 + s.mouth + 2 && r.y > s.floor - 1 && r.y < s.top + 95), glideOf = r => r.level.glides.find(G => r.f > G.f0 - (G.dive ? 0 : 14) && r.f < G.end && r.y < G.y0 + 55 && r.y > G.floor - G.len);
 export class Pilot {
   // o.daring: goes for close calls. o.good: taps for well-timed landings. o.react: seconds it reacts late. o.wobble: metres its hand is off
   constructor(run, o = {}) { this.run = run; this.o = o; this.rnd = o.rnd || (() => 0.5); this.queue = []; this.n = 0; this.goal = null; this.off = [0, 0]; this.tapN = -99; }
@@ -21,9 +21,9 @@ export class Pilot {
     const D = L.decks.find(d => r.f > d.af - 1 && r.f < d.bf + 1 && r.y > d.ay - 1 && r.y < d.ay + 25 && !r.glide); // on a roof, or hopping over it
     if (D) {
       this.goal = null; const at = r.f - D.af, hole = D.jumps.find(j => j.kind === 'hole' && r.f > j.f - 14 && r.f < j.to + 8); let x = along(D.line, at + 8 + r.v * (0.1 + late), 1);
-      if (r.state === 'run') { this.k = 0; this.slip ??= o.wobble ? (this.rnd() - 0.5) * 0.14 : 0; const j = D.jumps.find(j => j.f > r.f + 0.5); if (j && j.kind === 'hole' && j.f - r.f < r.v * (0.12 + late)) x = j.kicks[0] * 30; if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : 0.2) + late + this.slip)) this.tap(j); }
-      else { this.slip = undefined; if (hole) { const side = hole.kicks[this.k]; if (side) x = side * 30; const soon = side && (L.half(r.f) - 1.9 - side * r.x) / Math.max(2, side * r.sx) < late * 0.5; if (side && (r.wall ? r.wall.nx === -side : soon && r.kickT <= 0) && r.dir > (o.when ?? 0.05) - late * 3) this.tap(hole.f + this.k * 0.1); if (r.kicks !== this.seen) { this.seen = r.kicks; this.k++; } } }
-      this.seen = r.kicks; out.x = clamp((x + (hole && (r.state !== 'run' || Math.abs(x) > 29) && this.k < hole.kicks.length ? 0 : this.off[0]) - r.x - r.sx * (C.settle / r.v + late * 0.8)) / 2.5, -1, 1); out.act = this.n - this.tapN < 9; return out;
+      if (r.state === 'run') { this.k = 0; this.slip ??= o.wobble ? (this.rnd() - 0.5) * 0.14 : 0; const j = D.jumps.find(j => j.f > r.f + 0.5); if (j && j.kind === 'hole' && j.f - r.f < r.v * (0.12 + late)) x = (j.wall || j.kicks[0]) * 30; if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : 0.2) + late + this.slip)) this.tap(j); }
+      else { this.slip = undefined; if (hole) { if (hole.wall && r.ranOn && !r.wr) x = along(D.line, at + 20, 1); else if (hole.wall) x = hole.wall * 30; const side = hole.kicks[this.k]; if (side) x = side * 30; const soon = side && (L.half(r.f) - 1.9 - side * r.x) / Math.max(2, side * r.sx) < late * 0.5; if (side && (r.wall ? r.wall.nx === -side : soon && r.kickT <= 0) && r.dir > (o.when ?? 0.05) - late * 3) this.tap(hole.f + this.k * 0.1); if (r.kicks !== this.seen) { this.seen = r.kicks; this.k++; } } }
+      this.seen = r.kicks; out.x = clamp((x + (hole && (r.state !== 'run' || Math.abs(x) > 29) && (this.k < hole.kicks.length || hole.wall) ? 0 : this.off[0]) - r.x - r.sx * (C.settle / r.v + late * 0.8)) / 2.5, -1, 1); out.act = this.n - this.tapN < 9; return out;
     }
     this.slip = undefined; if (r.state !== 'air') { this.goal = null; return out; } if (o.good && r.glide && r.landsIn() < 0.12) out.act = true; // one tap, held until the feet are down
     if (this.n % 12 === 1 || !this.goal) this.goal = this.choose(r); return Object.assign(out, this.aim(r, this.goal, this.off));
