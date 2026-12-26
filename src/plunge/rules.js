@@ -19,7 +19,7 @@ export const C = {
   wallGain: 2,                          // m/s a wall jump beside a roof adds
   wallRun: 1, rest: 0.8, off: 0.13,     // seconds any wall carries you at most; then it pushes you off (share of your speed) and does not carry you again for this long: until then it only scrapes
   wallEnd: 0.8,                         // how many metres above the roof beyond it you come off
-  lane: 9, across: 0.35,                // a wall jump reaches a building on the other side by itself if it stands this close, there or a little ahead, and seconds before you can steer against that: your thumb is still pressing into the old wall
+  lane: 11.5, across: 0.35,                // a wall jump reaches a building on the other side by itself if it stands this close, there or up to 40 m ahead, and seconds before you can steer against that: your thumb is still pressing into the old wall
   heavy: 2,                             // how much quicker you come down after a wall jump once the hole is behind you
   bendMax: 190 * RAD,                   // and how quickly the path may bend then (a second)
   letGo: 0.12,                          // seconds of steering away from it before you let go: a twitch is not enough
