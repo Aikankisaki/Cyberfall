@@ -52,16 +52,16 @@ It uses the slider values you set in the rooftop runner, and changes nothing in 
 
 ## Prototype 4: plunge, glide, run
 
-`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, 45 to 48 seconds. It starts and ends on a roof: roof, plunge, glide, roof, glide, longer plunge, glide, last roof. No cuts, the same runner all the way.
+`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, about 61 seconds. It starts and ends on a roof: roof, plunge (1,130 m), glide, roof, glide, longer plunge (1,550 m), glide, last roof. No cuts, the same runner all the way.
 
-- Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall when you are next to one in the air. **Down** (or S, Shift) on a roof: slide under a beam. A striped floor and the word SLIDE on the beam show where.
-- Phone: drag to steer, tap ACTION or SLIDE. The word next to the runner says what is needed.
+- Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall. **Down** (or S, Shift) on a roof: slide under a beam.
+- Phone: drag to steer, tap ▲ (leap, jump off a wall) or ▼ (slide).
+- Every pale wall can be run along and jumped off, in every part. In a fall or a glide: steer into it. On a roof: leap against it and it carries you for about a second. Some holes are too wide for a leap: cross them along a wall, or by jumping from wall to wall.
+- No words while you play. Arrows down on a beam: slide under it. Thin arrows along both walls: a hole you need the walls for. A small ▲ or ▼ next to the runner: now.
+- Close calls make you faster: 1, 2 or 4 m/s, gone again after a few seconds. Falling you reach 112 m/s by yourself, about 120 with close calls. Running brings you back to 42 m/s, so every fall and glide starts at the same speed.
 - Steering is the same in a plunge and a glide: at most 14 degrees off your path, and your body needs about 10 m to answer. On a roof it is a little quicker.
 - The wings open by themselves when the shaft is blocked or you leap into a glide, and close above the next shaft or when you land.
-- Three wall runs: rails with arrows on a wall. Leap towards that wall and you run along it over the hole, and come off by yourself.
-- Three wall jumps (arrows pointing up): some holes in the roofs are too wide for a leap. Leap towards the wall with the arrows and tap again as you reach it; after 0.3 s against the wall it no longer throws you.
-- Pale walls are safe to touch, dark things are not. H, or the button in the corner, paints the dark things red.
-- R starts again, M is sound.
+- Dark things end the run. H, or the square in the corner, paints them red. R starts again, M is sound.
 
 ## To do: try tilt on a phone
 
