@@ -24,7 +24,7 @@ export class Pilot {
       if (r.state === 'run') {
         this.k = 0; this.jumped = r.kicks; this.slip ??= o.wobble ? (this.rnd() - 0.5) * 0.14 : 0; const j = D.jumps.find(j => j.f > r.f + 0.5);
         if (j && j.kind === 'hole' && j.f - r.f < r.v * (0.12 + late)) { x = j.way[0][0] * 30; firm = true; }
-        if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : j.kind === 'gap' ? 0.1 : 0.2) + late + this.slip)) this.tap(j);
+        if (j && j.kind === 'over') out.slide = j.f - r.f < r.v * (0.22 + late + this.slip); else if (j && j.f - r.f < r.v * ((j.kind === 'hole' ? 0.07 : j.kind === 'gap' ? 0.06 : 0.2) + late + this.slip)) this.tap(j);
       } else { // over a hole: to the wall, along it, off it when it is time, to the other one
         this.slip = undefined; const hole = D.jumps.find(j => j.kind === 'hole' && r.f > j.f - 16 && r.f < j.to + 2); if (r.kicks > (this.jumped ?? 0)) { this.jumped = r.kicks; this.k++; }
         const step = hole?.way[this.k]; if (step) { const [side, secs] = step, soon = (L.half(r.f, side) - 0.9 - side * r.x) / Math.max(2, side * r.sx); if (!(r.ranOn === side && !r.wr)) { x = side * 30; firm = true; } if (secs !== undefined && (r.wr?.side === side ? r.wr.t >= secs - late : late > secs && soon < late - secs && soon > 0)) this.tap(hole.f + this.k * 0.1); }
