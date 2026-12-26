@@ -73,7 +73,7 @@ const L = makeLevel(); let cars, carMesh;
   const tone = () => 0.8 + r() * 0.34, across = (q, a, b, x0, x1, t, up = 0) => { const P = u => [q.af + q.tf * u + q.nf * up, q.ay + q.ty * u + q.ny * up], [f0, y0] = P(a), [f1, y1] = P(b); quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f1], [x0, y1, -f1], [0, q.ny, -q.nf], t); };
   for (const q of L.surf) {
     if (q.kind === 'floor') { across(q, 0, q.len, -W, W, 0.2); continue; } // the blocked bottom: dark
-    if (q.lip) { across(q, 0, q.len, -W, W, 0.2); continue; } // the faces inside a hole are dark, so you see it from far away
+    if (q.lip && q.h === undefined) { across(q, 0, q.len, -W, W, 0.2); continue; } // the faces inside a hole are dark, so you see it from far away
     if (q.h0 || q.h !== undefined) continue; // the downhill roof is drawn below
     if (q.kind === 'roof') { across(q, 0, q.len, -W, W, 0.9); across(q, q.len - 5, q.len - 1, -W, W, 1.15, 0.05); continue; }
     for (let a = 0; a < q.len;) { const b = Math.min(q.len, a + 34 + r() * 26), x = -W + 2 * W * (0.25 + 0.5 * r()); across(q, a, b, -W, x, tone() * (q.ny > 0.3 ? 0.86 : 1)); across(q, a, b, x, W, tone() * (q.ny > 0.3 ? 0.86 : 1)); a = b; }
@@ -160,7 +160,7 @@ function events() {
     if (e.type === 'land') { const k = e.again ? 0.3 : 1; squash = k; view.hit(0.9 * k); shake = Math.max(shake, 0.6 * k); thump(110, 0.4, 0.8 * k, 'sine', 28); noise(0.28, 0.8 * k, 'lowpass', 1000, 90, 0.8); buzz(Math.round(30 * k)); if (e.good) { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); } }
     if (e.type === 'fail') { snd.event({ type: 'crash' }, S0); shake = 0.9; flash = 0.5 * n; flashC = [1, 1, 1]; }
     if (e.type === 'restart') { mark(); view.reset(run); shake = 0; flash = 0.3 * n; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best6', 0), won = !best || e.time < best; if (won) keep(KEY + '.best6', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
+    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best7', 0), won = !best || e.time < best; if (won) keep(KEY + '.best7', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
       setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
   }
 }
