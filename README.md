@@ -52,7 +52,7 @@ It uses the slider values you set in the rooftop runner, and changes nothing in 
 
 ## Prototype 4: plunge, glide, run
 
-`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, about 57 seconds: roof, plunge (1,130 m), glide, downhill roof, longer plunge (1,580 m), glide, last roof. No cuts, the same runner all the way.
+`prototype-4.html` is a separate test page too: running, falling and gliding as one movement, about 57 seconds: roof, plunge (1,130 m), glide, downhill roof, longer plunge (1,580 m: a wide shaft with four blocks as big as buildings, a slab with one hole, then a much narrower shaft with a row every 45 m), a tall narrow slot into the second glide, last roof. No cuts, the same runner all the way.
 
 - Computer: arrows or WASD steer. **Space** (or K): leap on a roof, jump off a wall. **Down** (or S, Shift) on a roof: slide under a beam.
 - Phone: drag to steer, tap ▲ (leap, jump off a wall) or ▼ (slide).

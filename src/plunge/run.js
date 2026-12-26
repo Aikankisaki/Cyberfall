@@ -4,7 +4,7 @@
 import { TUNE, NEAR, PR } from '../config.js';
 import { dist } from '../sim.js';
 import { DT, C, RAD, drag } from './rules.js';
-import { H, rise, reach } from './level.js';
+import { rise, reach } from './level.js';
 const O = { nx: 0, ny: 0, nz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const NAMES = { slab: 'block', traffic: 'car', sign: 'blade', over: 'beam', rib: 'block on the wall' };
 export class Plunge {
@@ -69,7 +69,7 @@ export class Plunge {
     if (this.buf > 0) this.act();
     // the wings open by themselves above a blocked bottom and stay open until your feet are on the roof
     if (!this.glide && this.dir > 85 * RAD) this.bv = C.bendV;
-    this.glide ??= this.level.gaps.find(G => this.f > G.f0 - 2 * H - 1 && this.f < G.f0 + 2 && this.y > G.floor && this.y < G.floor + (G.auto || C.auto) - (this.f - G.f0 + H) * C.autoF) || null;
+    this.glide ??= this.level.gaps.find(G => this.f > G.f0 - 2 * G.h - 1 && this.f < G.f0 + 2 && this.y > G.floor && this.y < G.floor + (G.auto || C.auto) - (this.f - G.f0 + G.h) * C.autoF) || null;
     const open = !!this.glide; this.w = clamp(this.w + (open ? 1 : -1) * DT / C.open, 0, 1); if (open && !this.was) { this.was = true; this.gv = this.glide.v || C.glide; this.emit('open'); }
     // the angle of the path, on a soft spring that never overshoots
     const F = this.deck, to = open ? C.wings : C.down, k = C.bend * (F ? (this.v / C.roof.min) ** C.roof.bend : Math.max(1, this.v / this.bv)) * (this.offWall && !this.glide && this.hop && !this.level.decks[this.hop.n].jumps.some(j => j.to > this.f && j.f < this.f + 18) ? C.heavy : 1) * (F && F.end > F.bf && this.f > F.bf - 30 ? C.roof.float : 1); // off a wall and the hole is behind you: down a little sooner, to be on your feet before the next thing
@@ -107,7 +107,7 @@ export class Plunge {
   }
   // ---- pale walls: nearest one, for kicks and for the light at the edge of the picture
   near() {
-    let d = C.near, w = null; const s = Math.sign(this.x) || 1, g = this.level.half(this.f, s) - Math.abs(this.x) - PR; if (g < d) { d = g; w = { nx: -s, nf: 0, ny: 0 }; }
+    let d = C.near, w = null; const s = Math.sign(this.x) || 1, g = this.level.half(this.f, s, this.y) - Math.abs(this.x) - PR; if (g < d) { d = g; w = { nx: -s, nf: 0, ny: 0 }; }
     for (const q of this.level.near(this.y).surf) { if (q.kind !== 'wall' || q.lip) continue; const e = this.off(q); if (e < d + PR && e > -1) { d = e - PR; w = { nx: 0, nf: O.nx, ny: O.ny }; } }
     if (w && this.kickT <= 0) { this.wall = w; this.wallT = C.touch; } else if ((this.wallT -= DT) <= 0) this.wall = null; this.gap = w ? Math.max(0, d) : 99;
   }
@@ -115,7 +115,7 @@ export class Plunge {
     const pf = this.f - q.af, py = this.y - q.ay, u = pf * q.tf + py * q.ty; if (u >= 0 && u <= q.len) { O.nx = q.nf; O.ny = q.ny; const e = pf * q.nf + py * q.ny; return e < -4 ? 99 : e; }
     const cf = u < 0 ? pf : this.f - q.bf, cy = u < 0 ? py : this.y - q.by, r = Math.hypot(cf, cy) || 1e-6; O.nx = cf / r; O.ny = cy / r; return cf * q.nf + cy * q.ny < 0 && r > 1 ? 99 : r;
   }
-  sides() { const m = this.level.half(this.f, Math.sign(this.x) || 1) - PR; if (this.state === 'air' && Math.abs(this.x) > m + 2.5 && this.level.openAt(this.f)) return this.fail('hit the side of a building'); if (Math.abs(this.x) <= m) { if (this.cling?.nx && m - Math.abs(this.x) < 0.15) this.clingT = 0.12; return; } const s = Math.sign(this.x), into = this.sx * s; this.x = s * m; this.sx = 0; this.kickT = 0; this.over = 0; if (this.state === 'air' && !this.wr && into > 0) this.grab(s); }
+  sides() { const m = this.level.half(this.f, Math.sign(this.x) || 1, this.y) - PR; if (this.state === 'air' && Math.abs(this.x) > m + 2.5 && this.level.openAt(this.f)) return this.fail('hit the side of a building'); if (Math.abs(this.x) <= m) { if (this.cling?.nx && m - Math.abs(this.x) < 0.15) this.clingT = 0.12; return; } const s = Math.sign(this.x), into = this.sx * s; this.x = s * m; this.sx = 0; this.kickT = 0; this.over = 0; if (this.state === 'air' && !this.wr && into > 0) this.grab(s); }
   surfaces() {
     for (const q of this.level.near(this.y).surf) {
       const e = this.off(q); if (q.kind === 'roof') { if (e < C.mid && this.vf * q.nf + this.vy * q.ny < 0 && this.f >= q.af && this.f <= q.bf && Math.abs(this.x) < reach(q, this.f) + 0.4) return this.land(q); continue; } if (q.lip && Math.abs(this.x) > q.h) continue; if (e >= PR) { if (this.cling && !this.cling.nx && e < PR + 0.15 && q.kind === 'wall') this.clingT = 0.12; continue; } if (q.kind === 'floor') return this.fail(q.hole ? 'fell short' : 'hit the bottom of the shaft');

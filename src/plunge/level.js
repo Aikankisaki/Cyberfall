@@ -19,21 +19,24 @@ export function makeLevel() {
   let f = 0, y = 0; // the back wall of the next shaft, and the height of its mouth
 
   // ---- a shaft: vertical, blocked at the bottom, with a gap in the front wall. X, F: metres from its middle, right and forward. d: metres below its mouth
-  const shaft = (len, gap, rows, line, lead = 0, hidden = '') => { // lead: this much more room before the first row, for where you come in fast
-    len += lead; rows = rows.map(([d, make]) => [d + lead, make]); line = line.map(([d, X, F]) => [d + lead, X, F]);
-    const mouth = MOUTH, top = y, edge = f, slope = (a, h, s) => { const l = Math.hypot(a, h); return [s * h / l, a / l]; }; f += OUT; const floor = y - len, c = f + H, front = f + 2 * H, S = { edge, f0: f, f1: front, c, top, floor, len, gap, mouth, line, rows: [] };
-    b.d = -top; b.room(len, 0, -c, W, H, 'NESW', {});
-    const put = (d, make) => { const n = b.col.length; make({
+  const maker = (b, d, c) => ({ // everything that can stand in a shaft, d metres down, around its middle c
       across: (F, w, o) => b.bridge(d, 'x', -c - F, w, o), along: (X, w, o) => b.bridge(d, 'z', X, w, o), pipeX: (F, r) => b.pipe(d, 'x', -c - F, r), pipeF: (X, r) => b.pipe(d, 'z', X, r),
       ledge: (side, at, out, w) => b.ledge(d, side, side === 'E' || side === 'W' ? -c - at : at, out, w), blade: (side, at, out, h, o) => b.blade(d, side, side === 'E' || side === 'W' ? -c - at : at, out, h, o),
       carsX: (F, sp, step, o) => b.lane(d, 'x', -c - F, sp, step, o), carsF: (X, sp, step, o) => b.lane(d, 'z', X, sp, step, o), slotX: (F, g, w) => b.slot(d, 'x', -c - F, g, { w }), slotF: (X, g, w) => b.slot(d, 'z', X, g, { w }),
-    }); S.rows.push({ d, col: b.col.slice(n).filter(q => !q.sensor) }); };
-    for (const [d, make] of rows) put(d, make);
-    // between two rows dark ribs on the walls, so that no wall is a free way down: wherever the row above leaves a wall open. Behind it you could not see them, and could not come along there either.
-    // hidden: the few that a player further away would still see too late (row and wall; the test `views` names them), left out
-    for (let k = 0; k + 1 < rows.length; k++) { const y = top - rows[k][0] * 0.32 - rows[k + 1][0] * 0.68;
-      for (const [wall, fb, s] of [['W', 0, -1], ['E', 0, 1], ['S', 1, -1], ['N', 1, 1]]) { if (hidden.split(' ').includes(k + wall)) continue; const w = fb ? W : H, q = open(-w + 1, w - 1, 24, u => S.rows[k].col.some(o => [2, 5, 8, 11].some(e => fb ? covers(o, u, -c - s * (H - e)) : covers(o, s * (W - e), -c - u)))); if (!q) continue;
-        const u = (q[0] + q[1]) / 2, h = (q[1] - q[0]) / 2; if (fb) box(c + s * (H - RIB), u, y, RIB, h, 1, 'rib'); else box(c + u, s * (W - RIB), y, h, RIB, 1, 'rib'); b.col.at(-1).tag = k + wall; } }
+    });
+  // between two rows dark ribs on the walls, so that no wall is a free way down: wherever the row above leaves a wall open. Behind it you could not see them, and could not come along there either.
+  // hidden: the few that a player further away would still see too late (row and wall; the test `views` names them), left out
+  const ribs = (rows, P, hidden, most = 24, low = 0.68) => { const { w: W, h: H, c } = P; for (let k = 0; k + 1 < rows.length; k++) { const y = P.zero - rows[k].d * (1 - low) - rows[k + 1].d * low;
+      for (const [wall, fb, s] of [['W', 0, -1], ['E', 0, 1], ['S', 1, -1], ['N', 1, 1]]) { if (hidden.split(' ').includes(k + wall)) continue; const w = fb ? W : H, q = open(-w + 1, w - 1, most, u => rows[k].col.some(o => [2, 5, 8, 11].some(e => e < (fb ? H : W) && (fb ? covers(o, u, -c - s * (H - e)) : covers(o, s * (W - e), -c - u))))); if (!q) continue;
+        const u = (q[0] + q[1]) / 2, h = (q[1] - q[0]) / 2; if (fb) box(c + s * (H - RIB), u, y, RIB, h, 1, 'rib'); else box(c + u, s * (W - RIB), y, h, RIB, 1, 'rib'); b.col.at(-1).tag = k + wall; } } };
+  const slope = (a, h, s) => { const l = Math.hypot(a, h); return [s * h / l, a / l]; };
+  const shaft = (len, gap, rows, line, lead = 0, hidden = '') => { // lead: this much more room before the first row, for where you come in fast
+    len += lead; rows = rows.map(([d, make]) => [d + lead, make]); line = line.map(([d, X, F]) => [d + lead, X, F]);
+    const mouth = MOUTH, top = y, edge = f; f += OUT; const floor = y - len, c = f + H, front = f + 2 * H, S = { edge, f0: f, f1: front, c, top, floor, len, gap, mouth, line, rows: [] };
+    b.d = -top; b.room(len, 0, -c, W, H, 'NESW', {});
+    const P = { top, floor, zero: top, f0: f, f1: front, c, w: W, h: H, rows: S.rows }; S.parts = [P]; S.at = () => P;
+    for (const [d, make] of rows) { const n = b.col.length; make(maker(b, d, c)); S.rows.push({ d, col: b.col.slice(n).filter(q => !q.sensor) }); }
+    ribs(S.rows, P, hidden);
     L.decks.at(-1).dive = true; seg('wall', edge, top, f, top - 130, ...slope(OUT, 130, 1)); seg('wall', f, top - 130, f, floor, 1, 0);
     seg('wall', front + mouth, top - RIM, front, top - 130, ...slope(mouth, 130 - RIM, -1));
     seg('wall', front, top - 130, front, floor + gap, -1, 0);
@@ -41,13 +44,28 @@ export function makeLevel() {
     L.floors.push(seg('floor', f, floor, front, floor, 0, 1));
     L.shafts.push(S); f = front; y = floor; return S;
   };
+  // ---- a shaft in two halves. Above: `up` = { w, h: half its width and depth, rows: a few huge blocks, each [from, to (metres down), x from, x to, F from, F to] }. Then a dark slab, `hole` = { d: how far down, thick, F: its middle, half }.
+  // Below: `low` = { w, h, rows as in a shaft, F from its own middle, hidden }, right under the hole. line: metres down, X, and F from the middle of the upper half, all the way
+  const well = (len, gap, up, hole, low, line) => {
+    const top = y, edge = f, f0 = f + OUT, c = f0 + up.h, front = f0 + 2 * up.h, c2 = c + hole.F, floor = y - len, a = c2 - low.h, e = c2 + low.h, under = top - hole.d - hole.thick, S = { edge, f0, f1: front, c, top, floor, len, gap, mouth: MOUTH, line, rows: [], hole };
+    const P = { top, floor: under, zero: top, f0, f1: front, c, w: up.w, h: up.h, rows: [] }, Q = { top: under, floor, zero: top, f0: a, f1: e, c: c2, w: low.w, h: low.h, rows: [] }; S.parts = [P, Q]; S.at = h => h > under ? P : Q;
+    const block = (d0, d1, x0, x1, F0, F1, name = 'block') => { const o = (v, m) => Math.abs(v) >= m ? Math.sign(v) * (m + 4) : v, [l, r, n, k] = [o(x0, up.w), o(x1, up.w), o(F0, up.h), o(F1, up.h)]; box(c + (n + k) / 2, (l + r) / 2, top - (d0 + d1) / 2, (k - n) / 2, (r - l) / 2, (d1 - d0) / 2, name); }; // into the wall, where it touches one
+    for (const row of up.rows) { const n = b.col.length; for (const q of row) block(...q); b.col.slice(n).forEach(q => { q.big = true; }); P.rows.push({ d: row[0][0], col: b.col.slice(n) }); }
+    { const n = b.col.length, h = hole.half, d = [hole.d, hole.d + hole.thick]; block(...d, -up.w, -h, -up.h, up.h, 'slab'); block(...d, h, up.w, -up.h, up.h, 'slab'); block(...d, -h, h, -up.h, hole.F - h, 'slab'); block(...d, -h, h, hole.F + h, up.h, 'slab'); P.rows.push({ d: hole.d, col: b.col.slice(n), slab: true }); }
+    b.d = -top; b.room(len, 0, -c2, low.w, low.h, 'NESW', {}); for (const [d, make] of low.rows) { const n = b.col.length; make(maker(b, d, c2)); Q.rows.push({ d, col: b.col.slice(n).filter(q => !q.sensor) }); }
+    ribs(Q.rows, Q, low.hidden || '', 14, 0.78); S.rows = [...P.rows, ...Q.rows];
+    L.decks.at(-1).dive = true; const wide = { w: up.w }, thin = { w: low.w }; seg('wall', edge, top, f0, top - 130, ...slope(OUT, 130, 1), wide); seg('wall', f0, top - 130, f0, under, 1, 0, wide); seg('wall', front + MOUTH, top - RIM, front, top - 130, ...slope(MOUTH, 130 - RIM, -1), wide); seg('wall', front, top - 130, front, under, -1, 0, wide);
+    seg('wall', a, under, a, floor, 1, 0, thin); seg('wall', e, under, e, floor + gap, -1, 0, thin);
+    for (const [d, X, F] of line) go(c + F, top - d, X);
+    L.floors.push(seg('floor', a, floor, e, floor, 0, 1, thin)); L.shafts.push(S); f = e; y = floor; return S;
+  };
   // ---- a glide: the gap, then a corridor going down at the angle of open wings, with a floor and a ceiling. s: metres along its middle line, X: right, h: metres above the middle line
-  const glide = (len, gap, free, low, high, rows, line, o = {}) => {
-    const c = Math.cos(40 * RAD), k = Math.sin(40 * RAD), y0 = y + gap * 0.46, G = { f0: f, y0, gap, len, floor: y, line, rows: [], ...o, at: (s, h = 0) => [f0 + s * c, y0 - s * k + h] }, f0 = f, floor = y;
+  const glide = (len, gap, free, low, high, rows, line, o = {}) => { // free: how far from the middle you can be in the gap
+    const c = Math.cos(40 * RAD), k = Math.sin(40 * RAD), y0 = y + (o.mid ?? gap * 0.46), G = { f0: f, y0, free, h: L.shafts.at(-1).parts.at(-1).h,  gap, len, floor: y, line, rows: [], ...o, at: (s, h = 0) => [f0 + s * c, y0 - s * k + h] }, f0 = f, floor = y;
     const end = f + len * c, a = low * RAD, q = high * RAD, fl = u => floor - (u - f0) * Math.tan(a), ce = u => floor + gap - (u - f0) * Math.tan(q), short = end - (o.sky || 34); // the ceiling ends a little sooner, so the roof comes into view
     G.low = fl; G.high = ce; G.end = end; G.open = short;
     seg('wall', f0, y, end, fl(end), Math.sin(a), Math.cos(a)); seg('wall', f0, ce(f0), short, ce(short), -Math.sin(q), -Math.cos(q)); seg('wall', short, ce(short), short, ce(short) + 120, 1, 0, { end: true });
-    for (const s of [-1, 1]) box(f0 + 1.5, s * (free + W + 4) / 2, y + gap / 2, 1.5, (W + 4 - free) / 2, gap / 2 + 2, 'post'); // the gap is narrower than the shaft
+    for (const s of [-1, 1]) box(f0 + (o.deep || 3) / 2, s * (free + W + 4) / 2, y + gap / 2 - (o.deep ? 6 : 0), (o.deep || 3) / 2, (W + 4 - free) / 2, gap / 2 + (o.deep ? 8 : 2), 'post'); // the gap is narrower than the shaft. deep: how long you are between its two sides
     for (const [s, make] of rows) { const n = b.col.length, [rf, ry] = G.at(s); make({
       above: (h, x0 = -W - 3, x1 = W + 3) => { const t = ce(rf) + 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (t - ry - h) / 2, 'beam'); }, // from the ceiling down to h
       below: (h, x0 = -W - 3, x1 = W + 3) => { const t = fl(rf) - 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (ry + h - t) / 2, 'beam'); }, // from the floor up to h
@@ -76,7 +94,7 @@ export function makeLevel() {
     }); D.jumps.sort((p, q) => p.f - q.f);
     for (const [u, X] of line) go(f0 + u, D.y(f0 + u) + 1, X); return D;
   };
-  L.half = (u, s) => { if (!s) return Math.min(L.half(u, -1), L.half(u, 1)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } return L.openAt(u) ? 400 : W; }; // half the width at f: to the wall on side s, or to the nearer one
+  L.half = (u, s, h) => { if (!s) return Math.min(L.half(u, -1, h), L.half(u, 1, h)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } if (L.openAt(u)) return 400; if (h !== undefined) for (const S of L.shafts) if (u > S.edge && u < S.f1 + S.mouth && h > S.floor && h < S.top + 60) { const P = S.at(h); if (u < P.f1 + (P === S.parts[0] ? S.mouth : 0)) return P.w; } return W; }; // half the width at f (and, in a shaft, at height h): to the wall on side s, or to the nearer one
   const cp = (name, at, x, h, v) => L.cps.push({ name, f: at, x, y: h, v, dir: 90 * RAD }), rest = (name, D, at, x, v) => L.cps.push({ name, f: D.af + at, x, y: D.y(D.af + at) + C.mid, v, dir: 0, roof: D.n });
 
   // ======== 1. the first roof, and the first plunge
@@ -116,41 +134,33 @@ export function makeLevel() {
     r => { r.over(102); r.post(211, -2, 5); r.rib(1, 286); r.gate(369, -7, 2); r.post(417, -9.4, -5, 17); r.post(434, 5, 9.2, 17); }, // the beam comes first: anything behind one is hidden by it. The two stacks on the way to the leap are tall, so you see them over the crest
     [[0, 0], [60, 0], [102, 0], [124, -1], [158, -5], [211, -6.8], [234, 0], [248, 2.5], [296, 0], [332, -2], [369, -2.5], [400, 0], [454, 0]]);
   rest('second roof', B, 34, 0, 72); rest('before the wall jump', B, 172, -6.8, 72); rest('before the sprint', B, 314, -2.5, 72);
-  shaft(1550, 62, [
-    [127, r => { r.ledge('S', 0, 30, 62); r.blade('N', -10, 13, 12); }],
-    [179, r => { r.slotF(-1, 11, 10); r.blade('W', 14, 16, 12); r.carsX(20, 16, 24); }],
-    [231, r => { r.ledge('N', 0, 19, 62); r.ledge('W', -7, 19, 19); }],
-    [283, r => { r.slotF(6, 11, 11); r.blade('E', -8, 18, 12); }],
-    [335, r => { r.ledge('S', 0, 29, 62); r.blade('E', 5, 15, 12); r.carsX(20, -16, 24); }],
-    [387, r => { r.along(0, 13); r.ledge('W', 10, 22, 25); }],
-    [439, r => { r.ledge('S', 0, 23, 62); r.ledge('E', 19, 14, 21); }],
-    [491, r => { r.ledge('S', 0, 22, 62); r.ledge('E', -4, 16, 25); r.carsX(20, 16, 24); }],
-    [543, r => { r.ledge('N', 0, 24, 62); r.ledge('W', 5, 15, 24); }],
-    [595, r => { r.slotF(-2, 11, 10); r.ledge('E', -16, 16, 22); r.ledge('E', -4, 13, 18); }],
-    [647, r => { r.ledge('S', 0, 25, 62); r.ledge('W', -8, 13, 21); }],
-    [699, r => { r.across(9, 13); r.ledge('N', -7, 24, 25); r.ledge('N', 16, 21, 23); }],
-    [751, r => { r.slotF(-1, 14, 10); r.ledge('E', -13, 16, 18); }],
-    [803, r => { r.ledge('N', 0, 18, 62); r.ledge('S', 2, 21, 27); }],
-    [855, r => { r.slotF(8, 11, 11); r.ledge('W', -18, 22, 25); r.carsX(20, 16, 24); }],
-    [907, r => { r.across(-8, 15); r.ledge('E', -17, 14, 17); }],
-    [959, r => { r.ledge('W', 0, 28, 62); r.ledge('N', -2, 23, 24); }],
-    [1011, r => { r.across(3, 13); r.ledge('N', 13, 22, 20); r.carsX(20, -16, 24); }],
-    [1063, r => { r.slotF(-6, 11, 11); r.ledge('S', 17, 14, 15); }],
-    [1115, r => { r.ledge('W', 0, 28, 62); r.ledge('E', -15, 14, 24); }],
-    [1167, r => { r.slotF(9, 10, 10); r.ledge('N', 16, 16, 20); r.carsX(20, 16, 24); }],
-    [1219, r => { r.pipeX(-5, 3); r.pipeF(15, 3); r.ledge('E', -17, 23, 18); }],
-    [1271, r => { r.ledge('W', 0, 22, 62); r.ledge('N', -5, 22, 25); }],
-    [1323, r => { r.slotF(9, 12, 11); r.blade('E', 5, 14, 12); }],
-    [1375, r => { r.ledge('S', 0, 20, 62); r.ledge('N', 14, 14, 23); r.ledge('E', 8, 17, 19); }],
-  ], [[75, 2.0, 4.0], [127, 4.9, 7.5], [179, -0.1, 7.4], [231, -0.7, 2.3], [283, 5.2, 2.6], [335, 4.4, 9.0], [387, 10.6, 10.2], [439, 7.8, 5.9], [491, 3.7, 2.8], [543, 4.8, -2.0], [595, -0.7, -2.7], [647, 3.4, 2.4], [699, 6.1, -3.0], [751, -0.2, -1.8], [803, 1.3, 1.2], [855, 6.7, -1.4], [907, 8.7, 3.3], [959, 10.7, -1.1], [1011, 10.2, -7.4], [1063, 14.8, -3.4], [1115, 14.7, 2.4], [1167, 9.7, 0.9], [1219, 6.1, 4.4], [1271, 11.0, 5.9], [1323, 7.6, 0.3], [1375, 1.2, -1.3], [1448, 0, 3]], 30, '9N 12N 14N 18N 18E 20N 23N');
-  cp('the long plunge', f - H + 6, -3, y + 1482, 72); cp('the long plunge, 247 m down', f - H + 6, 9, y + 1303, 95); cp('the long plunge, 397 m down', f - H - 2, -6, y + 1153, 95); cp('the long plunge, 501 m down', f - H - 10, -3, y + 1049, 95); cp('the long plunge, 657 m down', f - H - 10, -6, y + 893, 95); cp('the long plunge, 761 m down', f - H + 2, 6, y + 789, 95); cp('the long plunge, 917 m down', f - H - 12, 12, y + 633, 95); cp('the long plunge, 1021 m down', f - H + 4, 18, y + 529, 95); cp('the long plunge, 1183 m down', f - H + 2, 6, y + 367, 95); cp('the long plunge, 1281 m down', f - H - 2, -9, y + 269, 95); cp('before the second gap', f - H - 6, -9, y + 165, 95);
-  glide(262, 62, 13, 39, 42.2, [ // as fast as the first one
+  const S2 = well(1580, 94, { w: 40, h: 38, rows: [ // the wide half: four buildings hang in it. Each one leaves another side open, a quarter turn further, so that a corner of the next way is always in view
+    [[150, 215, -40, 6, -38, 38], [95, 215, -40, -2, 12, 38]], // the first has a tower that you see from the roof
+    [[312, 376, -20, 40, -10, 38]],
+    [[474, 536, -8, 40, -38, 38]],
+    [[636, 700, -40, 20, -38, 4]],
+  ] }, { d: 800, thick: 26, F: 8, half: 13 }, { w: 14, h: 14, hidden: '10N 4N 6N 8N 7W 8E', rows: [ // the narrow half: small things, 42 m apart
+    [888, r => { r.slotX(0, 10, 8); r.ledge('E', -3, 14, 9); }],
+    [933, r => { r.along(0, 8); r.ledge('N', 4, 14, 12); }],
+    [978, r => { r.slotX(2, 9, 8); r.ledge('W', 1, 7, 15); }],
+    [1023, r => { r.slotF(2, 9, 8); r.blade('W', 6, 10, 7); }],
+    [1068, r => { r.across(-1, 7); r.ledge('S', 9, 9, 14); r.ledge('S', 1, 8, 11); }],
+    [1113, r => { r.slotF(-3, 9, 6); r.ledge('E', 1, 12, 14); }],
+    [1158, r => { r.across(-5, 9); r.ledge('N', 5, 13, 15); }],
+    [1203, r => { r.ledge('S', 0, 13, 36); r.ledge('N', -7, 7, 10); }],
+    [1248, r => { r.across(-5, 7); r.ledge('W', 6, 10, 14); }],
+    [1293, r => { r.ledge('N', 0, 11, 36); r.blade('E', 1, 9, 7); r.ledge('E', -6, 10, 10); }],
+    [1338, r => { r.along(-5, 8); r.ledge('S', -9, 11, 15); r.ledge('S', 0, 9, 14); }],
+    [1383, r => { r.across(-5, 7); r.ledge('S', 7, 14, 16); }],
+  ] }, [[60, 3, -12], [100, 6, -13], [140, 10, -17], [180, 13, -18], [220, 12, -19], [260, 8, -20], [300, 2, -19], [340, -3, -18], [380, -8, -16], [420, -12, -12], [460, -14, -9], [500, -15, -4], [540, -15, 1], [580, -14, 5], [620, -13, 9], [660, -10, 10], [700, -7, 11], [740, -4, 10], [780, -2, 9], [826, 0, 8], [888, -4.2, 6.8], [933, -7.8, 9.3], [978, -3.3, 10.3], [1023, 1.6, 10.4], [1068, 2.1, 15.7], [1113, -2.7, 15.5], [1158, -8.1, 15.1], [1203, -5.4, 11], [1248, -0.2, 12.1], [1293, -1.1, 6.9], [1338, 3.7, 8.2], [1383, 2.1, 12.7], [1460, 0, 8], [1580, 0, 10]]);
+  for (const [d, x, F, v = 95] of [[90, 8, -12, 72], [236, 10, -19], [396, -14, -14], [560, -12, 10], [715, -7, 11], [835, -9, -3], [1017, 0, 6], [1080, -6, 3], [1224, 0, -9], [1332, 0, 6], [1415, 0, 3]]) cp('the long plunge, ' + d + ' m down', S2.at(S2.top - d - 6).c + F, x, S2.top - d, v); // F from the middle of the half it is in
+  glide(262, 94, 6.5, 39, 45, [ // in through a tall, narrow slot. As fast as the first one
     [70, r => { r.above(9.5, -27, -1); r.below(-7.8); r.post(6, 4); }],
     [112, r => { r.above(12.1); r.below(-4.8, 3, 27); r.post(-9, 3); r.post(11, 6); }],
     [154, r => { r.above(10); r.below(-11.3); r.post(-19, 6); r.bar(-0.7, -27, -1); }],
     [196, r => { r.above(6, -5, 27); r.below(-7, -5, 27); }],
     [238, r => { r.above(8); r.below(-8, -27, -2); r.post(8, 5); r.bar(2, 4, 27); }],
-  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [112, -0.5, 0], [154, 3, 0], [196, 0, -0.5], [238, -1, -0.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134 });
+  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [112, -0.5, 0], [154, 3, 0], [196, 0, -0.5], [238, -1, -0.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134, mid: 28.5, deep: 12 });
   // ======== 3. the last roof: the fastest. It ends in a steep sprint and a leap through the gate that hangs in the air behind its edge
   const E = downhill(3, [{ len: 140, down: 8, w: [30, 13] }, { gap: 20, drop: 4.5 }, { len: 114, down: 14, w: [12.5, 11.5] }, { gap: 52, drop: 6, walls: [[-1, -6, 42, 4.4], [1, 42, 59, 11, 10]], way: [[-1, 0.25], [1]] }, { len: 140, down: 16, w: [11.5, 11] }, { gap: 54, drop: 7, walls: [[1, -6, 50, 4.4]], way: [[1]] }, { len: 74, down: 18, w: [11, 10.5] }, { len: 10, down: 22, w: [10.5, 10.3] }, { len: 10, down: 27, w: [10.3, 10] }, { len: 90, down: 32, w: [10, 9] }],
     r => { r.gate(104, 2, 11); r.post(228, 1, 6); r.rib(-1, 313); r.over(406); r.post(594, -10, -4, 9); r.post(650, -9.6, -3.5, 17); r.post(674, 4, 9.3, 17); },
