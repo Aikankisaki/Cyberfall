@@ -73,19 +73,14 @@ const L = makeLevel(); let cars, carMesh;
   const tone = () => 0.8 + r() * 0.34, across = (q, a, b, x0, x1, t, up = 0) => { const P = u => [q.af + q.tf * u + q.nf * up, q.ay + q.ty * u + q.ny * up], [f0, y0] = P(a), [f1, y1] = P(b); quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f1], [x0, y1, -f1], [0, q.ny, -q.nf], t); };
   for (const q of L.surf) {
     if (q.kind === 'floor') { across(q, 0, q.len, -W, W, 0.2); continue; } // the blocked bottom: dark
-    if (q.lip && q.h === undefined) { across(q, 0, q.len, -W, W, 0.2); continue; } // the faces inside a hole are dark, so you see it from far away
-    if (q.h0 || q.h !== undefined) continue; // the downhill roof is drawn below
-    if (q.kind === 'roof') { across(q, 0, q.len, -W, W, 0.9); across(q, q.len - 5, q.len - 1, -W, W, 1.15, 0.05); continue; }
+    if (q.kind === 'roof' || q.lip) continue; // the roofs are drawn below
     for (let a = 0; a < q.len;) { const b = Math.min(q.len, a + 34 + r() * 26), x = -W + 2 * W * (0.25 + 0.5 * r()); across(q, a, b, -W, x, tone() * (q.ny > 0.3 ? 0.86 : 1)); across(q, a, b, x, W, tone() * (q.ny > 0.3 ? 0.86 : 1)); a = b; }
   }
   const side = (f0, f1, y0, y1) => { for (const s of [-1, 1]) quad([s * W, y0(f0), -f0], [s * W, y0(f1), -f1], [s * W, y1(f1), -f1], [s * W, y1(f0), -f0], [-s, 0, 0], tone()); }, flat = v => () => v;
   for (const q of L.shafts) { const top = q.top, low = q.floor; for (let y = top; y > low;) { const e = Math.max(low, y - 34 - r() * 26), m = q.f0 + 14 + r() * 26, end = y > q.top - 131 ? q.f1 + q.mouth : q.f1; side(q.f0, m, flat(e), flat(y)); side(m, end, flat(e), flat(y)); y = e; } }
   for (const g of L.gaps) for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(f < g.open ? g.open : g.end, f + 18 + r() * 14); side(f, e, u => g.low(u) - 1, f < g.open - 0.1 ? u => g.high(u) + 1 : flat(g.low(g.end) + 95 + r() * 40)); f = e; }
-  for (const D of L.decks) { if (D.fast) continue; // along the roofs, closing in where the lane is narrow, and down into the holes
-    const S = L.shafts.find(s => Math.abs(s.f0 - D.bf) < 1), end = S ? S.f1 + S.mouth : D.bf, X = (u, s) => L.half(Math.min(u, end), s); for (const s of [-1, 1]) { const cuts = [D.n ? D.af : -40, D.bf, end, ...L.narrow.filter(q => q.s === s && q.a1 > D.af && q.a1 < D.bf).flatMap(q => [q.a0, q.a1, q.b1, q.b0])].sort((p, q) => p - q);
-    for (let i = 1; i < cuts.length; i++) for (let f = cuts[i - 1]; f < cuts[i] - 0.1;) { const e = Math.min(cuts[i], f + 24 + r() * 22), g = cuts[i] - e < 6 ? cuts[i] : e, top = D.ay + 95 + r() * 50, low = D.ay - (g > D.bf + 0.1 ? 1 : 12), x0 = X(f + 1e-3, s), x1 = X(g - 1e-3, s), l = Math.hypot(g - f, x1 - x0); quad([s * x0, low, -f], [s * x1, low, -g], [s * x1, top, -g], [s * x0, top, -f], [-s * (g - f) / l, 0, -(x1 - x0) / l], tone()); f = g; } }
-  }
-  for (const g of L.dives) { const top = L.decks[g.n - 1].by + 100, S = L.shafts.find(s => Math.abs(s.f0 - g.end) < 1); for (const [a, b, low] of [[g.f0, g.end, u => g.low(u) - 1], [S.f0, S.f1 + S.mouth, flat(S.top - 1)]]) for (let f = a; f < b - 0.1;) { const e = Math.min(b, f + 22 + r() * 20); side(f, e, low, flat(top + r() * 40)); f = e; } } // the glide off a roof runs between the same buildings, open above until its ceiling starts
+  const walls = (a, b, low, top) => { for (let f = a; f < b - 0.1;) { const e = Math.min(b, f + 22 + r() * 20); side(f, e, low, flat(top + r() * 40)); f = e; } }; // the buildings on both sides of a shaft's mouth, and of the small glide before it
+  L.shafts.forEach((S, i) => walls(S.f0, S.f1 + S.mouth, flat(S.top - 1), L.decks[i].by + 100)); for (const g of L.dives) walls(g.f0, g.end, u => g.low(u) - 1, L.decks[g.n - 1].by + 100);
   { // the only two signs: arrows down on a beam you slide under, and thin arrows along the buildings beside a hole that is too wide for a leap. A shade lighter than what they are on, no words
     const sign = (mp, mn, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mn, 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return m; }, wp = [], wn = [];
     for (const D of L.decks) for (const j of D.jumps) {
@@ -96,7 +91,7 @@ const L = makeLevel(); let cars, carMesh;
   }
   const surface = (p, n, k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(k, 1)); const m = new THREE.Mesh(g, WALLS); m.frustumCulled = false; scene.add(m); return m; };
   for (const D of L.opens) { // ---- the downhill roofs: buildings with open sides, single buildings where the wall jumps are, and a city with a street far below. Each has its own, only drawn near it
-    const p = [], n = [], k = [], quad = (a, b, c, d, N, t) => { for (const q of [a, b, c, a, c, d]) { p.push(...q); n.push(...N); k.push(t); } }, own = m => { m.userData.y = D.by; towns.push(m); return m; }, last = D.end > D.bf, r = rng(11 + D.n * 5 - 5), tone = () => 0.84 + r() * 0.26, SY = D.by - 135, up = [0, 1, 0], P = D.pieces, lanes = L.narrow.filter(q => q.open && q.n === D.n), box4 = (x0, x1, f0, f1, y0, y1, t) => { quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f0], [x0, y1, -f0], [0, 0, 1], t); for (const [x, s] of [[x0, -1], [x1, 1]]) quad([x, y0, -f0], [x, y0, -f1], [x, y1, -f1], [x, y1, -f0], [s, 0, 0], t * 0.92); quad([x0, y1, -f0], [x1, y1, -f0], [x1, y1, -f1], [x0, y1, -f1], up, t); };
+    const p = [], n = [], k = [], quad = (a, b, c, d, N, t) => { for (const q of [a, b, c, a, c, d]) { p.push(...q); n.push(...N); k.push(t); } }, own = m => { m.userData.y = D.by; towns.push(m); return m; }, last = D.end > D.bf, r = rng(11 + D.n * 5 - 5), tone = () => 0.84 + r() * 0.26, SY = D.by - 135, up = [0, 1, 0], P = D.pieces, lanes = L.narrow.filter(q => q.n === D.n), box4 = (x0, x1, f0, f1, y0, y1, t) => { quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f0], [x0, y1, -f0], [0, 0, 1], t); for (const [x, s] of [[x0, -1], [x1, 1]]) quad([x, y0, -f0], [x, y0, -f1], [x, y1, -f1], [x, y1, -f0], [s, 0, 0], t * 0.92); quad([x0, y1, -f0], [x1, y1, -f0], [x1, y1, -f1], [x0, y1, -f1], up, t); };
     P.forEach((q, i) => {
       const N = [0, q.ny, -q.nf], Y = f => rise(q, f), X = f => reach(q, f), top = (a, b, t, h = 0) => quad([-X(a), Y(a) + h, -a], [X(a), Y(a) + h, -a], [X(b), Y(b) + h, -b], [-X(b), Y(b) + h, -b], N, t); top(q.af, q.bf, 0.92);
       const from = !i || P[i - 1].bf < q.af - 0.1, to = !P[i + 1] || P[i + 1].af > q.bf + 0.1; if (to) top(q.bf - 5, q.bf - 1, 1.15, 0.05); if (from) quad([-q.h0, SY, -q.af], [q.h0, SY, -q.af], [q.h0, q.ay, -q.af], [-q.h0, q.ay, -q.af], [0, 0, 1], 0.42); // the front of the building you jump to: dark, so the gap shows from far away
@@ -119,8 +114,6 @@ const L = makeLevel(); let cars, carMesh;
   }
   surface(p, n, k);
   const still = L.reds.filter(c => !c.mv); many(BOX, HARD, still.filter(c => !c.k), box); many(TUBE, HARD, still.filter(c => c.k === 1 && c.ax), c => at(c.x, c.y, c.z, c.hl, c.r, c.r)); many(TUBEZ, HARD, still.filter(c => c.k === 1 && !c.ax), c => at(c.x, c.y, c.z, c.r, c.r, c.hl)); cars = L.reds.filter(c => c.mv); carMesh = many(BOX, HARD, cars, box);
-  for (const q of L.decks) if (!q.fast) { const city = []; for (let f = q.af - 200; f < q.bf + 1300; f += 58) for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { if (r() < 0.25) continue; const hx = 13 + r() * 14; city.push([s * (W + 34 + j * 66 + r() * 30), q.ay + (r() - 0.45) * (90 + j * 30), f, hx, 13 + r() * 13]); }
-  const m = many(BOX, CITY, city, ([x, y, f, hx, hz]) => at(x, y - 300, -f, hx, 300, hz)); m.userData = { y: q.ay }; towns.push(m); } // each roof has its own city, only drawn near it: from the roof below you would see it hanging in the sky
 }
 
 // ---- the runner: the same one as in the other prototypes, now with wings between arms, body and legs. It turns round its middle. RUNNER is its own color: nothing else on the page may use it. Every part has a thin dark outline, about two pixels wide at any distance
@@ -155,7 +148,7 @@ function events() {
     if (e.type === 'wallrun') { noise(0.6, 0.4, 'bandpass', 700, 1100, 0.7); shake = Math.max(shake, 0.2); edge = [e.side, -(e.fwd || 0), 0.5]; }
     if (e.type === 'off') noise(0.22, 0.35, 'bandpass', 900, 350, 0.8);
     if (e.type === 'vault') { thump(140, 0.15, 0.5, 'sine', 60); shake = Math.max(shake, 0.4); buzz(15); }
-    if (e.type === 'clean' || e.type === 'kick' && run.fast || e.type === 'land' && e.good) gain = 0.45; // the speed number lights up, as for a close call
+    if (e.type === 'clean' || e.type === 'kick' && run.deck || e.type === 'land' && e.good) gain = 0.45; // the speed number lights up, as for a close call
     if (e.type === 'clean') { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 5); }
     if (e.type === 'slide') noise(0.5, 0.45, 'lowpass', 900, 250, 0.7);
     if (e.type === 'kick') { noise(0.16, 0.45, 'bandpass', 500, 1500, 0.9); thump(110, 0.18, 0.4, 'sine', 45); kick = Math.max(kick, 7); shake = Math.max(shake, 0.35); edge = [e.side, e.up || 0, 1]; }

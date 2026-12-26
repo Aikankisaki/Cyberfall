@@ -175,3 +175,7 @@ Made without asking, newest at the bottom.
 171. **The finish is a gate in the air, 50 m behind the last edge.** Every leap from 20 m before the edge to just after it goes through, at 55 to 110 m/s. Run off the edge without leaping and you fall past under it and start again at the last sprint. Otherwise the leap would mean nothing.
 172. **The last leap hangs longer than the others** (its path bends 0.4 times as quickly). With the normal leap you were 15 m down after 30 m, and that is no finale. Behind the gate the wings open and you sail on over the avenue.
 173. **Best times start fresh** (`best8`), the level is not the same any more.
+174. **The first roof is an open downhill run too,** 3 to 12 degrees, 50 m/s at the start and 64 to 67 at the leap. Same things on it in nearly the same order: two openings, beam, a stack, the hole with one building, the wide hole, a last block. The low wall at its end is gone: the edge should be open.
+175. **On the first roof speed fades towards 50, on the others towards 55.** Otherwise you could not start with 50.
+176. **All roofs now follow one rule, so the old one is taken out:** no fixed running speed of 52, no speed lost in an ordinary landing. A well-timed landing gives 8 m/s everywhere.
+177. **The beam on the first roof stands earlier** (108 m after the start, 120 m before the hole). It hid the hole until 1.2 s before it; now you see the far edge 1.9 s ahead, 1.6 at the fastest.
