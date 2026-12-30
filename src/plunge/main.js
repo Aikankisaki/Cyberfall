@@ -6,12 +6,12 @@ import { Fx } from '../fx.js';
 import { Post } from '../post.js';
 import { Sound } from '../audio.js';
 import { U } from '../shaders.js';
-import { makeLevel, W, RIM, rise, reach } from './level.js';
+import { makeLevel, W, EDGE, RIM, rise, reach } from './level.js';
 import { Plunge } from './run.js';
 import { PlungeView } from './view.js';
 import { DT, C, RAD } from './rules.js';
 
-const $ = id => document.getElementById(id), KEY = 'lmd.plunge', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), KEY = 'lmd.plunge', BEST = KEY + '.best13' /* a new number whenever the course changes */, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
 
 // ---- controls: steering, one button, and a slide on the roofs. The wings open by themselves
@@ -75,11 +75,12 @@ const WIDE = W, L = makeLevel(); let cars, carMesh;
   for (const q of L.surf) {
     const W = q.w || WIDE; if (q.kind === 'floor') { across(q, 0, q.len, -W, W, 0.2); continue; } // the blocked bottom: dark
     if (q.kind === 'roof' || q.lip) continue; // the roofs are drawn below
-    for (let a = 0; a < q.len;) { const b = Math.min(q.len, a + 34 + r() * 26), x = -W + 2 * W * (0.25 + 0.5 * r()); across(q, a, b, -W, x, tone() * (q.ny > 0.3 ? 0.86 : 1)); across(q, a, b, x, W, tone() * (q.ny > 0.3 ? 0.86 : 1)); a = b; }
+    for (let a = 0; a < q.len;) { const b = Math.min(q.len, a + 34 + r() * 26), x = -W + 2 * W * (0.25 + 0.5 * r()); across(q, a, b, q.side < 0 ? -EDGE : -W, x, tone() * (q.ny > 0.3 ? 0.86 : 1)); across(q, a, b, x, q.side > 0 ? EDGE : W, tone() * (q.ny > 0.3 ? 0.86 : 1)); a = b; }
   }
-  const side = (f0, f1, y0, y1, W = WIDE) => { for (const s of [-1, 1]) quad([s * W, y0(f0), -f0], [s * W, y0(f1), -f1], [s * W, y1(f1), -f1], [s * W, y1(f0), -f0], [-s, 0, 0], tone()); }, flat = v => () => v;
+  const side = (f0, f1, y0, y1, W = WIDE, sides = [-1, 1]) => { for (const s of sides) quad([s * W, y0(f0), -f0], [s * W, y0(f1), -f1], [s * W, y1(f1), -f1], [s * W, y1(f0), -f0], [-s, 0, 0], tone()); }, flat = v => () => v;
   for (const S of L.shafts) for (const q of S.parts) { const top = q.top, low = q.floor, first = q === S.parts[0]; for (let y = first ? top - 3 : top; y > low;) { const e = Math.max(low, y - 34 - r() * 26), m = q.f0 + (14 + r() * 26) * (q.f1 - q.f0) / 52, up = first && y > top - 131, end = up ? q.f1 + S.mouth : q.f1; side(up ? S.edge : q.f0, m, flat(e), flat(y), q.w); side(m, end, flat(e), flat(y), q.w); y = e; } }
-  for (const g of L.gaps) for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(f < g.open ? g.open : g.end, f + 18 + r() * 14); side(f, e, u => g.low(u) - 1, f < g.open - 0.1 ? u => g.high(u) + 1 : flat(g.low(g.end) + 95 + r() * 40)); f = e; }
+  for (const g of L.gaps) for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(f < g.open ? g.open : g.end, f + 18 + r() * 14); side(f, e, u => g.low(u) - 1, f < g.open - 0.1 ? u => g.high(u) + 1 : flat(g.low(g.end) + 95 + r() * 40), WIDE, [-g.side]); f = e; }
+  for (const g of L.gaps) for (const [y, a, b] of [[g.low, g.f0, g.end], [g.high, g.f0, g.open]]) { const s = g.side, X = s * EDGE, h = y === g.low ? 1.1 : -1.1; for (const [d, n] of [[0.8, -s], [0, s]]) quad([X - s * d, y(a), -a], [X - s * d, y(b), -b], [X - s * d, y(b) + h, -b], [X - s * d, y(a) + h, -a], [n, 0, 0], 1.25); quad([X - s * 0.8, y(a) + h, -a], [X, y(a) + h, -a], [X, y(b) + h, -b], [X - s * 0.8, y(b) + h, -b], [0, Math.sign(h), 0], 1.3); } // the open side: a pale rail along the edge of the floor and of the ceiling
   { // the only two signs: arrows down on a beam you slide under, and thin arrows along the buildings beside a hole that is too wide for a leap. A shade lighter than what they are on, no words
     const sign = (mp, mn, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mn, 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return m; }, wp = [], wn = [];
     for (const D of L.decks) for (const j of D.jumps) {
@@ -107,6 +108,10 @@ const WIDE = W, L = makeLevel(); let cars, carMesh;
         for (let j = 0; j < 5; j++) for (let f = D.af - 100; f < D.bf + 1700; f += 58) { if (r() < 0.25) continue; const x = 410 + j * 75 + r() * 40; put(s * x, f, 16 + r() * 13, 16 + r() * 10, 110 + r() ** 2 * (170 + j * 45)); }
         for (let f = D.bf + 760; f < D.bf + 1900; f += 60) for (let x = 70; x < 400; x += 62) if (r() > 0.2) put(s * (x + r() * 20), f, 17 + r() * 9, 17 + r() * 9, 90 + r() ** 2 * 300); }
       for (const [mat, list] of [[LOW, blocks], [CITY, city]]) own(many(BOX, mat, list, ([x, y, f, hx, hz]) => at(x, (y + SY) / 2, -f, hx, (y - SY) / 2, hz))); }
+    { const g = L.gaps.find(g => g.n === D.n); if (g) { // the open side of the glide that ends here: the building goes on down to the street, and the city begins right beside it, with a few towers at your height that rush past
+      const s = g.side, X = s * EDGE, q = rng(40 + D.n), low = [], high = [], put = (list, x, f, hx, hz, h) => list.push([s * x, SY + h, f, hx, hz]); for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(g.end, f + 24); quad([X, SY, -f], [X, SY, -e], [X, g.low(e), -e], [X, g.low(f), -f], [s, 0, 0], tone()); f = e; }
+      for (let f = D.af - 336; f < D.af - 160; f += 62) for (let j = 0; j < 5; j++) put(low, 80 + j * 60, f, 20 + q() * 3, 21 + q() * 3, 14 + q() ** 2 * 44); for (let f = g.f0 + 40, i = 0; f < g.end + 10; f += 44, i++) put(high, [78, 128, 96, 150][i % 4] + q() * 8, f, 8 + q() * 4, 8 + q() * 4, g.low(Math.min(f, g.end)) - SY + [30, 75, -5, 50][i % 4]);
+      for (const [mat, list] of [[LOW, low], [CITY, high]]) own(many(BOX, mat, list, ([x, y, f, hx, hz]) => at(x, (y + SY) / 2, -f, hx, (y - SY) / 2, hz))); } }
     for (const s of [-1, 1]) { const one = []; for (let i = 0; i < 9; i++) one.push([s * ([32, 40, 48][i % 3] + more), i * 20 + r() * 9]); const m = many(BOX, STREET, Array.from({ length: 11 }, (_, k) => one.map(([x, f]) => [x, f + D.af - 200 + k * 180])).flat(), ([x, f]) => at(x, SY + 1.6, -f, 1.6, 1.4, 3.6)); m.userData = { way: s }; traffic.push(own(m)); }
     own(surface(p, n, k));
     if (last) { const G = L.goal, w = G.hw, h = (G.high - G.low) / 2, y = (G.high + G.low) / 2; own(many(BOX, PALE, [[0, G.high + 0.6, w + 1.2, 0.6, 0.6], [0, G.low - 0.6, w + 1.2, 0.6, 0.6], [-w - 0.6, y, 0.6, h, 0.6], [w + 0.6, y, 0.6, h, 0.6], ...[-1, 1].map(s => [s * (w + 0.6), (SY + G.low) / 2, 0.25, (G.low - SY) / 2, 0.25])], ([x, h, a, b, c]) => at(x, h, -G.f, a, b, c))); } // the finish: a frame in the air on two thin masts. Too low, and you fall past it to the street
@@ -144,6 +149,7 @@ function events() {
     if (e.type === 'open') snd.event(e, S0);
     if (e.type === 'leap') { noise(0.2, 0.4, 'bandpass', 500, 1700, 0.9); kick = Math.max(kick, 4); }
     if (e.type === 'wallrun') { noise(0.6, 0.4, 'bandpass', 700, 1100, 0.7); shake = Math.max(shake, 0.2); edge = [e.side, -(e.fwd || 0), 0.5]; }
+    if (e.type === 'wind') { noise(0.7, 0.4, 'bandpass', 380, 900, 0.6); edge = [e.side, 0, 0.35]; }
     if (e.type === 'off') noise(0.22, 0.35, 'bandpass', 900, 350, 0.8);
     if (e.type === 'vault') { thump(140, 0.15, 0.5, 'sine', 60); shake = Math.max(shake, 0.4); buzz(15); }
     if (e.type === 'clean' || e.type === 'kick' && run.deck || e.type === 'land' && e.good) gain = 0.45; // the speed number lights up, as for a close call
@@ -154,7 +160,7 @@ function events() {
     if (e.type === 'land') { const k = e.again ? 0.3 : 1; squash = k; view.hit(0.9 * k); shake = Math.max(shake, 0.6 * k); thump(110, 0.4, 0.8 * k, 'sine', 28); noise(0.28, 0.8 * k, 'lowpass', 1000, 90, 0.8); buzz(Math.round(30 * k)); if (e.good) { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); } }
     if (e.type === 'fail') { snd.event({ type: 'crash' }, S0); shake = 0.9; flash = 0.5 * n; flashC = [1, 1, 1]; }
     if (e.type === 'restart') { mark(); view.reset(run); shake = 0; flash = 0.3 * n; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(KEY + '.best12', 0), won = !best || e.time < best; if (won) keep(KEY + '.best10', +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
+    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(BEST, 0), won = !best || e.time < best; if (won) keep(BEST, +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
       setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
   }
 }

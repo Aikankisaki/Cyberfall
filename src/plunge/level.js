@@ -4,6 +4,7 @@
 import { Builder } from '../builder.js';
 import { RAD, C } from './rules.js';
 export const rise = (q, f) => q.ay + (f - q.af) * (q.by - q.ay) / (q.bf - q.af), reach = (q, f) => q.h0 ? q.h0 + (q.h1 - q.h0) * Math.max(0, Math.min(1, (f - q.af) / (q.bf - q.af))) : 1e3; // height of a piece of roof at f, and how far to the side it goes
+export const EDGE = 30;                          // a glide is open to the city on one side: that far out its floor and ceiling end. The wind turns you back before that (`C.wind` in rules.js)
 export const W = 24, H = 26, OUT = 24, MOUTH = 16, RIM = 12; // half the width; half the depth of a shaft (52 m, the freefall game's tightest); how far in front of the roof's edge it starts, so that slow and fast leaps come down in its middle; how much deeper it is at the top on the far side; how far below the roof its far rim lies, so you look over it at the city
 const TALL = 4.2;                                // blocks on a roof: too high for a leap, low enough to see what comes behind
 const RIB = 1.1;                                 // half of how far a rib sticks out of a wall
@@ -63,17 +64,17 @@ export function makeLevel() {
   const glide = (len, gap, free, low, high, rows, line, o = {}) => { // free: how far from the middle you can be in the gap
     const c = Math.cos(40 * RAD), k = Math.sin(40 * RAD), y0 = y + (o.mid ?? gap * 0.46), G = { f0: f, y0, free, h: L.shafts.at(-1).parts.at(-1).h,  gap, len, floor: y, line, rows: [], ...o, at: (s, h = 0) => [f0 + s * c, y0 - s * k + h] }, f0 = f, floor = y;
     const end = f + len * c, a = low * RAD, q = high * RAD, fl = u => floor - (u - f0) * Math.tan(a), ce = u => floor + gap - (u - f0) * Math.tan(q), short = end - (o.sky || 34); // the ceiling ends a little sooner, so the roof comes into view
-    G.low = fl; G.high = ce; G.end = end; G.open = short;
-    seg('wall', f0, y, end, fl(end), Math.sin(a), Math.cos(a)); seg('wall', f0, ce(f0), short, ce(short), -Math.sin(q), -Math.cos(q)); seg('wall', short, ce(short), short, ce(short) + 120, 1, 0, { end: true });
-    for (const s of [-1, 1]) box(f0 + (o.deep || 3) / 2, s * (free + W + 4) / 2, y + gap / 2 - (o.deep ? 6 : 0), (o.deep || 3) / 2, (W + 4 - free) / 2, gap / 2 + (o.deep ? 8 : 2), 'post'); // the gap is narrower than the shaft. deep: how long you are between its two sides
+    G.low = fl; G.high = ce; G.end = end; G.open = short; const wide = (x0, x1) => G.side > 0 ? [x0, x1 > W - 3 ? EDGE + 1 : x1] : [x0 < 3 - W ? -EDGE - 1 : x0, x1]; // what reaches the open side sticks out of it a little, so there is no way round it. side: the open one
+    seg('wall', f0, y, end, fl(end), Math.sin(a), Math.cos(a), { side: G.side }); seg('wall', f0, ce(f0), short, ce(short), -Math.sin(q), -Math.cos(q), { side: G.side }); seg('wall', short, ce(short), short, ce(short) + 120, 1, 0, { end: true, side: G.side });
+    for (const s of [-1, 1]) { const w = s === G.side ? EDGE + 1 : W + 4; box(f0 + (o.deep || 3) / 2, s * (free + w) / 2, y + gap / 2 - (o.deep ? 6 : 0), (o.deep || 3) / 2, (w - free) / 2, gap / 2 + (o.deep ? 8 : 2), 'post'); } // the gap is narrower than the shaft. deep: how long you are between its two sides
     for (const [s, make] of rows) { const n = b.col.length, [rf, ry] = G.at(s); make({
-      above: (h, x0 = -W - 3, x1 = W + 3) => { const t = ce(rf) + 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (t - ry - h) / 2, 'beam'); }, // from the ceiling down to h
-      below: (h, x0 = -W - 3, x1 = W + 3) => { const t = fl(rf) - 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (ry + h - t) / 2, 'beam'); }, // from the floor up to h
-      post: (x, hw) => box(rf, x, (fl(rf) + ce(rf)) / 2, 2, hw, (ce(rf) - fl(rf)) / 2 + 6, 'post'),
-      bar: (h, x0 = -W - 3, x1 = W + 3, hy = 2) => box(rf, (x0 + x1) / 2, ry + h, 2, (x1 - x0) / 2, hy, 'beam'),
+      above: (h, x0 = -W - 3, x1 = W + 3) => { [x0, x1] = wide(x0, x1); const t = ce(rf) + 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (t - ry - h) / 2, 'beam'); }, // from the ceiling down to h
+      below: (h, x0 = -W - 3, x1 = W + 3) => { [x0, x1] = wide(x0, x1); const t = fl(rf) - 6; box(rf, (x0 + x1) / 2, (ry + h + t) / 2, 2, (x1 - x0) / 2, (ry + h - t) / 2, 'beam'); }, // from the floor up to h
+      post: (x, hw) => { const [a, b] = wide(x - hw, x + hw); box(rf, (a + b) / 2, (fl(rf) + ce(rf)) / 2, 2, (b - a) / 2, (ce(rf) - fl(rf)) / 2 + 6, 'post'); },
+      bar: (h, x0 = -W - 3, x1 = W + 3, hy = 2) => { [x0, x1] = wide(x0, x1); box(rf, (x0 + x1) / 2, ry + h, 2, (x1 - x0) / 2, hy, 'beam'); },
     }); G.rows.push({ s, col: b.col.slice(n) }); }
     for (let k = 0; k + 1 < rows.length; k++) { const [rf] = G.at((rows[k][0] + rows[k + 1][0]) / 2), [pf] = G.at(rows[k][0]), lo = fl(rf), hi = ce(rf), shift = lo - fl(pf); // ribs on both side walls, where the row before leaves them open
-      for (const s of [-1, 1]) { const q = open(lo, hi, 34, u => G.rows[k].col.some(q => [2, 5, 8].some(e => Math.abs(s * (W - e) - q.x) < q.hx && Math.abs(u - shift - q.y) < q.hy))); if (q) box(rf, s * (W - RIB), (q[0] + q[1]) / 2, 1, RIB, (q[1] - q[0]) / 2, 'rib'); } }
+      for (const s of [-1, 1]) { if (s === G.side) { box(rf, s * (W + 1.5), (lo + hi) / 2, 1, 2.1, (hi - lo) / 2 + 2, 'column'); continue; } /* on the open side thin columns, at its edge */ const q = open(lo, hi, 34, u => G.rows[k].col.some(q => [2, 5, 8].some(e => Math.abs(s * (W - e) - q.x) < q.hx && Math.abs(u - shift - q.y) < q.hy))); if (q) box(rf, s * (W - RIB), (q[0] + q[1]) / 2, 1, RIB, (q[1] - q[0]) / 2, 'rib'); } }
     for (const [s, X, h] of line) { const [pf, py] = G.at(s, h); go(pf, py, X); }
     G.n = L.decks.length; L.gaps.push(G); f = end; y = fl(end); return G;
   };
@@ -96,7 +97,8 @@ export function makeLevel() {
     }); D.jumps.sort((p, q) => p.f - q.f);
     for (const [u, X] of line) go(f0 + u, D.y(f0 + u) + 1, X); return D;
   };
-  L.half = (u, s, h) => { if (!s) return Math.min(L.half(u, -1, h), L.half(u, 1, h)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } if (L.openAt(u)) return 400; if (h !== undefined) for (const S of L.shafts) if (u > S.edge && u < S.f1 + S.mouth && h > S.floor && h < S.top + 60) { const P = S.at(h); if (u < P.f1 + (P === S.parts[0] ? S.mouth : 0)) return P.w; } return W; }; // half the width at f (and, in a shaft, at height h): to the wall on side s, or to the nearer one
+  L.outside = (u, s, h) => L.gaps.some(G => G.side === s && u > G.f0 + (G.deep || 3) && u <= G.end && h > G.low(u) - 6 && h < (u < G.open ? G.high(u) + 6 : G.high(G.open) + 60)); // no wall there. At this height only: a glide can lie below a shaft
+  L.half = (u, s, h) => { if (!s) return Math.min(L.half(u, -1, h), L.half(u, 1, h)); for (const q of L.narrow) if (q.s === s && u > q.a0 && u < q.b0) { const o = q.out || W; return u < q.a1 ? o + (q.hw - o) * (u - q.a0) / (q.a1 - q.a0) : u > q.b1 ? q.hw + (o - q.hw) * (u - q.b1) / (q.b0 - q.b1) : q.hw; } if (L.openAt(u) || h !== undefined && L.outside(u, s, h)) return 400; if (h !== undefined) for (const S of L.shafts) if (u > S.edge && u < S.f1 + S.mouth && h > S.floor && h < S.top + 60) { const P = S.at(h); if (u < P.f1 + (P === S.parts[0] ? S.mouth : 0)) return P.w; } return W; }; // half the width at f (and, in a shaft, at height h): to the wall on side s, or to the nearer one
   const cp = (name, at, x, h, v) => L.cps.push({ name, f: at, x, y: h, v, dir: 90 * RAD }), rest = (name, D, at, x, v) => L.cps.push({ name, f: D.af + at, x, y: D.y(D.af + at) + C.mid, v, dir: 0, roof: D.n });
 
   // ======== 1. the first roof, and the first plunge
@@ -130,7 +132,7 @@ export function makeLevel() {
     [154, r => { r.above(7.6, -27, 2); r.below(-1.4, -27, 1); r.post(-15, 8); r.bar(6.3, -27, -3); }],
     [196, r => { r.above(10, -6, 27); r.below(-7, -8, 27); r.post(17, 6); r.post(7, 4); }],
     [238, r => { r.above(11); r.below(-9); r.post(-12, 7); }],
-  ], [[0, 0, 0], [40, 0, 0], [70, -4, 1], [112, 2, 3], [154, 5, 2.5], [196, -1, 2.5], [238, -1, 2.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134 });
+  ], [[0, 0, 0], [40, 0, 0], [70, -4, 1], [112, 2, 3], [154, 5, 2.5], [196, -1, 2.5], [238, -1, 2.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134, side: 1 });
   // ======== 2. the second roof, and a longer plunge
   const B = downhill(3, [{ len: 129, down: 6, w: [30, 13] }, { gap: 21, drop: 4, low: -0.35 }, { len: 94, down: 8, w: [12.5, 11] }, { gap: 52, drop: 5, low: 0, walls: [[1, -6, 42, 4.4], [-1, 42, 59, 11, 10]], way: [[1, 0.25], [-1]] }, { len: 84, down: 10, w: [10.5, 10] }, { len: 10, down: 15, w: [10, 9.8] }, { len: 10, down: 20, w: [9.8, 9.5] }, { len: 54, down: 25, w: [9.5, 9] }],
     r => { r.over(102); r.post(211, -2, 5); r.rib(1, 286); r.gate(369, -7, 2); r.post(417, -9.4, -5, 17); r.post(434, 5, 9.2, 17); }, // the beam comes first: anything behind one is hidden by it. The two stacks on the way to the leap are tall, so you see them over the crest
@@ -162,7 +164,7 @@ export function makeLevel() {
     [154, r => { r.above(10); r.below(-11.3); r.post(-19, 6); r.bar(-0.7, -27, -1); }],
     [196, r => { r.above(6, -5, 27); r.below(-7, -5, 27); }],
     [238, r => { r.above(8); r.below(-8, -27, -2); r.post(8, 5); r.bar(2, 4, 27); }],
-  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [112, -0.5, 0], [154, 3, 0], [196, 0, -0.5], [238, -1, -0.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134, mid: 28.5, deep: 12 });
+  ], [[0, 0, 0], [40, 0, 0], [70, -2, 0], [112, -0.5, 0], [154, 3, 0], [196, 0, -0.5], [238, -1, -0.5], [262, 0, 0]], { v: 72, sky: 60, auto: 134, mid: 28.5, deep: 12, side: -1 });
   // ======== 3. the last roof: the fastest. It ends in a steep sprint and a leap through the gate that hangs in the air behind its edge
   const E = downhill(3, [{ len: 139, down: 8, w: [30, 13] }, { gap: 21, drop: 4.5, low: -0.35 }, { len: 114, down: 14, w: [12.5, 11.5] }, { gap: 52, drop: 6, low: -0.6, walls: [[-1, -6, 42, 4.4], [1, 42, 59, 11, 10]], way: [[-1, 0.25], [1]] }, { len: 140, down: 16, w: [11.5, 11] }, { gap: 54, drop: 7, low: -1.15, walls: [[1, -6, 50, 4.4]], way: [[1, 0.25]] }, { len: 74, down: 18, w: [11, 10.5] }, { len: 10, down: 22, w: [10.5, 10.3] }, { len: 10, down: 27, w: [10.3, 10] }, { len: 90, down: 32, w: [10, 9] }],
     r => { r.gate(104, 2, 11); r.post(228, 1, 6); r.rib(-1, 315.5); r.over(406); r.rib(1, 512); r.post(594, -10, -4, 9); r.post(650, -9.6, -3.5, 21); r.post(674, 4, 9.3, 17); },

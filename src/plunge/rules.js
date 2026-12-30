@@ -27,6 +27,7 @@ export const C = {
   head: 6,                              // m/s straight into a wall that is still running along it and not a scrape
   slide: [0.45, 0.9], low: 0.45,        // seconds a slide lasts: after a tap, and at most while you hold; how tall you are then, as half the height
   roof: { min: 55, fade: 0.7, pull: 2.4, slide: 6, wall: 5, land: 8, bend: 0.6, float: 0.4 }, // the roofs, all downhill: speed fades towards `min` (the first roof has its own, lower) (1/s, so a second takes nearly half of what you have above it), slopes pull (`pull` times what they would), and a clean slide, a wall jump and a well-timed landing add this much (m/s). bend: how much sooner a leap comes down the faster you are, so landings stay in reach. float: the last leap, through the gate, comes down this much slower
+  wind: [23, 5],                        // on the open side of a glide the wind blows in: from this far out (m from the middle) it takes away more and more of your steering outwards, and this much further it blows you back as fast as you could steer
   scrape: 0.92,                         // share of the speed left after hitting a wall
   hard: 17,                             // m/s into the side of an obstacle that is still only a scrape, from the freefall game
   mid: 0.95,                            // m from the feet to the middle of the body
