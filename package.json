@@ -21,6 +21,7 @@
     "leap:browser": "node tests/leap-browser.mjs",
     "plunge:build": "node build-plunge.mjs",
     "plunge": "node tests/plunge.mjs",
+    "plunge:all": "node tests/plunge-all.mjs",
     "plunge:browser": "node tests/plunge-browser.mjs",
     "test": "npm run build && npm run routes && npm run bots && npm run follow && npm run rewards && npm run browser && node tests/pages.mjs"
   }

@@ -62,10 +62,14 @@ It uses the slider values you set in the rooftop runner, and changes nothing in 
 - Close calls make you faster: 1, 2 or 4 m/s, gone again after a few seconds. Falling you reach 112 m/s by yourself, about 120 with close calls. All three roofs go downhill and follow the same speed rules; the first is the easy one: gentle slopes, you start with 50 m/s and leap with about 65.
 - **The second roof:** always downhill, open to both sides, about 6 seconds. You land at about 80 m/s and keep it. Speed fades quickly, never below 55. The slope, a clean slide, a wall jump, a close call and a well-timed landing (tap just before your feet touch) add speed, and what you leave with partly goes with you into the plunge. From its edge, as from the first roof, you leap straight into the dive: the camera tips down just before it, so you see the shaft and the city at once, and nothing is in your way for more than a second. Beside the roof you fall to the street.
 - **The last roof is the fastest:** the same rules on steeper slopes, about 9 seconds at 78 m/s on average (83 with timed landings). It ends in a steep sprint and a leap through a gate that hangs in the air. Run off the edge without leaping and you fall past under it.
+- **Level 2: traffic.** Pick it on the start card or in Options. The same order of roofs, dives and glides, about a minute, but another course: other roofs, a first dive of 1,320 m (three huge blocks, a slab with one hole, a narrow shaft) and a second one of 1,520 m (one shaft, 24 rows), and glides that are open on the other side than in level 1. Its own idea: lanes of traffic cross your way in both dives and both glides. The air is warmer, like early evening. It is harder than level 1: a test player with ordinary reactions crashes about 5 times a run, about 3 in level 1. Each level keeps its own best time.
+- **Options:** the button with the three sliders at the top right, or Esc, P or O. The run waits meanwhile; afterwards you come back at half speed for a moment.
+  - **Start at:** tap any part of either level (Roof 1, Dive 1, its narrow half, Glide 1 and so on) and you are in it right away. Crashing and R keep you there. "Roof 1 (whole level)" is the normal game. A run that starts further down never counts as a best time.
+  - Volume, obstacles grey or red, shake and flashes, up and down swapped in the air, picture quality. On a phone also how far you drag for full steering, and which side the two buttons are on. All of it is remembered.
 - The runner is yellow with a thin dark outline. Nothing else is yellow.
 - Steering is the same in a plunge and a glide: at most 14 degrees off your path, and your body needs about 10 m to answer. On a roof it is a little quicker.
 - The wings open by themselves when the shaft is blocked, and for a second off the second roof. They close when you land or when the shaft begins.
-- Dark things end the run. H, or the square in the corner, paints them red. R starts again, M is sound.
+- Dark things end the run. H, or the square in the corner, paints them red. R starts again, M is sound, Esc opens the options.
 
 ## To do: try tilt on a phone
 

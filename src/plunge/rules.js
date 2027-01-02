@@ -2,6 +2,7 @@
 // different places. Steering, near-miss distances and body size are the freefall game's own (src/config.js).
 export { DT } from '../config.js';
 export const RAD = Math.PI / 180;
+export const W = 24, H = 26;              // half the width, and half the depth of an ordinary shaft (48 x 52 m, the freefall game's tightest)
 export const C = {
   gravity: 25,                          // m/s2, as in the runner. Along the path only its share counts
   plunge: 112, glide: 54,               // m/s where drag and gravity balance: straight down, and on the 40 degree path with open wings

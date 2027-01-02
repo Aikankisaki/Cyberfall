@@ -6,19 +6,22 @@ import { Fx } from '../fx.js';
 import { Post } from '../post.js';
 import { Sound } from '../audio.js';
 import { U } from '../shaders.js';
-import { makeLevel, W, EDGE, RIM, rise, reach } from './level.js';
+import { makeLevel, LEVELS, W, EDGE, RIM, rise, reach } from './level.js';
+import { partsOf } from './parts.js';
 import { Plunge } from './run.js';
 import { PlungeView } from './view.js';
 import { DT, C, RAD } from './rules.js';
 
-const $ = id => document.getElementById(id), KEY = 'lmd.plunge', BEST = KEY + '.best13' /* a new number whenever the course changes */, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id), KEY = 'lmd.plunge', BEST = [, KEY + '.best13', KEY + '.best2.1'] /* one name per level, and a new number whenever its course changes */;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
+// ---- options. red and mute have their own names since before there were options
+const opts = { volume: 1, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, flip: false, reach: 58, left: false, quality: 'auto', level: 1, part: 0, ...load(KEY + '.opts', {}) }; let calm = opts.calm, paused = false;
 
 // ---- controls: steering, one button, and a slide on the roofs. The wings open by themselves
 const keys = new Set(), touch = { id: null, x0: 0, x: 0, y0: 0, y: 0 }, hold = { act: false, slide: false };
 const touching = () => document.body.classList.add('touch'); if (matchMedia('(pointer: coarse)').matches) touching();
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Escape|KeyO|KeyP)$/.test(e.code) && !e.repeat) return paused ? close() : pause(true); if (paused) return; /* the keys belong to the panel now */ if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.code === 'KeyM') return $('mute').click(); if (e.code === 'KeyH') return $('tint').click(); if (e.code === 'KeyR') return begin();
   if (!$('card').hidden) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); begin(); } return; } keys.add(e.code);
 });
@@ -28,7 +31,8 @@ addEventListener('pointermove', e => { if (e.pointerId === touch.id) { touch.x =
 for (const k of ['act', 'slide']) { const on = v => { hold[k] = v; $(k).classList.toggle('held', v); }; $(k).addEventListener('pointerdown', e => { e.preventDefault(); on(true); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $(k).addEventListener(n, () => on(false)); }
 const read = () => { // the same all the way: up is always towards the top of the screen
   const h = (...c) => c.some(k => keys.has(k)); let x = h('ArrowRight', 'KeyD') - h('ArrowLeft', 'KeyA'), z = h('ArrowDown', 'KeyS') - h('ArrowUp', 'KeyW');
-  if (touch.id !== null) { const R = 58; let dx = touch.x - touch.x0, dy = touch.y - touch.y0; const m = Math.hypot(dx, dy); if (m > R) { touch.x0 += dx * (1 - R / m); touch.y0 += dy * (1 - R / m); dx *= R / m; dy *= R / m; } x = dx / R; z = dy / R; }
+  if (touch.id !== null) { const R = opts.reach; let dx = touch.x - touch.x0, dy = touch.y - touch.y0; const m = Math.hypot(dx, dy); if (m > R) { touch.x0 += dx * (1 - R / m); touch.y0 += dy * (1 - R / m); dx *= R / m; dy *= R / m; } x = dx / R; z = dy / R; }
+  if (opts.flip) z = -z;
   const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; } return { x, z, act: h('Space', 'KeyK') || hold.act, slide: h('ArrowDown', 'KeyS', 'ShiftLeft', 'ShiftRight') || hold.slide };
 };
 
@@ -67,9 +71,11 @@ const q0 = new THREE.Quaternion(), S = new THREE.Vector3(), M = new THREE.Matrix
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 const ARROW = plain(0x9aa3ad, { glow: 1, far: 900, both: true }), FAINT = plain(0xe6ebf0, { glow: 0.9, far: 700, both: true }), LOW = plain(0xb9c0c9, { grid: 0.2, far: 1100 }), STREET = plain(0xdfe6ec, { glow: 0.5, far: 1300 }), signs = [], traffic = [], towns = [];
-const WIDE = W, L = makeLevel(); let cars, carMesh;
-{ // ---- the level: pale walls, dark obstacles
-  const many = (geo, mat, list, place) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; m.frustumCulled = false; list.forEach((c, i) => m.setMatrixAt(i, place(c))); scene.add(m); return m; }, box = c => at(c.x, c.y, c.z, c.hx, c.hy, c.hz), r = rng(5);
+const WIDE = W; let L, world = null, cars, carMesh;
+const AIR = [, [[0.43, 0.47, 0.52], [0.16, 0.20, 0.27]], [[0.53, 0.485, 0.45], [0.22, 0.215, 0.27]]]; // the color of the haze and of the sky above, by level: a cool morning, a warmer evening. Everything else stays grey
+function build(num) { // ---- the level: pale walls, dark obstacles. The one before it is thrown away
+  if (world) { scene.remove(world); world.traverse(m => { m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose(); }); } world = new THREE.Group(); scene.add(world); signs.length = traffic.length = towns.length = 0; L = makeLevel(num); HAZE.setRGB(...AIR[num][0]); SKY.setRGB(...AIR[num][1]);
+  const many = (geo, mat, list, place) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; m.frustumCulled = false; list.forEach((c, i) => m.setMatrixAt(i, place(c))); world.add(m); return m; }, box = c => at(c.x, c.y, c.z, c.hx, c.hy, c.hz), r = rng(5);
   const p = [], n = [], k = [], quad = (a, b, c, d, N, t) => { for (const q of [a, b, c, a, c, d]) { p.push(...q); n.push(...N); k.push(t); } };
   const tone = () => 0.8 + r() * 0.34, across = (q, a, b, x0, x1, t, up = 0) => { const P = u => [q.af + q.tf * u + q.nf * up, q.ay + q.ty * u + q.ny * up], [f0, y0] = P(a), [f1, y1] = P(b); quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f1], [x0, y1, -f1], [0, q.ny, -q.nf], t); };
   for (const q of L.surf) {
@@ -82,14 +88,14 @@ const WIDE = W, L = makeLevel(); let cars, carMesh;
   for (const g of L.gaps) for (let f = g.f0; f < g.end - 0.1;) { const e = Math.min(f < g.open ? g.open : g.end, f + 18 + r() * 14); side(f, e, u => g.low(u) - 1, f < g.open - 0.1 ? u => g.high(u) + 1 : flat(g.low(g.end) + 95 + r() * 40), WIDE, [-g.side]); f = e; }
   for (const g of L.gaps) for (const [y, a, b] of [[g.low, g.f0, g.end], [g.high, g.f0, g.open]]) { const s = g.side, X = s * EDGE, h = y === g.low ? 1.1 : -1.1; for (const [d, n] of [[0.8, -s], [0, s]]) quad([X - s * d, y(a), -a], [X - s * d, y(b), -b], [X - s * d, y(b) + h, -b], [X - s * d, y(a) + h, -a], [n, 0, 0], 1.25); quad([X - s * 0.8, y(a) + h, -a], [X, y(a) + h, -a], [X, y(b) + h, -b], [X - s * 0.8, y(b) + h, -b], [0, Math.sign(h), 0], 1.3); } // the open side: a pale rail along the edge of the floor and of the ceiling
   { // the only two signs: arrows down on a beam you slide under, and thin arrows along the buildings beside a hole that is too wide for a leap. A shade lighter than what they are on, no words
-    const sign = (mp, mn, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mn, 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return m; }, wp = [], wn = [];
+    const sign = (mp, mn, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(mn, 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; world.add(m); return m; }, wp = [], wn = [];
     for (const D of L.decks) for (const j of D.jumps) {
       if (j.kind === 'over') { const mp = [], mn = []; const e = j.w ? Math.floor((j.w - 1) / 4) * 4 : 22, h = D.y(j.f); for (let x = -e; x <= e; x += 4) { mp.push(x - 0.6, h + 2.9, -(j.f - 0.84), x, h + 1.95, -(j.f - 0.84), x + 0.6, h + 2.9, -(j.f - 0.84)); for (let i = 0; i < 3; i++) mn.push(0, 0, 1); } signs.push({ f: j.f, mesh: sign(mp, mn, ARROW) }); }
       if (j.kind === 'hole') for (const s of [-1, 1]) for (let f = j.f + 3; f < j.to - 4; f += 6) if (L.half(f, s) < C.lane && L.half(f + 2, s) < C.lane) for (const u of [-1, 1]) { const X = s * (L.half(f, s) - 0.06), y = D.y(f) + 2.4, q = [[X, y + u * 0.8, -f], [X, y, -f - 0.8], [X, y, -f - 1.15], [X, y + u * 0.8, -f - 0.35]]; for (const i of [0, 1, 2, 0, 2, 3]) { wp.push(...q[i]); wn.push(-s, 0, 0); } }
     }
     sign(wp, wn, FAINT);
   }
-  const surface = (p, n, k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(k, 1)); const m = new THREE.Mesh(g, WALLS); m.frustumCulled = false; scene.add(m); return m; };
+  const surface = (p, n, k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('tint', new THREE.Float32BufferAttribute(k, 1)); const m = new THREE.Mesh(g, WALLS); m.frustumCulled = false; world.add(m); return m; };
   for (const D of L.opens) { // ---- the downhill roofs: buildings with open sides, single buildings where the wall jumps are, and a city with a street far below. Each has its own, only drawn near it
     const p = [], n = [], k = [], quad = (a, b, c, d, N, t) => { for (const q of [a, b, c, a, c, d]) { p.push(...q); n.push(...N); k.push(t); } }, own = m => { m.userData.y = D.by; towns.push(m); return m; }, last = D.end > D.bf, r = rng(11 + D.n * 5 - 5), tone = () => 0.84 + r() * 0.26, SY = D.by - 135, up = [0, 1, 0], P = D.pieces, lanes = L.narrow.filter(q => q.n === D.n), S = !last && L.shafts[D.n], W = S ? S.parts[0].w : WIDE, more = W - WIDE /* everything beside the roof stands this much further out, around a wider pit */, box4 = (x0, x1, f0, f1, y0, y1, t) => { quad([x0, y0, -f0], [x1, y0, -f0], [x1, y1, -f0], [x0, y1, -f0], [0, 0, 1], t); for (const [x, s] of [[x0, -1], [x1, 1]]) quad([x, y0, -f0], [x, y0, -f1], [x, y1, -f1], [x, y1, -f0], [s, 0, 0], t * 0.92); quad([x0, y1, -f0], [x1, y1, -f0], [x1, y1, -f1], [x0, y1, -f1], up, t); };
     P.forEach((q, i) => {
@@ -120,6 +126,8 @@ const WIDE = W, L = makeLevel(); let cars, carMesh;
   const still = L.reds.filter(c => !c.mv); many(BOX, HARD, still.filter(c => !c.k && !c.big), box); many(BOX, BIG, still.filter(c => c.big), box); many(TUBE, HARD, still.filter(c => c.k === 1 && c.ax), c => at(c.x, c.y, c.z, c.hl, c.r, c.r)); many(TUBEZ, HARD, still.filter(c => c.k === 1 && !c.ax), c => at(c.x, c.y, c.z, c.r, c.r, c.hl)); cars = L.reds.filter(c => c.mv); carMesh = many(BOX, HARD, cars, box);
 }
 
+opts.level = Math.max(1, Math.min(LEVELS, opts.level | 0)); build(opts.level);
+
 // ---- the runner: the same one as in the other prototypes, now with wings between arms, body and legs. It turns round its middle. RUNNER is its own color: nothing else on the page may use it. Every part has a thin dark outline, about two pixels wide at any distance
 const RUNNER = 0xffd800, LINE = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { px: { value: 0.002 } }, vertexShader: 'attribute vec3 out3; uniform float px; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); p.xyz += mat3(modelViewMatrix) * out3 * px * -p.z; gl_Position = projectionMatrix * p; }', fragmentShader: 'void main() { gl_FragColor = vec4(.035, .045, .06, 1.); }' }), LINE2 = LINE.clone(); LINE2.side = THREE.DoubleSide; LINE2.polygonOffset = true; LINE2.polygonOffsetFactor = LINE2.polygonOffsetUnits = 3; LINE2.uniforms = LINE.uniforms;
 const outline = geo => { geo.computeBoundingBox(); const g = geo.clone(), p = g.attributes.position, n = g.attributes.normal, m = geo.boundingBox.getCenter(new THREE.Vector3()), flat = geo.userData.flat, v = new THREE.Vector3(), o = []; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(m); if (flat) v.setZ(0).normalize().multiplyScalar(1.6); else if (/Box/.test(geo.type)) v.set(Math.sign(v.x), Math.sign(v.y), Math.sign(v.z)); else v.fromBufferAttribute(n, i); o.push(v.x, v.y, v.z); } g.setAttribute('out3', new THREE.Float32BufferAttribute(o, 3)); return new THREE.Mesh(g, flat ? LINE2 : LINE); };
@@ -135,12 +143,13 @@ const TIERS = [[0.66, 0, false], [1, 0, true], [1.5, 2, true], [2, 4, true]]; le
 const size = () => { const [pr, ms, glow] = TIERS[tier]; G.setPixelRatio(pr < 1 ? pr : Math.min(devicePixelRatio || 1, pr)); G.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; post.size(G.domElement.width, G.domElement.height, ms, glow); }; addEventListener('resize', size); size();
 
 // ---- the loop
-const snd = new Sound(); snd.muted = load(KEY + '.mute', false); let red = load(KEY + '.red', false); let run = new Plunge(L), playing = false, over = 0, acc = 0, last = 0, shake = 0, kick = 0, flash = 0, flashC = [1, 1, 1], slow = 0, edge = [0, 0, 0], gain = 0, stride = 0, tilt = -Math.PI * 0.9, lean = 0, stick = 0, low = 0, squash = 0, open = 0; const view = new PlungeView(run), old = {}, mark = () => { old.x = run.x; old.y = run.y; old.f = run.f; }; mark();
-const card = (title, text, button) => { $('card').hidden = false; $('card').querySelector('h1').textContent = title; $('card').querySelector('p').textContent = text; $('go').textContent = button; };
-function begin() { if (over > 0) return; run = new Plunge(L); mark(); view.reset(run); acc = shake = kick = flash = slow = gain = 0; playing = true; $('card').hidden = true; $('go').blur(); snd.wake(); snd.start(1); }
+const snd = new Sound(); snd.muted = load(KEY + '.mute', false); let red = load(KEY + '.red', false); const spot = () => partsOf(L)[opts.part] || partsOf(L)[0], fresh = () => { const r = new Plunge(L), p = spot(); if (p.cp) { r.cp = p.cp; r.place(L.cps[p.cp]); } r.from = p.cp ? p.name : ''; return r; }; // from: a run that did not start at the start never counts as a best time
+let run = fresh(), playing = false, over = 0, acc = 0, last = 0, shake = 0, kick = 0, flash = 0, flashC = [1, 1, 1], slow = 0, edge = [0, 0, 0], gain = 0, stride = 0, tilt = -Math.PI * 0.9, lean = 0, stick = 0, low = 0, squash = 0, open = 0; const view = new PlungeView(run), old = {}, mark = () => { old.x = run.x; old.y = run.y; old.f = run.f; }; mark();
+const card = (title, text, button) => { $('card').hidden = false; choices(); $('card').querySelector('h1').textContent = title; $('card').querySelector('p').textContent = text; $('go').textContent = button; };
+function begin() { if (over > 0) return; run = fresh(); mark(); view.reset(run); acc = shake = kick = flash = slow = gain = 0; playing = true; $('card').hidden = true; $('go').blur(); snd.wake(); volume(); snd.start(1); }
 $('go').onclick = begin;
 const fingers = document.body.classList.contains('touch');
-card('4. Plunge, glide, run', `Run, leap, fall, glide. The wings open and close by themselves.\n\n${fingers ? 'Drag: steer\n▲ leap, or jump off a wall\n▼ slide under a beam' : 'Arrows or WASD: steer\nSpace: leap, or jump off a wall\nDown (or Shift): slide under a beam'}\n\nEvery pale wall carries you for a second: leap against it, keep steering into it, and jump off before the dark blocks. Wide holes need the walls. At the very end, leap through the gate.\nDark things end the run. Passing close to them makes you faster.${fingers ? '' : '\n\nR: again. M: sound. H: red obstacles.'}`, 'Run');
+card('4. Plunge, glide, run', `Run, leap, fall, glide. The wings open and close by themselves.\n\n${fingers ? 'Drag: steer\n▲ leap, or jump off a wall\n▼ slide under a beam' : 'Arrows or WASD: steer\nSpace: leap, or jump off a wall\nDown (or Shift): slide under a beam'}\n\nEvery pale wall carries you for a second: leap against it, keep steering into it, and jump off before the dark blocks. Wide holes need the walls. At the very end, leap through the gate.\nDark things end the run. Passing close to them makes you faster.${fingers ? '' : '\n\nR: again. Esc: options and pause. M: sound. H: red obstacles.'}`, 'Run');
 const buzz = ms => { if (document.body.classList.contains('touch')) try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); } catch (x) { /* no buzz here */ } };
 function events() {
   const n = calm ? 0.35 : 1, S0 = { mult: 2 }, t = snd.ac ? snd.ac.currentTime : 0, noise = (...a) => { if (snd.ac) snd.hiss(t, ...a); }, thump = (...a) => { if (snd.ac) snd.tone(t, ...a); }, list = run.events; run.events = [];
@@ -160,11 +169,12 @@ function events() {
     if (e.type === 'land') { const k = e.again ? 0.3 : 1; squash = k; view.hit(0.9 * k); shake = Math.max(shake, 0.6 * k); thump(110, 0.4, 0.8 * k, 'sine', 28); noise(0.28, 0.8 * k, 'lowpass', 1000, 90, 0.8); buzz(Math.round(30 * k)); if (e.good) { snd.event({ type: 'surge' }, S0); kick = Math.max(kick, 8); } }
     if (e.type === 'fail') { snd.event({ type: 'crash' }, S0); shake = 0.9; flash = 0.5 * n; flashC = [1, 1, 1]; }
     if (e.type === 'restart') { mark(); view.reset(run); shake = 0; flash = 0.3 * n; flashC = [0.4, 1, 0.8]; }
-    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const best = load(BEST, 0), won = !best || e.time < best; if (won) keep(BEST, +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
-      setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
+    if (e.type === 'done') { snd.event({ type: 'land' }, S0); playing = false; over = 0.7; snd.hush(true); const name = BEST[opts.level], best = load(name, 0), won = !run.from && (!best || e.time < best); if (won) keep(name, +e.time.toFixed(2)); const some = (k, one, more = one + 's') => `${k || 'no'} ${k === 1 ? one : more}`, words = `${some(run.nears, 'close call')}, ${some(run.kicks, 'wall jump')}, ${some(run.wallRuns, 'wall run')}, ${some(run.perfects, 'perfect landing')}, ${some(run.fails, 'restart')}, top speed ${Math.round(run.best)} m/s.`;
+      setTimeout(() => card(`${e.time.toFixed(1)} seconds`, words[0].toUpperCase() + words.slice(1) + (run.from ? `\nStarted at ${run.from}, so it is not a best time.` : won ? '\nYour best time.' : `\nYour best: ${best.toFixed(1)} s.`), 'Again'), API.manual ? 0 : 700); }
   }
 }
 function tick(dt, input) {
+  if (paused) return draw(0);
   if (over > 0) over -= dt; if (slow > 0) slow -= dt;
   if (playing || run.state === 'done') { acc += slow > 0 && !calm && !API.manual ? dt * 0.5 : dt; const inp = input || read(); while (acc >= DT) { mark(); run.step(inp); acc -= DT; if (run.events.some(e => e.type === 'restart')) { mark(); break; } } events(); }
   draw(dt);
@@ -191,12 +201,28 @@ function draw(dt) {
     const a = playing ? run.action : '', name = a === 'slide' ? (run.inZone ? 'down' : '') : a === 'leap' || a === 'land' ? 'up' : ''; if (name) { const p = view.at(x, y, f, cam.aspect) || [0, 0], h = innerHeight, w = innerWidth; $('does').style.transform = `translate(${Math.max(8, Math.min(w - 30, (p[0] + 1) / 2 * w + Math.max(34, h * 0.075))).toFixed(1)}px,${Math.max(8, Math.min(h - 30, (1 - p[1]) / 2 * h)).toFixed(1)}px)`; } $('does').className = name; }
   const P = post.final.uniforms; P.T.value = t % 10; P.asp.value = cam.aspect; P.ex.value = 1; P.speed.value = calm || tier < 2 ? 0 : fast * 0.55; P.stream.value = 0; P.bloom.value = 0.3; P.ca.value = calm ? 0 : 0.001 + 0.02 * shake; P.sat.value = 1; P.flash.value.set(...flashC, flash); { const g = hug && (run.wr ? 1 - run.wr.t / C.wallRun : 1 - run.grip / C.wallRun); if (g > 0 && edge[2] < 0.5 * g) edge = [-hug.nx, run.wr ? 0 : hug.ny || -hug.nf, 0.5 * g]; } /* the light on the side of the wall runs out with your grip */ if (run.skim * 0.25 > edge[2] && run.skim > 0.1) edge = [run.skimSide, 0, run.skim * 0.25]; P.side.value.set(edge[0], edge[1], edge[2] * (calm ? 0.5 : 1));
   if (!API.blind) { G.info.reset(); post.render(scene, cam); }
-  snd.update({ vy: run.state === 'fail' ? 0 : run.v, s: 0.25, w: run.w, state: run.state === 'done' ? 'landed' : run.state === 'fail' ? 'crash' : 'dive', wall: { t: 0, m: 0 }, skimming: run.sliding ? 0.45 : hug ? Math.max(0.4, run.skim) : run.skim, skimSide: run.skimSide }, playing);
+  snd.update({ vy: run.state === 'fail' ? 0 : run.v, s: 0.25, w: run.w, state: run.state === 'done' ? 'landed' : run.state === 'fail' ? 'crash' : 'dive', wall: { t: 0, m: 0 }, skimming: run.sliding ? 0.45 : hug ? Math.max(0.4, run.skim) : run.skim, skimSide: run.skimSide }, playing && !paused);
   $('time').textContent = run.time.toFixed(1); $('speed').textContent = Math.round(run.v); gain -= dt; $('speed').className = gain > 0 ? 'up' : ''; $('bar').style.transform = `scaleX(${Math.max(0, Math.min(1, (f - y) / (L.finish - L.low)))})`;
 }
-tint(red); $('tint').onclick = () => { red = !red; tint(red); keep(KEY + '.red', red); $('tint').blur(); };
-const muted = () => { $('mute').className = snd.muted ? 'off' : ''; $('mute').title = snd.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-label', $('mute').title); }; muted(); $('mute').onclick = () => { snd.setMute(!snd.muted); keep(KEY + '.mute', snd.muted); muted(); $('mute').blur(); };
-document.addEventListener('visibilitychange', () => { if (snd.ac) snd.hush(document.hidden || !playing); });
+tint(red); $('tint').onclick = () => { red = !red; tint(red); keep(KEY + '.red', red); $('tint').blur(); show(); };
+const muted = () => { $('mute').className = snd.muted ? 'off' : ''; $('mute').title = snd.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-label', $('mute').title); }; muted(); $('mute').onclick = () => { snd.setMute(!snd.muted); volume(); keep(KEY + '.mute', snd.muted); muted(); $('mute').blur(); };
+// ---- the options panel. Open, it pauses the game. "Start at" runs any part of either level at once, and R and "Again" stay with that part
+const TIER = { high: 3, medium: 2, low: 0 };
+function volume() { if (snd.ac) snd.ramp(snd.master.gain, snd.muted ? 0 : 0.8 * opts.volume, 0.03); }
+const apply = k => { calm = opts.calm; document.body.classList.toggle('left', opts.left); if (k === 'quality') { tier = TIER[opts.quality] ?? 3; slowT = slowN = 0; size(); } volume(); }; apply('quality');
+const choose = (level, part) => { if (level !== opts.level) { build(level); opts.level = level; } opts.part = part; keep(KEY + '.opts', opts); run = fresh(); mark(); view.reset(run); };
+function pause(on) { if (on === paused || on && over > 0) return; paused = on; $('opts').hidden = !on; keys.clear(); hold.act = hold.slide = false; touch.id = null; if (on) show(); else if (playing && !calm) slow = 0.8; /* back in at half speed, to find your bearings */ snd.hush(on || !playing); $('gear').blur(); if (on) $('close').focus({ preventScroll: true }); else document.activeElement?.blur(); }
+const PICK = { red: [['Grey', false], ['Red', true]], calm: [['Full', false], ['Calm', true]], flip: [['Normal', false], ['Swapped', true]], quality: [['Auto', 'auto'], ['High', 'high'], ['Medium', 'medium'], ['Low', 'low']], reach: [['Short', 40], ['Normal', 58], ['Long', 80]], left: [['Right', false], ['Left', true]] };
+function buttons(at, list) { at.replaceChildren(...list.map(([name, on, click]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', on); b.onclick = click; return b; })); }
+function levels(at, after) { buttons(at, Array.from({ length: LEVELS }, (_, i) => [`Level ${i + 1}`, opts.level === i + 1, () => { if (opts.level !== i + 1) choose(i + 1, 0); after(); }])); }
+function choices() { levels($('levels'), () => { choices(); document.activeElement?.blur(); }); $('from').textContent = run.from && !playing ? `Starts at ${spot().name}. Change it in the options.` : ''; } // on the card: which level, and whether it starts somewhere else than at the start
+let shown = opts.level; // the level whose parts the panel lists. Only tapping a part changes anything
+function show() { if (!paused) return; if (show.opened !== true) { shown = opts.level; show.opened = true; } const list = shown === opts.level ? partsOf(L) : partsOf(makeLevel(shown));
+  buttons($('o-levels'), Array.from({ length: LEVELS }, (_, i) => [`Level ${i + 1}`, shown === i + 1, () => { shown = i + 1; show(); }])); buttons($('o-parts'), list.map((q, i) => [i ? q.name : 'Roof 1 (whole level)', shown === opts.level && i === opts.part, () => { over = 0; choose(shown, i); close(); begin(); }]));
+  for (const k in PICK) buttons($('o-' + k), PICK[k].map(([name, v]) => [name, (k === 'red' ? red : opts[k]) === v, () => { if (k === 'red') { if (red !== v) $('tint').click(); return; } opts[k] = v; keep(KEY + '.opts', opts); apply(k); show(); }])); $('o-volume').value = Math.round(opts.volume * 100); $('close').textContent = playing ? 'Continue' : 'Back'; }
+const close = () => { show.opened = false; pause(false); if (!$('card').hidden) choices(); };
+$('gear').onclick = () => paused ? close() : pause(true); $('close').onclick = close; $('again').onclick = () => { over = 0; close(); begin(); }; $('o-volume').oninput = e => { opts.volume = e.target.value / 100; if (snd.muted && opts.volume) $('mute').click(); keep(KEY + '.opts', opts); volume(); };
+document.addEventListener('visibilitychange', () => { if (snd.ac) snd.hush(document.hidden || !playing || paused); });
 
-const API = window.__plunge = { manual: false, blind: false, get run() { return run; }, level: L, get playing() { return playing; }, begin, tick, read, view, cam, info: G.info, snd, hero };
-requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000 || 0; last = now; if (API.manual) return; tick(Math.min(0.1, raw)); if (raw < 0.5) { slowT += raw; if (++slowN >= 45) { if (slowT / slowN > 0.024 && tier > 0) { tier--; size(); } slowT = slowN = 0; } } });
+const API = window.__plunge = { manual: false, blind: false, get run() { return run; }, get level() { return L; }, get playing() { return playing; }, get paused() { return paused; }, get parts() { return partsOf(L); }, opts, choose, begin, tick, read, view, cam, info: G.info, snd, hero };
+requestAnimationFrame(function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000 || 0; last = now; if (API.manual) return; tick(Math.min(0.1, raw)); if (raw < 0.5) { slowT += raw; if (++slowN >= 45) { if (opts.quality === 'auto' && !paused && slowT / slowN > 0.024 && tier > 0) { tier--; size(); } slowT = slowN = 0; } } });
